@@ -24,6 +24,7 @@ import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JLeftPadded;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 import org.openrewrite.marker.SearchResult;
@@ -42,6 +43,7 @@ public class SillyEqualsCheck extends Recipe {
 
     final String description = "Detects `.equals()` calls that compare incompatible types and will always return `false`. " +
             "Replaces `.equals(null)` with `== null` and array `.equals()` with `Arrays.equals()`. " +
+            "An `.equals(null)` call checked by an `assert` statement or an `assert*` method is left alone, as it tests that `equals` method. " +
             "Flags comparisons between unrelated types or between arrays and non-arrays.";
 
     final Set<String> tags = singleton("RSPEC-S2159");
@@ -62,7 +64,21 @@ public class SillyEqualsCheck extends Recipe {
 
                 // Case: x.equals(null) -> x == null
                 if (J.Literal.isLiteralValue(arg, null)) {
-                    return StatementRemoval.needsStatementExpression(getCursor()) ? mi : replaceWithEqualityCheck(mi);
+                    if (StatementRemoval.needsStatementExpression(getCursor())) {
+                        return mi;
+                    }
+                    // Stops at `JLeftPadded`, so the detail message of an `assert` does not count as its condition
+                    Cursor parent = getCursor().dropParentWhile(is -> !(is instanceof Tree || is instanceof JLeftPadded) ||
+                            is instanceof J.Parentheses ||
+                            is instanceof J.Unary && ((J.Unary) is).getOperator() == J.Unary.Type.Not);
+                    // An assertion on what `equals(null)` returns tests that `equals`, rather than checking for null.
+                    // Matched by name, so assertion libraries missing from the classpath still count.
+                    if (parent.getValue() instanceof J.Assert ||
+                        parent.getValue() instanceof J.MethodInvocation &&
+                        ((J.MethodInvocation) parent.getValue()).getSimpleName().startsWith("assert")) {
+                        return mi;
+                    }
+                    return replaceWithEqualityCheck(mi);
                 }
 
                 JavaType selectType = mi.getSelect().getType();
@@ -100,8 +116,9 @@ public class SillyEqualsCheck extends Recipe {
                     TypeUtils.isOfClassType(argType, "java.lang.Object")) {
                     return mi;
                 }
-                if (!TypeUtils.isAssignableTo(selectFq, argFq) &&
-                    !TypeUtils.isAssignableTo(argFq, selectFq)) {
+                // Compared by name, as type arguments do not decide what `equals` returns
+                if (!TypeUtils.isAssignableTo(selectFq.getFullyQualifiedName(), argFq) &&
+                    !TypeUtils.isAssignableTo(argFq.getFullyQualifiedName(), selectFq)) {
                     return SearchResult.found(mi, "Comparing unrelated types " +
                             selectFq.getFullyQualifiedName() + " and " +
                             argFq.getFullyQualifiedName() + " always returns false");
