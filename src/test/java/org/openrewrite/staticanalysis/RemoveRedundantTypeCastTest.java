@@ -649,6 +649,48 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepWideningCastAssignedToVar() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Example {
+                  void run(Integer i) {
+                      var n = (Number) i;
+                      n = 1.5;
+                  }
+              }
+              """,
+            spec -> spec.markers(javaVersion(25))
+          )
+        );
+    }
+
+    @Test
+    void removeSameTypeCastAssignedToVar() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Example {
+                  void run(Integer i) {
+                      var n = (Integer) i;
+                  }
+              }
+              """,
+            """
+              class Example {
+                  void run(Integer i) {
+                      var n = i;
+                  }
+              }
+              """,
+            spec -> spec.markers(javaVersion(25))
+          )
+        );
+    }
+
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/924")
     @Test
     void keepCastForMethodReferenceAssignedToVar() {
