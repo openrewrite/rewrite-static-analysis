@@ -85,10 +85,93 @@ class EmptyBlockTest implements RewriteTest {
                 randomId(),
                 "Checkstyle",
                 "Checkstyle",
-                "Checkstyle defaults to only preserving blocks but the recipe should support other configurations.",
+                "Checkstyle's `text` option accepts a block that holds any text, such as a comment.",
                       Set.of(),
                       Set.of(Checkstyle.emptyBlock().withBlockPolicy(
                               EmptyBlockStyle.BlockPolicy.TEXT))
+              )
+            )
+          )
+        );
+    }
+
+    @Test
+    void unchangedCommentedBlocks() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void foo(int n) {
+                      if (n == 1) {
+                          // handled above
+                      }
+                      if (n == 2) {
+                          // handled above
+                      } else {
+                          System.out.println(n);
+                      }
+                      if (n == 3) {
+                          System.out.println(n);
+                      } else {
+                          // ignored
+                      }
+                      if (n == 4) {
+                      } else {
+                          // ignored
+                      }
+                      if (n == 5) {
+                          System.out.println(n);
+                      } else if (n == 6) {
+                      } else {
+                          // ignored
+                      }
+                      try {
+                      } catch (RuntimeException e) {
+                          // cannot happen
+                      }
+                      try {
+                      } finally {
+                          // nothing to release
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void statementPolicyRemovesCommentedIf() {
+        rewriteRun(
+          java(
+            //language=java
+            """
+              class A {
+                  void foo(String s) {
+                      if ("x".equals(s)) {
+                          // handled above
+                      }
+                  }
+              }
+              """,
+            //language=java
+            """
+              class A {
+                  void foo(String s) {
+                      "x".equals(s);
+                  }
+              }
+              """,
+            spec -> spec.markers(
+              new NamedStyles(
+                randomId(),
+                "Checkstyle",
+                "Checkstyle",
+                "Checkstyle's `statement` option reports a block that holds only a comment.",
+                Set.of(),
+                Set.of(Checkstyle.emptyBlock().withBlockPolicy(
+                  EmptyBlockStyle.BlockPolicy.STATEMENT))
               )
             )
           )

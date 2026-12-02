@@ -55,7 +55,10 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
     @Override
     public @Nullable J visit(@Nullable Tree tree, P p) {
         if (emptyBlockStyle == null && tree instanceof SourceFile) {
-            emptyBlockStyle = Style.from(EmptyBlockStyle.class, (SourceFile)tree, Checkstyle::emptyBlock);
+            EmptyBlockStyle configured = Style.from(EmptyBlockStyle.class, (SourceFile) tree);
+            // Without a Checkstyle configuration a commented block is deliberate, as in Sonar S108
+            emptyBlockStyle = configured != null ? configured :
+                    Checkstyle.emptyBlock().withBlockPolicy(EmptyBlockStyle.BlockPolicy.TEXT);
         }
         return super.visit(tree, p);
     }
@@ -106,6 +109,9 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
             isEmptyBlock(t.getBody()) &&
             isEmptyResources(t.getResources())) {
             J.Block finallyBlock = t.getFinally();
+            if (isCommentedBlock(finallyBlock) || t.getCatches().stream().anyMatch(c -> isCommentedBlock(c.getBody()))) {
+                return t;
+            }
             if (finallyBlock == null || finallyBlock.getStatements().isEmpty()) {
                 replaceStatement(t, emptyList());
             } else if (!finallyBlock.getEnd().getComments().isEmpty() ||
@@ -149,6 +155,11 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
                 return i;
             }
             replaceWithSideEffects(i, i.getIfCondition().getTree(), p);
+            return i;
+        }
+
+        if (isCommentedBlock(i.getElsePart().getBody())) {
+            // Inverting would leave an empty `if` and drop the comment
             return i;
         }
 
@@ -322,6 +333,12 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
             }
         }
         return false;
+    }
+
+    // No statements, but kept by the block policy for its comment
+    private boolean isCommentedBlock(@Nullable Statement blockNode) {
+        return blockNode instanceof J.Block && ((J.Block) blockNode).getStatements().isEmpty() &&
+               !isEmptyBlock(blockNode);
     }
 
     private boolean isEmptyResources(@Nullable List<J.Try.Resource> resources) {

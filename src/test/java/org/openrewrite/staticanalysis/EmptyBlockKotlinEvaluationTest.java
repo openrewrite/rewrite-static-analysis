@@ -36,7 +36,6 @@ class EmptyBlockKotlinEvaluationTest implements RewriteTest {
             """
             fun check() {
                 if (true) {
-                    // Intentionally empty.
                 }
                 println("done")
             }
@@ -47,6 +46,20 @@ class EmptyBlockKotlinEvaluationTest implements RewriteTest {
             }
             """ ));
     }
+
+    @Test
+    void unchangedCommentedLiteralCondition() {
+        rewriteRun( kotlin(
+            """
+            fun check() {
+                if (true) {
+                    // Intentionally empty.
+                }
+                println("done")
+            }
+            """ ));
+    }
+
     @Test
     void preserveNullablePreferenceAssertion() {
         rewriteRun( kotlin(
@@ -54,7 +67,6 @@ class EmptyBlockKotlinEvaluationTest implements RewriteTest {
             class Preference(val key: String)
             fun click(preference: Preference, downloadFolderPref: Preference?): Boolean {
                 if (preference.key == downloadFolderPref!!.key) {
-                    // Feature not implemented yet.
                 }
                 return false
             }
@@ -71,7 +83,6 @@ class EmptyBlockKotlinEvaluationTest implements RewriteTest {
                     get() { reads++; return true }
                 fun check() {
                     if (enabled) {
-                        // Intentionally empty.
                     }
                 }
             }

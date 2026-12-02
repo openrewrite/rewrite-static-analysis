@@ -33,7 +33,9 @@ public class EmptyBlock extends Recipe {
     final String description = "Remove empty blocks that effectively do nothing. " +
             "Empty blocks are ambiguous -- they may indicate incomplete implementation " +
             "or accidentally deleted code -- and removing them makes the intent of the " +
-            "surrounding code explicit.";
+            "surrounding code explicit. " +
+            "A block with a comment between its braces is kept, unless a Checkstyle `EmptyBlock` check " +
+            "with the `statement` option (its default) is configured.";
 
     @Getter
     final Set<String> tags = singleton("RSPEC-S108");
