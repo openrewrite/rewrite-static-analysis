@@ -23,6 +23,8 @@ import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TypeUtils;
+import org.openrewrite.staticanalysis.groovy.GroovyFileChecker;
+import org.openrewrite.staticanalysis.java.JavaFileChecker;
 
 import java.util.Set;
 
@@ -36,14 +38,18 @@ public class AvoidBoxedBooleanExpressions extends Recipe {
     final String description = "Under certain conditions the `java.lang.Boolean` type is used as an " +
             "expression, and it may throw a `NullPointerException` if the value is null. " +
             "Using `Boolean.TRUE.equals(...)` guards against unboxing a `null` reference " +
-            "in control flow positions like `if` conditions and ternary operators.";
+            "in control flow positions like `if` conditions and ternary operators. " +
+            "A negated condition `!b` becomes `!Boolean.TRUE.equals(b)`, so `null` counts as `false` either way " +
+            "and a guard such as `if (!isAllowed()) { deny(); }` still denies. Only Java and Groovy sources are changed.";
 
     @Getter
     final Set<String> tags = singleton("RSPEC-S5411");
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return Preconditions.check(new UsesType<>("java.lang.Boolean", true), new JavaVisitor<ExecutionContext>() {
+        // Java and Groovy only: in Scala `Boolean` is `scala.Boolean`, which has no `TRUE`
+        TreeVisitor<?, ExecutionContext> javaOrGroovy = Preconditions.or(new JavaFileChecker<>(), new GroovyFileChecker<>());
+        return Preconditions.check(Preconditions.and(javaOrGroovy, new UsesType<>("java.lang.Boolean", true)), new JavaVisitor<ExecutionContext>() {
             @Override
             public Expression visitExpression(Expression expression, ExecutionContext ctx) {
                 Expression e = (Expression) super.visitExpression(expression, ctx);
@@ -61,7 +67,8 @@ public class AvoidBoxedBooleanExpressions extends Recipe {
                 J.Unary un = (J.Unary) super.visitUnary(unary, ctx);
                 if (J.Unary.Type.Not == un.getOperator() && TypeUtils.isOfClassType(un.getExpression().getType(), "java.lang.Boolean") &&
                         isControlExpression(unary)) {
-                    return JavaTemplate.apply("Boolean.FALSE.equals(#{any(java.lang.Boolean)})",
+                    // Not `Boolean.FALSE.equals(..)`: that would treat null as true, so `if (!allowed) deny()` would let null through
+                    return JavaTemplate.apply("!Boolean.TRUE.equals(#{any(java.lang.Boolean)})",
                             updateCursor(un), un.getCoordinates().replace(), un.getExpression());
                 }
                 return un;
