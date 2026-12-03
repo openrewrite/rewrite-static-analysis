@@ -228,7 +228,7 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeNullCheckedOperands() {
+    void doNotChangeConditionalAndOperands() {
         rewriteRun(
           //language=java
           java(

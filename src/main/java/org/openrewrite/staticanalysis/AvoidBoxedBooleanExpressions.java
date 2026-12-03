@@ -38,9 +38,9 @@ public class AvoidBoxedBooleanExpressions extends Recipe {
     final String description = "Under certain conditions the `java.lang.Boolean` type is used as an " +
             "expression, and it may throw a `NullPointerException` if the value is null. " +
             "Using `Boolean.TRUE.equals(...)` guards against unboxing a `null` reference " +
-            "in control flow positions like `if` conditions and ternary operators. " +
-            "A negated condition `!b` becomes `!Boolean.TRUE.equals(b)`, so `null` counts as `false` either way " +
-            "and a guard such as `if (!isAllowed()) { deny(); }` still denies. Only Java and Groovy sources are changed.";
+            "in `if` and ternary conditions. " +
+            "A negated condition `!b` becomes `!Boolean.TRUE.equals(b)`, so `null` counts as `false` in both `b` and `!b`. " +
+            "Only Java and Groovy sources are changed.";
 
     @Getter
     final Set<String> tags = singleton("RSPEC-S5411");
