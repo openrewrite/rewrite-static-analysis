@@ -161,7 +161,7 @@ public class UnwrapElseAfterReturn extends Recipe {
              * continue unless a loop does.
              */
             private boolean leavesByReturnOrThrow(Statement thenPart) {
-                if (Scope.service(getCursor()).completesNormally(thenPart)) {
+                if (Reachability.completesNormally(thenPart)) {
                     return false;
                 }
                 return !new JavaIsoVisitor<AtomicBoolean>() {
