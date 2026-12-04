@@ -167,7 +167,7 @@ public class NoDoubleBraceInitialization extends Recipe {
             if (field.hasModifier(J.Modifier.Type.Static)) {
                 return false;
             }
-            List<J.Annotation> annotations = new ArrayList<>(field.getAllAnnotations());
+            List<J.Annotation> annotations = new ArrayList<>(service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor().getParentOrThrow(), field)));
             J.ClassDeclaration owner = getCursor().firstEnclosing(J.ClassDeclaration.class);
             if (owner != null) {
                 annotations.addAll(service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), owner)));
