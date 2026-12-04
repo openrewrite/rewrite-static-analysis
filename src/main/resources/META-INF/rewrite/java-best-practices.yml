@@ -23,6 +23,14 @@ preconditions:
   - org.openrewrite.Singleton
 recipeList:
   - org.openrewrite.staticanalysis.UseMapContainsKey
+  - org.openrewrite.staticanalysis.UseListSort
+  - org.openrewrite.staticanalysis.UseStringReplace
+  - org.openrewrite.staticanalysis.IsEmptyCallOnCollections
+  - org.openrewrite.staticanalysis.IsEmptyCallOnMaps
+  - org.openrewrite.staticanalysis.SimplifyArraysAsList
+  - org.openrewrite.staticanalysis.ReplaceOptionalIsPresentWithIfPresent
+  - org.openrewrite.staticanalysis.ReplaceCollectionToArrayArgWithEmptyArray
+  - org.openrewrite.staticanalysis.UseSequencedCollectionMethods
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.staticanalysis.UseMapContainsKey
