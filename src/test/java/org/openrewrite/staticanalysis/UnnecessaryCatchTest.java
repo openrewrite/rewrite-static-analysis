@@ -63,6 +63,80 @@ class UnnecessaryCatchTest implements RewriteTest {
     }
 
     @Test
+    void unwrapTryOutsideBlock() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.IOException;
+              import java.util.List;
+
+              class AnExample {
+                  void each(List<String> items) {
+                      for (String item : items) try {
+                          System.out.println(item);
+                      } catch (IOException e) {
+                          System.out.println("skip");
+                      }
+                  }
+
+                  void either(boolean b) {
+                      if (b) try {
+                          System.out.println(b);
+                      } catch (IOException e) {
+                          System.out.println("failed");
+                      }
+                      else System.out.println("no");
+                  }
+
+                  void labeled(List<String> items) {
+                      attempt:
+                      try {
+                          for (String item : items) {
+                              if (item.isEmpty()) {
+                                  break attempt;
+                              }
+                          }
+                      } catch (IOException e) {
+                          System.out.println("failed");
+                      }
+                  }
+              }
+              """,
+            """
+              import java.util.List;
+
+              class AnExample {
+                  void each(List<String> items) {
+                      for (String item : items) {
+                          System.out.println(item);
+                      }
+                  }
+
+                  void either(boolean b) {
+                      if (b) {
+                          System.out.println(b);
+                      }
+                      else System.out.println("no");
+                  }
+
+                  void labeled(List<String> items) {
+                      attempt:
+                      {
+                          for (String item : items) {
+                              if (item.isEmpty()) {
+                                  break attempt;
+                              }
+                          }
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void removeCatch() {
         rewriteRun(
           //language=java
@@ -736,6 +810,126 @@ class UnnecessaryCatchTest implements RewriteTest {
                           foo();
                       } catch (IOException e) {
                           System.out.println("an exception!");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotRemoveCatchThatLetsInitializerOrLambdaCompleteNormally() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.IOException;
+
+              class Test {
+                  {
+                      try {
+                          throw new IllegalStateException();
+                      } catch (IOException e) {
+                          System.err.println(e);
+                      }
+                  }
+
+                  int size = 5;
+
+                  Runnable task = () -> {
+                      try {
+                          throw new IllegalStateException();
+                      } catch (IOException e) {
+                          System.err.println(e);
+                      }
+                  };
+
+                  void method() {
+                      try {
+                          throw new IllegalStateException();
+                      } catch (IOException e) {
+                          System.err.println(e);
+                      }
+                  }
+              }
+              """,
+            """
+              import java.io.IOException;
+
+              class Test {
+                  {
+                      try {
+                          throw new IllegalStateException();
+                      } catch (IOException e) {
+                          System.err.println(e);
+                      }
+                  }
+
+                  int size = 5;
+
+                  Runnable task = () -> {
+                      try {
+                          throw new IllegalStateException();
+                      } catch (IOException e) {
+                          System.err.println(e);
+                      }
+                  };
+
+                  void method() {
+                      throw new IllegalStateException();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotRemoveCatchOfExceptionThrownInsideNestedTry() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.File;
+              import java.io.FileNotFoundException;
+              import java.io.IOException;
+              import java.io.InputStream;
+              import java.text.ParseException;
+              import java.util.Scanner;
+
+              class Test {
+                  void nestedFinally(InputStream in) {
+                      try {
+                          try {
+                              System.out.println(in);
+                          } finally {
+                              in.close();
+                          }
+                      } catch (IOException e) {
+                          System.err.println(e);
+                      }
+                  }
+
+                  void nestedCatch(String s) {
+                      try {
+                          try {
+                              Integer.parseInt(s);
+                          } catch (NumberFormatException e) {
+                              throw new ParseException(s, 0);
+                          }
+                      } catch (ParseException e) {
+                          System.err.println(e);
+                      }
+                  }
+
+                  void nestedResourceInitializer(File f) {
+                      try {
+                          try (Scanner scanner = new Scanner(f)) {
+                              System.out.println(scanner.nextLine());
+                          }
+                      } catch (FileNotFoundException e) {
+                          System.err.println(e);
                       }
                   }
               }

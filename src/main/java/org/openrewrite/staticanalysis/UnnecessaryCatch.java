@@ -17,16 +17,18 @@ package org.openrewrite.staticanalysis;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.tree.*;
-import org.openrewrite.java.tree.J.NewClass;
 import org.openrewrite.staticanalysis.java.JavaFileChecker;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.util.Collections.emptyList;
+import static java.util.Collections.singletonList;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -65,15 +67,103 @@ public class UnnecessaryCatch extends Recipe {
             @Override
             public J.Block visitBlock(J.Block block, ExecutionContext ctx) {
                 J.Block b = super.visitBlock(block, ctx);
-                return b.withStatements(ListUtils.flatMap(b.getStatements(), statement -> {
-                    if (statement instanceof J.Try) {
-                        J.Try aTry = (J.Try) statement;
-                        if (aTry.getCatches().isEmpty() && aTry.getResources() == null && aTry.getFinally() == null) {
-                            return ListUtils.map(aTry.getBody().getStatements(), tryStat -> autoFormat(tryStat, ctx, getCursor()));
+                // The members of a class are not statements that an initializer before them makes unreachable
+                Object parent = getCursor().getParentTreeCursor().getValue();
+                return parent instanceof J.ClassDeclaration || parent instanceof J.NewClass ? b :
+                        b.withStatements(unwrapTries(block.getStatements(), b.getStatements(), false, ctx));
+            }
+
+            // The statements of an old-style `case X:` are not in a block, and share their scope with later cases
+            @Override
+            public J.Case visitCase(J.Case _case, ExecutionContext ctx) {
+                J.Case c = super.visitCase(_case, ctx);
+                return c.withStatements(unwrapTries(_case.getStatements(), c.getStatements(), true, ctx));
+            }
+
+            // A try that is the body of a loop, `if` or label, not in a block, becomes its own body
+            @Override
+            public @Nullable J postVisit(J tree, ExecutionContext ctx) {
+                if (tree instanceof J.Try) {
+                    J.Try aTry = (J.Try) tree;
+                    Object parent = getCursor().getParentTreeCursor().getValue();
+                    if (aTry.getCatches().isEmpty() && aTry.getResources() == null && aTry.getFinally() == null &&
+                            !(parent instanceof J.Block) && !(parent instanceof J.Case)) {
+                        return aTry.getBody().withPrefix(aTry.getPrefix());
+                    }
+                }
+                return super.postVisit(tree, ctx);
+            }
+
+            private List<Statement> unwrapTries(List<Statement> before, List<Statement> statements, boolean sharedScope, ExecutionContext ctx) {
+                List<Statement> unwrapped = new ArrayList<>();
+                for (int i = 0; i < statements.size(); i++) {
+                    Statement statement = statements.get(i);
+                    J.Try aTry = statement instanceof J.Try ? (J.Try) statement : null;
+                    if (aTry == null || !aTry.getCatches().isEmpty() || aTry.getResources() != null || aTry.getFinally() != null) {
+                        unwrapped.add(statement);
+                    } else if (sharedScope ? !declaredNames(aTry.getBody()).isEmpty() :
+                            mentionsAny(statements.subList(i + 1, statements.size()), declaredNames(aTry.getBody()))) {
+                        // Its names would clash with, or shadow, the same names after it
+                        unwrapped.add(aTry.getBody().withPrefix(aTry.getPrefix()));
+                    } else {
+                        for (Statement tryStat : aTry.getBody().getStatements()) {
+                            unwrapped.add(autoFormat(tryStat, ctx, getCursor()));
                         }
                     }
-                    return statement;
-                }));
+                    // A removed catch may have been the only way to reach the statements after this one
+                    if (before.size() == statements.size() && statement != before.get(i) &&
+                            !canCompleteNormally(statement) && canCompleteNormally(before.get(i))) {
+                        break;
+                    }
+                }
+                return unwrapped.equals(statements) ? statements : unwrapped;
+            }
+
+            // Locals, local classes, and pattern bindings that stay in scope after an `if`
+            private Set<String> declaredNames(J.Block body) {
+                Set<String> names = new HashSet<>();
+                for (Statement statement : body.getStatements()) {
+                    if (statement instanceof J.VariableDeclarations) {
+                        for (J.VariableDeclarations.NamedVariable variable : ((J.VariableDeclarations) statement).getVariables()) {
+                            names.add(variable.getSimpleName());
+                        }
+                    } else if (statement instanceof J.ClassDeclaration) {
+                        names.add(((J.ClassDeclaration) statement).getSimpleName());
+                    }
+                }
+                new JavaIsoVisitor<Set<String>>() {
+                    @Override
+                    public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, Set<String> names) {
+                        if (instanceOf.getPattern() != null) {
+                            new JavaIsoVisitor<Set<String>>() {
+                                @Override
+                                public J.Identifier visitIdentifier(J.Identifier identifier, Set<String> names) {
+                                    names.add(identifier.getSimpleName());
+                                    return identifier;
+                                }
+                            }.visit(instanceOf.getPattern(), names);
+                        }
+                        return super.visitInstanceOf(instanceOf, names);
+                    }
+                }.visit(body, names);
+                return names;
+            }
+
+            private boolean mentionsAny(List<Statement> statements, Set<String> names) {
+                if (names.isEmpty()) {
+                    return false;
+                }
+                AtomicBoolean found = new AtomicBoolean();
+                for (Statement statement : statements) {
+                    new JavaIsoVisitor<AtomicBoolean>() {
+                        @Override
+                        public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                            found.set(found.get() || names.contains(identifier.getSimpleName()));
+                            return identifier;
+                        }
+                    }.visit(statement, found);
+                }
+                return found.get();
             }
 
             @Override
@@ -85,65 +175,8 @@ public class UnnecessaryCatch extends Recipe {
                     return t;
                 }
 
-                List<JavaType> thrownExceptions = new ArrayList<>();
-                // An empty `thrownExceptions` is indistinguishable from one that was never populated, so only a
-                // try body that resolves throughout is evidence that a caught exception cannot be thrown.
-                boolean[] incompleteTypeInformation = new boolean[1];
-                new JavaIsoVisitor<Integer>() {
-                    @Override
-                    public NewClass visitNewClass(NewClass newClass, Integer integer) {
-                        JavaType.Method methodType = newClass.getMethodType();
-                        if (TypeUtils.isWellFormedType(methodType)) {
-                            thrownExceptions.addAll(methodType.getThrownExceptions());
-                        } else {
-                            incompleteTypeInformation[0] = true;
-                        }
-                        return super.visitNewClass(newClass, integer);
-                    }
-
-                    @Override
-                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Integer integer) {
-                        JavaType.Method methodType = method.getMethodType();
-                        if (TypeUtils.isWellFormedType(methodType)) {
-                            thrownExceptions.addAll(methodType.getThrownExceptions());
-                        } else {
-                            incompleteTypeInformation[0] = true;
-                        }
-                        return super.visitMethodInvocation(method, integer);
-                    }
-
-                    @Override
-                    public J.Throw visitThrow(J.Throw thrown, Integer integer) {
-                        JavaType type = thrown.getException().getType();
-                        if (TypeUtils.isWellFormedType(type)) {
-                            thrownExceptions.add(type);
-                        } else {
-                            incompleteTypeInformation[0] = true;
-                        }
-                        return super.visitThrow(thrown, integer);
-                    }
-
-                    @Override
-                    public J.Try visitTry(J.Try nestedTry, Integer integer) {
-                        if (nestedTry.getResources() != null) {
-                            for (J.Try.Resource resource : nestedTry.getResources()) {
-                                JavaType.FullyQualified resourceType = TypeUtils.asFullyQualified(resource.getVariableDeclarations().getType());
-                                // `close()` is commonly inherited, so it has to be looked up through the supertypes.
-                                Optional<JavaType.Method> close = TypeUtils.findDeclaredMethod(resourceType, "close", emptyList());
-                                if (close.isPresent()) {
-                                    thrownExceptions.addAll(close.get().getThrownExceptions());
-                                } else {
-                                    incompleteTypeInformation[0] = true;
-                                }
-                            }
-                        }
-                        return super.visitTry(nestedTry, integer);
-                    }
-                }.visit(t.getBody(), 0);
-
-                // An `Unknown` left by a `throws` clause whose type is absent from the classpath is assignable
-                // to nothing, so it identifies no catch as necessary.
-                if (incompleteTypeInformation[0] || !thrownExceptions.stream().allMatch(TypeUtils::isWellFormedType)) {
+                List<JavaType> thrownExceptions = thrownBy(t.getBody());
+                if (thrownExceptions == null) {
                     return t;
                 }
 
@@ -152,11 +185,7 @@ public class UnnecessaryCatch extends Recipe {
                     return t;
                 }
 
-                for (JavaType type : unnecessaryTypes) {
-                    maybeRemoveImport(TypeUtils.asFullyQualified(type));
-                }
-
-                return t.withCatches(ListUtils.map(t.getCatches(), (i, aCatch) -> {
+                J.Try result = t.withCatches(ListUtils.map(t.getCatches(), (i, aCatch) -> {
                     J.ControlParentheses<J.VariableDeclarations> parameter = aCatch.getParameter();
                     TypeTree typeExpression = aCatch.getParameter().getTree().getTypeExpression();
                     if (typeExpression instanceof J.MultiCatch) {
@@ -178,6 +207,46 @@ public class UnnecessaryCatch extends Recipe {
                     }
                     return aCatch;
                 }));
+                if (changesCompletion(getCursor(), result)) {
+                    return t;
+                }
+                for (JavaType type : unnecessaryTypes) {
+                    maybeRemoveImport(TypeUtils.asFullyQualified(type));
+                }
+                // Types that only a removed catch used, such as the one it wraps the exception in, and the owners
+                // of the statically imported methods and fields it used
+                Set<JavaType.FullyQualified> used = new HashSet<>();
+                for (J.Try.Catch aCatch : t.getCatches()) {
+                    if (!result.getCatches().contains(aCatch)) {
+                        new JavaIsoVisitor<Set<JavaType.FullyQualified>>() {
+                            @Override
+                            public J.Identifier visitIdentifier(J.Identifier identifier, Set<JavaType.FullyQualified> types) {
+                                add(identifier.getType(), types);
+                                if (identifier.getFieldType() != null) {
+                                    add(identifier.getFieldType().getOwner(), types);
+                                }
+                                return identifier;
+                            }
+
+                            @Override
+                            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<JavaType.FullyQualified> types) {
+                                if (method.getMethodType() != null) {
+                                    add(method.getMethodType().getDeclaringType(), types);
+                                }
+                                return super.visitMethodInvocation(method, types);
+                            }
+
+                            private void add(@Nullable JavaType type, Set<JavaType.FullyQualified> types) {
+                                JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
+                                if (fq != null) {
+                                    types.add(fq);
+                                }
+                            }
+                        }.visit(aCatch, used);
+                    }
+                }
+                used.forEach(this::maybeRemoveImport);
+                return result;
             }
 
             private Set<JavaType> getUnnecessaryTypes(J.Try aTry, Collection<JavaType> thrownExceptions) {
@@ -257,5 +326,321 @@ public class UnnecessaryCatch extends Recipe {
                         !TypeUtils.isOfClassType(exceptionClass, JAVA_LANG_THROWABLE);
             }
         });
+    }
+
+    /**
+     * JLS 14.22, erring towards `true`: only a literal `true` is taken for a constant condition, every `break` and
+     * `continue` for reachable, and a `switch` is exhaustive only with a `default` or a pattern.
+     */
+    static boolean canCompleteNormally(Statement statement) {
+        if (statement instanceof J.Return || statement instanceof J.Throw || statement instanceof J.Break ||
+                statement instanceof J.Continue || statement instanceof J.Yield) {
+            return false;
+        }
+        if (statement instanceof J.Block) {
+            return ((J.Block) statement).getStatements().stream().allMatch(UnnecessaryCatch::canCompleteNormally);
+        }
+        if (statement instanceof J.Label) {
+            J.Label label = (J.Label) statement;
+            return canCompleteNormally(label.getStatement()) || hasBreak(label.getStatement(), label.getLabel().getSimpleName());
+        }
+        if (statement instanceof J.If) {
+            J.If anIf = (J.If) statement;
+            return anIf.getElsePart() == null || canCompleteNormally(anIf.getThenPart()) || canCompleteNormally(anIf.getElsePart().getBody());
+        }
+        if (statement instanceof J.Synchronized) {
+            return canCompleteNormally(((J.Synchronized) statement).getBody());
+        }
+        if (statement instanceof J.Try) {
+            J.Try aTry = (J.Try) statement;
+            return (aTry.getFinally() == null || canCompleteNormally(aTry.getFinally())) &&
+                    (canCompleteNormally(aTry.getBody()) || aTry.getCatches().stream().anyMatch(c -> canCompleteNormally(c.getBody())));
+        }
+        if (statement instanceof J.WhileLoop) {
+            J.WhileLoop loop = (J.WhileLoop) statement;
+            return !isLiteralTrue(loop.getCondition().getTree()) || hasBreak(loop.getBody(), null);
+        }
+        if (statement instanceof J.DoWhileLoop) {
+            J.DoWhileLoop loop = (J.DoWhileLoop) statement;
+            return !isLiteralTrue(loop.getWhileCondition().getTree()) && (canCompleteNormally(loop.getBody()) || hasContinue(loop.getBody())) ||
+                    hasBreak(loop.getBody(), null);
+        }
+        if (statement instanceof J.ForLoop) {
+            J.ForLoop loop = (J.ForLoop) statement;
+            Expression condition = loop.getControl().getCondition();
+            return !(condition instanceof J.Empty || isLiteralTrue(condition)) || hasBreak(loop.getBody(), null);
+        }
+        if (statement instanceof J.Switch) {
+            List<Statement> cases = ((J.Switch) statement).getCases().getStatements();
+            boolean exhaustive = false;
+            for (Statement aCase : cases) {
+                if (!(aCase instanceof J.Case)) {
+                    return true;
+                }
+                for (J label : ((J.Case) aCase).getCaseLabels()) {
+                    exhaustive |= label instanceof J.Identifier && "default".equals(((J.Identifier) label).getSimpleName()) ||
+                            label instanceof J.VariableDeclarations || label instanceof J.DeconstructionPattern ||
+                            label instanceof J.Literal && ((J.Literal) label).getType() == JavaType.Primitive.Null;
+                }
+                J body = ((J.Case) aCase).getBody();
+                if (body != null && (!(body instanceof Statement) || canCompleteNormally((Statement) body))) {
+                    return true;
+                }
+            }
+            if (!exhaustive || hasBreak(((J.Switch) statement).getCases(), null)) {
+                return true;
+            }
+            // Every statement group falls through to the last one
+            J.Case last = (J.Case) cases.get(cases.size() - 1);
+            return last.getBody() == null && last.getStatements().stream().allMatch(UnnecessaryCatch::canCompleteNormally);
+        }
+        return true;
+    }
+
+    // Whether a loop's condition may be a constant `true` that is not taken for one. A constant expression has
+    // no call, no `null` and only `final` variables of a primitive type or `String`.
+    static boolean mayNotCompleteNormally(Statement statement) {
+        Expression condition = statement instanceof J.WhileLoop ? ((J.WhileLoop) statement).getCondition().getTree() :
+                statement instanceof J.DoWhileLoop ? ((J.DoWhileLoop) statement).getWhileCondition().getTree() :
+                        statement instanceof J.ForLoop ? ((J.ForLoop) statement).getControl().getCondition() : null;
+        return condition != null && !(condition instanceof J.Empty) && !isLiteralTrue(condition) &&
+                !new JavaIsoVisitor<AtomicBoolean>() {
+                    @Override
+                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean variable) {
+                        variable.set(true);
+                        return method;
+                    }
+
+                    @Override
+                    public J.Literal visitLiteral(J.Literal literal, AtomicBoolean variable) {
+                        variable.set(variable.get() || literal.getValue() == null);
+                        return literal;
+                    }
+
+                    @Override
+                    public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean variable) {
+                        JavaType.Variable field = identifier.getFieldType();
+                        variable.set(variable.get() || field != null && !(field.hasFlags(Flag.Final) &&
+                                (field.getType() instanceof JavaType.Primitive || TypeUtils.isString(field.getType()))));
+                        return identifier;
+                    }
+                }.reduce(condition, new AtomicBoolean()).get();
+    }
+
+    /**
+     * Whether the try can't be replaced by `without`, which lacks some of its catches: an initializer has to be
+     * able to complete normally, and whether a lambda body can decides which overloads it fits.
+     */
+    static boolean changesCompletion(Cursor tryCursor, J.Try without) {
+        for (Cursor c = tryCursor.getParentTreeCursor(); c.getValue() instanceof J &&
+                !(c.getValue() instanceof J.MethodDeclaration || c.getValue() instanceof J.ClassDeclaration);
+             c = c.getParentTreeCursor()) {
+            Object owner = c.getParentTreeCursor().getParentTreeCursor().getValue();
+            J body = c.getValue() instanceof J.Lambda ? ((J.Lambda) c.getValue()).getBody() :
+                    c.getValue() instanceof J.Block && c.getParentTreeCursor().getValue() instanceof J.Block &&
+                            (owner instanceof J.ClassDeclaration || owner instanceof J.NewClass) ? c.getValue() : null;
+            if (body != null) {
+                return body instanceof J.Block && canCompleteNormally((J.Block) body) &&
+                        !canCompleteNormally((J.Block) new JavaIsoVisitor<Integer>() {
+                            @Override
+                            public J.Try visitTry(J.Try aTry, Integer p) {
+                                return aTry.getId().equals(without.getId()) ? without : super.visitTry(aTry, p);
+                            }
+                        }.visitNonNull(body, 0));
+            }
+        }
+        return false;
+    }
+
+    // The alternatives of a multi-catch, or the one caught type
+    static List<JavaType> caughtTypes(J.Try.Catch aCatch) {
+        JavaType caught = aCatch.getParameter().getType();
+        return caught instanceof JavaType.MultiCatch ? ((JavaType.MultiCatch) caught).getThrowableTypes() : singletonList(caught);
+    }
+
+    /**
+     * The `close()` that closes the resource. It is commonly inherited, so it is looked up through the
+     * supertypes, and there is none to go by when unrelated supertypes each declare one.
+     */
+    static Optional<JavaType.Method> closeMethod(J.Try.Resource resource) {
+        List<JavaType.Method> closeMethods = closeMethods(resource);
+        return closeMethods.size() == 1 ? Optional.of(closeMethods.get(0)) : Optional.empty();
+    }
+
+    // Every `close()` the resource's type declares or inherits that no other of them overrides
+    static List<JavaType.Method> closeMethods(J.Try.Resource resource) {
+        List<JavaType.Method> all = new ArrayList<>();
+        collectCloseMethods(TypeUtils.asFullyQualified(resource.getVariableDeclarations().getType()), all, new HashSet<>());
+        return ListUtils.filter(all, close -> all.stream().noneMatch(other -> other != close &&
+                !TypeUtils.isOfType(other.getDeclaringType(), close.getDeclaringType()) &&
+                TypeUtils.isAssignableTo(close.getDeclaringType(), other.getDeclaringType())));
+    }
+
+    private static void collectCloseMethods(JavaType.@Nullable FullyQualified type, List<JavaType.Method> closeMethods, Set<String> seen) {
+        if (type == null || !seen.add(type.getFullyQualifiedName())) {
+            return;
+        }
+        for (JavaType.Method method : type.getMethods()) {
+            if ("close".equals(method.getName()) && method.getParameterTypes().isEmpty()) {
+                closeMethods.add(method);
+            }
+        }
+        collectCloseMethods(type.getSupertype(), closeMethods, seen);
+        for (JavaType.FullyQualified anInterface : type.getInterfaces()) {
+            collectCloseMethods(anInterface, closeMethods, seen);
+        }
+    }
+
+    private static boolean isLiteralTrue(Expression condition) {
+        Expression unwrapped = condition.unwrap();
+        return unwrapped instanceof J.Literal && Boolean.TRUE.equals(((J.Literal) unwrapped).getValue());
+    }
+
+    // A `break` with that label, or without one and not of a loop or `switch` nested in the tree
+    private static boolean hasBreak(J tree, @Nullable String label) {
+        return new JumpVisitor() {
+            @Override
+            public J.Break visitBreak(J.Break aBreak, AtomicBoolean found) {
+                found.set(found.get() || (label == null ? aBreak.getLabel() == null :
+                        aBreak.getLabel() != null && label.equals(aBreak.getLabel().getSimpleName())));
+                return aBreak;
+            }
+
+            @Override
+            public @Nullable J visit(@Nullable Tree t, AtomicBoolean found) {
+                return label == null && t != tree && (t instanceof Loop || t instanceof J.Switch) ? (J) t : super.visit(t, found);
+            }
+        }.reduce(tree, new AtomicBoolean()).get();
+    }
+
+    // A `continue` with a label, or without one and not of a loop nested in the tree
+    private static boolean hasContinue(J tree) {
+        return new JumpVisitor() {
+            @Override
+            public J.Continue visitContinue(J.Continue aContinue, AtomicBoolean found) {
+                found.set(found.get() || aContinue.getLabel() != null || getCursor().firstEnclosing(Loop.class) == null);
+                return aContinue;
+            }
+        }.reduce(tree, new AtomicBoolean()).get();
+    }
+
+    // A jump in a lambda or class body does not leave it
+    private static class JumpVisitor extends JavaIsoVisitor<AtomicBoolean> {
+        @Override
+        public J.Lambda visitLambda(J.Lambda lambda, AtomicBoolean found) {
+            return lambda;
+        }
+
+        @Override
+        public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, AtomicBoolean found) {
+            return classDecl;
+        }
+
+        @Override
+        public J.NewClass visitNewClass(J.NewClass newClass, AtomicBoolean found) {
+            return newClass;
+        }
+    }
+
+    /**
+     * The exceptions a statement can throw out of it, or `null` when a call, `new` or `throw` in it doesn't fully
+     * resolve: an empty list is then indistinguishable from one that was never populated.
+     */
+    static @Nullable List<JavaType> thrownBy(J tree) {
+        List<JavaType> thrown = new ArrayList<>();
+        AtomicBoolean incomplete = new AtomicBoolean();
+        new JavaIsoVisitor<Integer>() {
+            @Override
+            public J.NewClass visitNewClass(J.NewClass newClass, Integer p) {
+                addThrown(newClass.getMethodType());
+                visit(newClass.getEnclosing(), p);
+                for (Expression argument : newClass.getArguments()) {
+                    visit(argument, p);
+                }
+                // Of an anonymous class body, only instance initializers run here, and they may throw (JLS 11.2.3)
+                if (newClass.getBody() != null) {
+                    for (Statement member : newClass.getBody().getStatements()) {
+                        if (member instanceof J.Block && !((J.Block) member).isStatic() ||
+                                member instanceof J.VariableDeclarations && !((J.VariableDeclarations) member).hasModifier(J.Modifier.Type.Static)) {
+                            visit(member, p);
+                        }
+                    }
+                }
+                return newClass;
+            }
+
+            @Override
+            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Integer p) {
+                addThrown(method.getMethodType());
+                return super.visitMethodInvocation(method, p);
+            }
+
+            @Override
+            public J.Lambda visitLambda(J.Lambda lambda, Integer p) {
+                return lambda;
+            }
+
+            @Override
+            public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, Integer p) {
+                return classDecl;
+            }
+
+            @Override
+            public J.Throw visitThrow(J.Throw aThrow, Integer p) {
+                JavaType type = aThrow.getException().getType();
+                if (TypeUtils.isWellFormedType(type)) {
+                    thrown.add(type);
+                } else {
+                    incomplete.set(true);
+                }
+                return super.visitThrow(aThrow, p);
+            }
+
+            @Override
+            public J.Try visitTry(J.Try nestedTry, Integer p) {
+                List<JavaType> fromBody = new ArrayList<>();
+                if (nestedTry.getResources() != null) {
+                    for (J.Try.Resource resource : nestedTry.getResources()) {
+                        Optional<JavaType.Method> close = closeMethod(resource);
+                        if (close.isPresent()) {
+                            fromBody.addAll(close.get().getThrownExceptions());
+                        } else {
+                            incomplete.set(true);
+                        }
+                        collect(resource, fromBody);
+                    }
+                }
+                collect(nestedTry.getBody(), fromBody);
+                // What the nested try catches doesn't reach this one
+                for (J.Try.Catch aCatch : nestedTry.getCatches()) {
+                    fromBody.removeIf(t -> caughtTypes(aCatch).stream().anyMatch(a -> TypeUtils.isAssignableTo(a, t)));
+                    visit(aCatch.getBody(), p);
+                }
+                thrown.addAll(fromBody);
+                visit(nestedTry.getFinally(), p);
+                return nestedTry;
+            }
+
+            private void collect(J j, List<JavaType> into) {
+                List<JavaType> nested = thrownBy(j);
+                if (nested == null) {
+                    incomplete.set(true);
+                } else {
+                    into.addAll(nested);
+                }
+            }
+
+            // A `throws E` is not substituted at the call, so it may be any exception. `isWellFormedType` does
+            // not reach a method's thrown exceptions, and an `Unknown` among them is assignable to nothing.
+            private void addThrown(JavaType.@Nullable Method type) {
+                if (!TypeUtils.isWellFormedType(type) || type.getThrownExceptions().stream().anyMatch(t ->
+                        t instanceof JavaType.GenericTypeVariable || !TypeUtils.isWellFormedType(t))) {
+                    incomplete.set(true);
+                } else {
+                    thrown.addAll(type.getThrownExceptions());
+                }
+            }
+        }.visit(tree, 0);
+        return incomplete.get() || !thrown.stream().allMatch(TypeUtils::isWellFormedType) ? null : thrown;
     }
 }
