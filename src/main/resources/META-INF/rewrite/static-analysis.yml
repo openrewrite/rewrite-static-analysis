@@ -49,7 +49,7 @@ recipeList:
   - org.openrewrite.staticanalysis.RemoveUnusedLabels
   - org.openrewrite.staticanalysis.RemoveEmptyJavaDocParameters
   - org.openrewrite.staticanalysis.RemoveEmptyJavaDocDeprecatedTag
-  - org.openrewrite.staticanalysis.RemoveJavaDocAuthorTag
+  #- org.openrewrite.staticanalysis.RemoveJavaDocAuthorTag
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.staticanalysis.ReplaceThreadRunWithThreadStart
