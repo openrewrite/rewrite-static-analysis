@@ -19,12 +19,14 @@ import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
+import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.AnnotationMatcher;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavadocVisitor;
+import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.service.AnnotationService;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.Javadoc;
@@ -49,13 +51,16 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return new JavaIsoVisitor<ExecutionContext>() {
+        return Preconditions.check(new UsesType<>("java.lang.Deprecated", false), new JavaIsoVisitor<ExecutionContext>() {
             @Override
             protected JavadocVisitor<ExecutionContext> getJavadocVisitor() {
                 return new JavadocVisitor<ExecutionContext>(this) {
                     @Override
                     public @Nullable Javadoc visitDocComment(Javadoc.DocComment javadoc, ExecutionContext ctx) {
-                        Javadoc.DocComment dc = (Javadoc.DocComment) super.visitDocComment(javadoc, ctx);
+                        List<Javadoc> body = javadoc.getBody();
+                        if (body.stream().noneMatch(RemoveEmptyJavaDocDeprecatedTag::isEmptyDeprecatedTag)) {
+                            return javadoc;
+                        }
                         Cursor owner = getCursor().getParentTreeCursor();
                         // The first enum constant's Javadoc sits in the prefix of the enclosing `J.EnumValueSet`
                         J element = owner.getValue() instanceof J.EnumValueSet ?
@@ -66,9 +71,8 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
                                 ((J.EnumValue) element).getAnnotations().stream().anyMatch(DEPRECATED::matches) :
                                 service(AnnotationService.class).matches(owner, DEPRECATED);
                         if (!deprecated) {
-                            return dc;
+                            return javadoc;
                         }
-                        List<Javadoc> body = dc.getBody();
                         List<Javadoc> newBody = ListUtils.flatMap(body, (i, doc) -> {
                             if (isEmptyDeprecatedTag(doc)) {
                                 // The tag's description holds the line break that ends its line, and those of blank lines after it
@@ -91,9 +95,6 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
                             }
                             return isBlank(doc) && next < body.size() && isEmptyDeprecatedTag(body.get(next)) ? null : doc;
                         });
-                        if (newBody == body) {
-                            return dc;
-                        }
                         // Drop blank lines left in front of the closing `*/`, but keep its line break
                         int contentEnd = newBody.size();
                         while (contentEnd > 0 && isBlank(newBody.get(contentEnd - 1))) {
@@ -103,12 +104,12 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
                             return null;
                         }
                         int end = contentEnd;
-                        return dc.withBody(ListUtils.map(newBody, (i, doc) -> i < end ||
+                        return javadoc.withBody(ListUtils.map(newBody, (i, doc) -> i < end ||
                                 newBody.subList(i + 1, newBody.size()).stream().noneMatch(Javadoc.LineBreak.class::isInstance) ? doc : null));
                     }
                 };
             }
-        };
+        });
     }
 
     private static boolean isEmptyDeprecatedTag(Javadoc doc) {
