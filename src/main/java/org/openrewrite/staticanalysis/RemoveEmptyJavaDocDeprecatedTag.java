@@ -71,8 +71,18 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
                         List<Javadoc> body = dc.getBody();
                         List<Javadoc> newBody = ListUtils.flatMap(body, (i, doc) -> {
                             if (isEmptyDeprecatedTag(doc)) {
-                                // The tag's description holds the line break that ends its line
-                                return ((Javadoc.Deprecated) doc).getDescription();
+                                // The tag's description holds the line break that ends its line, and those of blank lines after it
+                                List<Javadoc> description = ((Javadoc.Deprecated) doc).getDescription();
+                                int lineBreaksBefore = 0;
+                                for (int j = i - 1; j >= 0 && isBlank(body.get(j)); j--) {
+                                    if (body.get(j) instanceof Javadoc.LineBreak) {
+                                        lineBreaksBefore++;
+                                    }
+                                }
+                                // Keep a single blank line when there are blank lines on both sides of the tag
+                                return lineBreaksBefore > 1 && !description.isEmpty() ?
+                                        description.subList(description.size() - 1, description.size()) :
+                                        description;
                             }
                             // Drop the margin in front of the tag on its line
                             int next = i + 1;

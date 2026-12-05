@@ -124,6 +124,41 @@ class RemoveEmptyJavaDocDeprecatedTagTest implements RewriteTest {
     }
 
     @Test
+    void removeEmptyTagBetweenBlankLines() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  /**
+                   * Does something.
+                   *
+                   * @deprecated
+                   *
+                   * @param arg the argument
+                   */
+                  @Deprecated
+                  void method(int arg) {
+                  }
+              }
+              """,
+            """
+              class Test {
+                  /**
+                   * Does something.
+                   *
+                   * @param arg the argument
+                   */
+                  @Deprecated
+                  void method(int arg) {
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void removeEmptyTagFromDeprecatedClassAndField() {
         rewriteRun(
           //language=java
