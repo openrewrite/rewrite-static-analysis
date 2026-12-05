@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
+import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.AnnotationMatcher;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavadocVisitor;
@@ -57,50 +58,45 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
                         if (!service(AnnotationService.class).matches(getCursor().getParentTreeCursor(), DEPRECATED)) {
                             return dc;
                         }
-                        List<Javadoc> body = new ArrayList<>(dc.getBody());
-                        for (int i = body.size() - 1; i >= 0; i--) {
-                            if (!(body.get(i) instanceof Javadoc.Deprecated)) {
-                                continue;
+                        List<Javadoc> body = dc.getBody();
+                        List<Javadoc> newBody = ListUtils.flatMap(body, (i, doc) -> {
+                            if (isEmptyDeprecatedTag(doc)) {
+                                // The tag's description holds the line break that ends its line
+                                return ((Javadoc.Deprecated) doc).getDescription();
                             }
-                            // The tag's description includes the line break that ends its line
-                            List<Javadoc> tagDescription = ((Javadoc.Deprecated) body.get(i)).getDescription();
-                            if (!isBlank(tagDescription)) {
-                                continue;
+                            // Drop the margin in front of the tag on its line
+                            int next = i + 1;
+                            while (next < body.size() && body.get(next) instanceof Javadoc.Text && isBlank(body.get(next))) {
+                                next++;
                             }
-                            int from = i;
-                            if (isBlank(body.subList(i + 1, body.size()))) {
-                                // Last tag: also drop blank lines before the closing `*/`, but keep its line break
-                                Javadoc closingLineBreak = body.get(body.size() - 1) instanceof Javadoc.LineBreak ?
-                                        body.get(body.size() - 1) :
-                                        tagDescription.stream().filter(Javadoc.LineBreak.class::isInstance).findFirst().orElse(null);
-                                while (from > 0 && isBlank(body.get(from - 1))) {
-                                    from--;
-                                }
-                                body.subList(from, body.size()).clear();
-                                if (closingLineBreak != null) {
-                                    body.add(closingLineBreak);
-                                }
-                            } else {
-                                while (from > 0 && !(body.get(from) instanceof Javadoc.LineBreak)) {
-                                    from--;
-                                }
-                                body.subList(from, i + 1).clear();
-                                body.addAll(from, tagDescription);
-                            }
-                            i = from;
-                        }
-                        if (body.equals(dc.getBody())) {
+                            return isBlank(doc) && next < body.size() && isEmptyDeprecatedTag(body.get(next)) ? null : doc;
+                        });
+                        if (newBody == body) {
                             return dc;
                         }
-                        return isBlank(body) ? null : dc.withBody(body);
+                        // Drop blank lines left in front of the closing `*/`, but keep its line break
+                        int contentEnd = newBody.size();
+                        while (contentEnd > 0 && isBlank(newBody.get(contentEnd - 1))) {
+                            contentEnd--;
+                        }
+                        if (contentEnd == 0) {
+                            return null;
+                        }
+                        List<Javadoc> trimmed = new ArrayList<>(newBody.subList(0, contentEnd));
+                        newBody.subList(contentEnd, newBody.size()).stream()
+                                .filter(Javadoc.LineBreak.class::isInstance)
+                                .reduce((first, second) -> second)
+                                .ifPresent(trimmed::add);
+                        return dc.withBody(trimmed);
                     }
                 };
             }
         };
     }
 
-    private static boolean isBlank(List<Javadoc> docs) {
-        return docs.stream().allMatch(RemoveEmptyJavaDocDeprecatedTag::isBlank);
+    private static boolean isEmptyDeprecatedTag(Javadoc doc) {
+        return doc instanceof Javadoc.Deprecated &&
+               ((Javadoc.Deprecated) doc).getDescription().stream().allMatch(RemoveEmptyJavaDocDeprecatedTag::isBlank);
     }
 
     private static boolean isBlank(Javadoc doc) {
