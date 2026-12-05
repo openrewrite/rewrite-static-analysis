@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -198,44 +199,67 @@ class RemoveEmptyJavaDocDeprecatedTagTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeTagWithDescription() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  /**
-                   * @deprecated use {@link #other()} instead
-                   */
+    @Nested
+    class NoChange {
+        @Test
+        void tagWithDescription() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      /**
+                       * @deprecated use {@link #other()} instead
+                       */
+                      @Deprecated
+                      void method() {
+                      }
+
+                      void other() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void withoutDeprecatedAnnotation() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      /**
+                       * Does something.
+                       * @deprecated
+                       */
+                      void method() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void memberOfDeprecatedClassWithoutAnnotation() {
+            rewriteRun(
+              //language=java
+              java(
+                """
                   @Deprecated
-                  void method() {
+                  class Test {
+                      /**
+                       * Does something.
+                       * @deprecated
+                       */
+                      void method() {
+                      }
                   }
-
-                  void other() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWithoutDeprecatedAnnotation() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  /**
-                   * Does something.
-                   * @deprecated
-                   */
-                  void method() {
-                  }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }
