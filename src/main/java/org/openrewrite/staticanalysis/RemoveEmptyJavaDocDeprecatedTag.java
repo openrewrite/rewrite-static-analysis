@@ -23,6 +23,7 @@ import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.internal.ListUtils;
+import org.openrewrite.internal.StringUtils;
 import org.openrewrite.java.AnnotationMatcher;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavadocVisitor;
@@ -118,6 +119,6 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
     }
 
     private static boolean isBlank(Javadoc doc) {
-        return doc instanceof Javadoc.LineBreak || doc instanceof Javadoc.Text && ((Javadoc.Text) doc).getText().trim().isEmpty();
+        return doc instanceof Javadoc.LineBreak || doc instanceof Javadoc.Text && StringUtils.isBlank(((Javadoc.Text) doc).getText());
     }
 }
