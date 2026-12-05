@@ -28,7 +28,6 @@ import org.openrewrite.java.service.AnnotationService;
 import org.openrewrite.java.tree.Javadoc;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 
 public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
@@ -82,12 +81,9 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
                         if (contentEnd == 0) {
                             return null;
                         }
-                        List<Javadoc> trimmed = new ArrayList<>(newBody.subList(0, contentEnd));
-                        newBody.subList(contentEnd, newBody.size()).stream()
-                                .filter(Javadoc.LineBreak.class::isInstance)
-                                .reduce((first, second) -> second)
-                                .ifPresent(trimmed::add);
-                        return dc.withBody(trimmed);
+                        int end = contentEnd;
+                        return dc.withBody(ListUtils.map(newBody, (i, doc) -> i < end ||
+                                newBody.subList(i + 1, newBody.size()).stream().noneMatch(Javadoc.LineBreak.class::isInstance) ? doc : null));
                     }
                 };
             }
