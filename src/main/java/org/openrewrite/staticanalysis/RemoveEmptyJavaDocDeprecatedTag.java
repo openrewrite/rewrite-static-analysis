@@ -17,6 +17,7 @@ package org.openrewrite.staticanalysis;
 
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
+import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
@@ -25,6 +26,7 @@ import org.openrewrite.java.AnnotationMatcher;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavadocVisitor;
 import org.openrewrite.java.service.AnnotationService;
+import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.Javadoc;
 
 import java.time.Duration;
@@ -38,9 +40,9 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
     final String displayName = "Remove empty `@deprecated` Javadoc tags from `@Deprecated` elements";
 
     @Getter
-    final String description = "Removes `@deprecated` Javadoc tags that have no description from classes, methods and fields " +
-                               "that are already annotated with `@Deprecated`. The annotation marks the element as deprecated, " +
-                               "so an empty tag adds no information.";
+    final String description = "Removes `@deprecated` Javadoc tags that have no description from classes, methods, fields " +
+                               "and enum constants that are already annotated with `@Deprecated`. The annotation marks the " +
+                               "element as deprecated, so an empty tag adds no information.";
 
     @Getter
     final Duration estimatedEffortPerOccurrence = Duration.ofMinutes(2);
@@ -54,7 +56,16 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
                     @Override
                     public @Nullable Javadoc visitDocComment(Javadoc.DocComment javadoc, ExecutionContext ctx) {
                         Javadoc.DocComment dc = (Javadoc.DocComment) super.visitDocComment(javadoc, ctx);
-                        if (!service(AnnotationService.class).matches(getCursor().getParentTreeCursor(), DEPRECATED)) {
+                        Cursor owner = getCursor().getParentTreeCursor();
+                        // The first enum constant's Javadoc sits in the prefix of the enclosing `J.EnumValueSet`
+                        J element = owner.getValue() instanceof J.EnumValueSet ?
+                                ((J.EnumValueSet) owner.getValue()).getEnums().get(0) :
+                                owner.getValue();
+                        // `AnnotationService` does not return the annotations of enum constants
+                        boolean deprecated = element instanceof J.EnumValue ?
+                                ((J.EnumValue) element).getAnnotations().stream().anyMatch(DEPRECATED::matches) :
+                                service(AnnotationService.class).matches(owner, DEPRECATED);
+                        if (!deprecated) {
                             return dc;
                         }
                         List<Javadoc> body = dc.getBody();

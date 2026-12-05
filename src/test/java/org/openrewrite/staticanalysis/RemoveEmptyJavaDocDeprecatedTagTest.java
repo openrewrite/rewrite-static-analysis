@@ -160,6 +160,45 @@ class RemoveEmptyJavaDocDeprecatedTagTest implements RewriteTest {
     }
 
     @Test
+    void removeEmptyTagFromDeprecatedEnumConstants() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              enum Test {
+                  /**
+                   * First.
+                   * @deprecated
+                   */
+                  @Deprecated
+                  FIRST,
+                  /**
+                   * Second.
+                   * @deprecated
+                   */
+                  @Deprecated
+                  SECOND
+              }
+              """,
+            """
+              enum Test {
+                  /**
+                   * First.
+                   */
+                  @Deprecated
+                  FIRST,
+                  /**
+                   * Second.
+                   */
+                  @Deprecated
+                  SECOND
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void doNotChangeTagWithDescription() {
         rewriteRun(
           //language=java
