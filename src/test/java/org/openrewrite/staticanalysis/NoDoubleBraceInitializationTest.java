@@ -1338,6 +1338,62 @@ class NoDoubleBraceInitializationTest implements RewriteTest {
         }
 
         @Test
+        void doNotChangeInitializerUsingConstantOfTheCollectionAsCaseLabel() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package q;
+                  import java.util.ArrayList;
+                  public class MyList extends ArrayList<String> {
+                      protected static final int K = 1;
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  package p;
+                  import q.MyList;
+                  class Test {
+                      static int i;
+                      MyList l = new MyList() {{
+                          switch (i) {
+                              case K:
+                                  add("a");
+                          }
+                      }};
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeInitializerReadingFieldOfTheCollectionInASwitchRule() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.ArrayList;
+                  import java.util.List;
+
+                  class Test {
+                      static int i;
+
+                      List<Integer> l = new ArrayList<Integer>() {{
+                          add(switch (i) {
+                              case 0 -> modCount;
+                              default -> 1;
+                          });
+                      }};
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void doNotChangeInitializerNamingThisOrSuper() {
             rewriteRun(
               //language=java

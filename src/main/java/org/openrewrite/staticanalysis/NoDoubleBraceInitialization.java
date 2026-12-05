@@ -328,9 +328,22 @@ public class NoDoubleBraceInitialization extends Recipe {
             @Override
             public J visitIdentifier(J.Identifier identifier, Integer p) {
                 Object parent = getCursor().getParentTreeCursor().getValue();
+                // Selected members, declared names, annotation elements, labels, and `default` or an enum constant as a
+                // case label are not looked up in scope. A constant variable as a case label is.
                 if (parent instanceof J.FieldAccess && ((J.FieldAccess) parent).getName() == identifier ||
                         parent instanceof J.MethodInvocation && ((J.MethodInvocation) parent).getName() == identifier ||
-                        parent instanceof J.MemberReference && ((J.MemberReference) parent).getReference() == identifier) {
+                        parent instanceof J.MemberReference && ((J.MemberReference) parent).getReference() == identifier ||
+                        parent instanceof J.VariableDeclarations.NamedVariable && ((J.VariableDeclarations.NamedVariable) parent).getName() == identifier ||
+                        parent instanceof J.MethodDeclaration && ((J.MethodDeclaration) parent).getName() == identifier ||
+                        parent instanceof J.ClassDeclaration && ((J.ClassDeclaration) parent).getName() == identifier ||
+                        parent instanceof J.TypeParameter && ((J.TypeParameter) parent).getName() == identifier ||
+                        parent instanceof J.InstanceOf && ((J.InstanceOf) parent).getPattern() == identifier ||
+                        parent instanceof J.Assignment && ((J.Assignment) parent).getVariable() == identifier &&
+                                getCursor().getParentTreeCursor().getParentTreeCursor().getValue() instanceof J.Annotation ||
+                        parent instanceof J.EnumValue || parent instanceof J.Label || parent instanceof J.Break || parent instanceof J.Continue ||
+                        parent instanceof J.Case && ((J.Case) parent).getCaseLabels().contains(identifier) &&
+                                ("default".equals(identifier.getSimpleName()) ||
+                                 identifier.getFieldType() != null && identifier.getFieldType().hasFlags(Flag.Enum))) {
                     return identifier;
                 }
                 String name = identifier.getSimpleName();
@@ -339,15 +352,17 @@ public class NoDoubleBraceInitialization extends Recipe {
                         unsafe = true;
                     }
                 } else {
-                    Scope.Namespace namespace = Scope.service(getCursor()).namespaceOf(getCursor());
-                    if (namespace != null) {
-                        Scope.at(getCursor()).lookup(name, namespace).ifPresent(binding -> {
-                            if (isMemberOfAnonymous(binding) ||
-                                namespace == Scope.Namespace.VARIABLE && isFieldDeclaredFromHereOn(binding)) {
-                                unsafe = true;
-                            }
-                        });
-                    }
+                    // A variable obscures a type of its name (JLS 6.4.2), and an identifier a recipe built may lack its
+                    // field type, so the name reads a type only where no variable of it is in scope
+                    Scope scope = Scope.at(getCursor());
+                    Optional<Scope.Binding> variable = scope.lookup(name, Scope.Namespace.VARIABLE);
+                    boolean type = !variable.isPresent() && identifier.getFieldType() == null &&
+                                   TypeUtils.asFullyQualified(identifier.getType()) != null;
+                    (type ? scope.lookup(name, Scope.Namespace.TYPE) : variable).ifPresent(binding -> {
+                        if (isMemberOfAnonymous(binding) || !type && isFieldDeclaredFromHereOn(binding)) {
+                            unsafe = true;
+                        }
+                    });
                 }
                 return identifier;
             }
