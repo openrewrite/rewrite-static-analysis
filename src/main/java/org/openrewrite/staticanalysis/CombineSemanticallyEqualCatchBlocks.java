@@ -604,15 +604,28 @@ public class CombineSemanticallyEqualCatchBlocks extends Recipe {
                     }
 
                     J.Case compareTo = (J.Case) j;
-                    if (_case.getStatements().size() != compareTo.getStatements().size() ||
+                    if (_case.getType() != compareTo.getType() ||
+                            _case.getCaseLabels().size() != compareTo.getCaseLabels().size() ||
+                            _case.getStatements().size() != compareTo.getStatements().size() ||
+                            nullMissMatch(_case.getGuard(), compareTo.getGuard()) ||
+                            nullMissMatch(_case.getBody(), compareTo.getBody()) ||
                             doesNotContainSameComments(_case.getPrefix(), compareTo.getPrefix())) {
                         isEqual.set(false);
                         return _case;
                     }
 
-                    this.visit(_case.getCaseLabels().get(0), compareTo.getCaseLabels().get(0));
+                    for (int i = 0; i < _case.getCaseLabels().size(); i++) {
+                        this.visit(_case.getCaseLabels().get(i), compareTo.getCaseLabels().get(i));
+                    }
+                    if (_case.getGuard() != null && compareTo.getGuard() != null) {
+                        this.visit(_case.getGuard(), compareTo.getGuard());
+                    }
                     for (int i = 0; i < _case.getStatements().size(); i++) {
                         this.visit(_case.getStatements().get(i), compareTo.getStatements().get(i));
+                    }
+                    // `case 1 -> ...` keeps its expression or block in the body, not in the statements
+                    if (_case.getBody() != null && compareTo.getBody() != null) {
+                        this.visit(_case.getBody(), compareTo.getBody());
                     }
                 }
                 return _case;
@@ -1505,6 +1518,7 @@ public class CombineSemanticallyEqualCatchBlocks extends Recipe {
                         isEqual.set(false);
                         return _switch;
                     }
+                    this.visit(_switch.getSelector(), compareTo.getSelector());
                     this.visit(_switch.getCases(), compareTo.getCases());
                 }
                 return _switch;
