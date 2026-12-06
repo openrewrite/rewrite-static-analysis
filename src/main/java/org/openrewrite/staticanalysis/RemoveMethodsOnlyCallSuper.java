@@ -196,44 +196,11 @@ public class RemoveMethodsOnlyCallSuper extends Recipe {
             }
 
             private boolean widensVisibility(JavaType.Method methodType) {
-                int childVisibility = visibilityRank(methodType);
-                JavaType.FullyQualified declaringType = methodType.getDeclaringType();
-
-                JavaType.FullyQualified supertype = declaringType.getSupertype();
-                if (supertype != null) {
-                    for (JavaType.Method parentMethod : supertype.getMethods()) {
-                        if (isMatchingMethod(methodType, parentMethod) && childVisibility > visibilityRank(parentMethod)) {
-                            return true;
-                        }
-                    }
-                }
-
-                for (JavaType.FullyQualified iface : declaringType.getInterfaces()) {
-                    for (JavaType.Method ifaceMethod : iface.getMethods()) {
-                        if (isMatchingMethod(methodType, ifaceMethod) && childVisibility > visibilityRank(ifaceMethod)) {
-                            return true;
-                        }
-                    }
-                }
-
-                return false;
-            }
-
-            private boolean isMatchingMethod(JavaType.Method child, JavaType.Method parent) {
-                if (!child.getName().equals(parent.getName())) {
-                    return false;
-                }
-                List<JavaType> childParams = child.getParameterTypes();
-                List<JavaType> parentParams = parent.getParameterTypes();
-                if (childParams.size() != parentParams.size()) {
-                    return false;
-                }
-                for (int i = 0; i < childParams.size(); i++) {
-                    if (!TypeUtils.isOfType(childParams.get(i), parentParams.get(i))) {
-                        return false;
-                    }
-                }
-                return true;
+                // Look up the whole hierarchy, not only the direct supertype: a `public clone()` in a
+                // subclass of a class that does not redeclare it still widens `Object#clone()`.
+                return TypeUtils.findOverriddenMethod(methodType)
+                        .map(overridden -> visibilityRank(methodType) > visibilityRank(overridden))
+                        .orElse(false);
             }
 
             private int visibilityRank(JavaType.Method method) {
