@@ -80,25 +80,36 @@ public class UseTryWithResources extends Recipe {
                                 continue;
                             }
                             J.Try tryStmt = (J.Try) stmts.get(i);
+                            if (tryStmt.getFinally() == null) {
+                                continue;
+                            }
+                            List<Statement> finallyStmts = tryStmt.getFinally().getStatements();
+                            List<Integer> declarationIndices = new ArrayList<>();
                             // Try-with-resources closes its resources in reverse order before the finally runs,
                             // so each leading close of the finally becomes the new first resource. The merge stops
                             // at the first close it can't merge, as a later close moved into the header would run before it.
-                            while (tryStmt.getFinally() != null && !tryStmt.getFinally().getStatements().isEmpty()) {
-                                List<Statement> finallyStmts = tryStmt.getFinally().getStatements();
-                                String closedVar = extractVarNameFromCloseStatement(finallyStmts.get(0));
-                                if (closedVar == null || !isCloseStatement(finallyStmts.get(0), closedVar)) {
+                            for (Statement finallyStmt : finallyStmts) {
+                                String closedVar = extractVarNameFromCloseStatement(finallyStmt);
+                                if (closedVar == null || !isCloseStatement(finallyStmt, closedVar)) {
                                     break;
                                 }
                                 int declIdx = findMatchingVarDecl(stmts, i, closedVar);
-                                if (declIdx < 0 || isResource(closedVar, tryStmt) || isReassignedAfter(closedVar, stmts, declIdx) ||
+                                if (declIdx < 0 || declarationIndices.contains(declIdx) || isResource(closedVar, tryStmt) ||
+                                        isReassignedAfter(closedVar, stmts, declIdx) ||
                                         // Catches run after the resources close
                                         tryStmt.getCatches().stream().anyMatch(c -> isReferenced(closedVar, c.getBody()))) {
                                     break;
                                 }
+                                declarationIndices.add(declIdx);
+                            }
+                            boolean removesFinally = declarationIndices.size() == finallyStmts.size();
+                            for (int j = 0; j < declarationIndices.size(); j++) {
+                                int declIdx = declarationIndices.get(j);
                                 J.VariableDeclarations varDecl = (J.VariableDeclarations) stmts.get(declIdx);
+                                String closedVar = varDecl.getVariables().get(0).getSimpleName();
                                 // A declaration moved into the header is out of scope in the finally and after the try
-                                boolean declarationForm = declIdx == i - 1 && !isUsedAfter(closedVar, stmts, i) &&
-                                        finallyStmts.stream().skip(1).noneMatch(s -> isReferenced(closedVar, s));
+                                boolean declarationForm = removesFinally && declIdx == i - 1 && !isUsedAfter(closedVar, stmts, i) &&
+                                        finallyStmts.stream().skip(j + 1L).noneMatch(s -> isReferenced(closedVar, s));
                                 if (declarationForm) {
                                     tryStmt = transform(varDecl, tryStmt, unnamedAvailable);
                                     result.set(declIdx, null);
