@@ -199,14 +199,14 @@ class MoveFieldAnnotationToTypeTest implements RewriteTest {
               import org.openrewrite.internal.lang.Nullable;
               import org.openrewrite.xml.tree.Xml;
               interface Test {
-                  synchronized @Nullable Xml.Tag tag();
+                  public @Nullable Xml.Tag tag();
               }
               """,
             """
               import org.openrewrite.internal.lang.Nullable;
               import org.openrewrite.xml.tree.Xml;
               interface Test {
-                  synchronized Xml.@Nullable Tag tag();
+                  public Xml.@Nullable Tag tag();
               }
               """
           )

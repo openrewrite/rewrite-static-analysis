@@ -164,6 +164,7 @@ class ReorderAnnotationsTest implements RewriteTest {
                   @Nullable
                   @SuppressWarnings("all")
                   Object typeAnnotationsShould() {
+                      return null;
                   }
               }
               """,
@@ -173,6 +174,7 @@ class ReorderAnnotationsTest implements RewriteTest {
                   @SuppressWarnings("all")
                   @Nullable
                   Object typeAnnotationsShould() {
+                      return null;
                   }
               }
               """

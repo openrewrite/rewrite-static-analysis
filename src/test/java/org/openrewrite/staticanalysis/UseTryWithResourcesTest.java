@@ -150,7 +150,7 @@ class UseTryWithResourcesTest implements RewriteTest {
               import java.io.*;
 
               class Test {
-                  void method() {
+                  void method() throws IOException {
                       InputStream in = new FileInputStream("file.txt");
                       try {
                           int data = in.read();
@@ -166,7 +166,7 @@ class UseTryWithResourcesTest implements RewriteTest {
               import java.io.*;
 
               class Test {
-                  void method() {
+                  void method() throws IOException {
                       try (InputStream in = new FileInputStream("file.txt")) {
                           int data = in.read();
                       } catch (IOException e) {

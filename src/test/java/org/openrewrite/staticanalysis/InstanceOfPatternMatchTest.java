@@ -2116,7 +2116,7 @@ class InstanceOfPatternMatchTest implements RewriteTest {
               java(
                 """
                   class A {
-                      void test(Throwable t) {
+                      void test(Throwable t) throws Exception {
                           if (t instanceof Exception) {
                               // Extra parentheses trips up the replacement
                               throw ((Exception) t);
@@ -2126,7 +2126,7 @@ class InstanceOfPatternMatchTest implements RewriteTest {
                   """,
                 """
                   class A {
-                      void test(Throwable t) {
+                      void test(Throwable t) throws Exception {
                           if (t instanceof Exception exception) {
                               // Extra parentheses trips up the replacement
                               throw exception;

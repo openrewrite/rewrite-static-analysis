@@ -145,7 +145,7 @@ class LambdaBlockToExpressionTest implements RewriteTest {
                   void doTest(A a) {
                       a.aMethod(s -> {
                           System.out.println(s);
-                      });
+                      }, "value");
                   }
               }
               """,
@@ -153,7 +153,7 @@ class LambdaBlockToExpressionTest implements RewriteTest {
               class Test {
                   void doTest(A a) {
                       a.aMethod(s ->
-                          System.out.println(s));
+                          System.out.println(s), "value");
                   }
               }
               """

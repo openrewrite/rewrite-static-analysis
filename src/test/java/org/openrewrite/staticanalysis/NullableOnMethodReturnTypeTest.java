@@ -42,6 +42,7 @@ class NullableOnMethodReturnTypeTest implements RewriteTest {
               class Test {
                   @Nullable
                   public String test() {
+                      return null;
                   }
               }
               """,
@@ -49,6 +50,7 @@ class NullableOnMethodReturnTypeTest implements RewriteTest {
               import org.openrewrite.internal.lang.Nullable;
               class Test {
                   public @Nullable String test() {
+                      return null;
                   }
               }
               """

@@ -143,13 +143,11 @@ class EmptyBlockTest implements RewriteTest {
           //language=java
           java(
             """
-              import java.io.*;
-
               public class A {
                   {
                       final String fileName = "fileName";
                       try {
-                      } catch (IOException e) {
+                      } catch (RuntimeException e) {
                       }
                   }
               }
