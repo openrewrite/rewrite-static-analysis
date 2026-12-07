@@ -30,7 +30,6 @@ recipeList:
   - org.openrewrite.staticanalysis.SimplifyArraysAsList
   - org.openrewrite.staticanalysis.ReplaceOptionalIsPresentWithIfPresent
   - org.openrewrite.staticanalysis.ReplaceCollectionToArrayArgWithEmptyArray
-  - org.openrewrite.staticanalysis.UseSequencedCollectionMethods
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.staticanalysis.UseMapContainsKey
