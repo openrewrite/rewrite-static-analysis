@@ -24,6 +24,7 @@ import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesType;
+import org.openrewrite.java.service.AnnotationService;
 import org.openrewrite.java.trait.Scope;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markers;
@@ -166,10 +167,10 @@ public class NoDoubleBraceInitialization extends Recipe {
             if (field.hasModifier(J.Modifier.Type.Static)) {
                 return false;
             }
-            List<J.Annotation> annotations = new ArrayList<>(field.getAllAnnotations());
+            List<J.Annotation> annotations = new ArrayList<>(service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor().getParentOrThrow(), field)));
             J.ClassDeclaration owner = getCursor().firstEnclosing(J.ClassDeclaration.class);
             if (owner != null) {
-                annotations.addAll(owner.getAllAnnotations());
+                annotations.addAll(service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), owner)));
             }
             for (J.Annotation annotation : annotations) {
                 JavaType.FullyQualified type = TypeUtils.asFullyQualified(annotation.getType());

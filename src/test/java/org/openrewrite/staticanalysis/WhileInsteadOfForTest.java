@@ -59,8 +59,8 @@ class WhileInsteadOfForTest implements RewriteTest {
           java(
             """
               class Test {
-                  void test() {
-                      for (; 1 == 2 ;) {
+                  void test(int n) {
+                      for (; 1 == n ;) {
                           System.out.println("i'm going to say hi a lot");
                       }
                   }
@@ -68,8 +68,8 @@ class WhileInsteadOfForTest implements RewriteTest {
               """,
             """
               class Test {
-                  void test() {
-                      while (1 == 2) {
+                  void test(int n) {
+                      while (1 == n) {
                           System.out.println("i'm going to say hi a lot");
                       }
                   }

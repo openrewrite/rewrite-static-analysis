@@ -198,14 +198,14 @@ class SimplifyBooleanExpressionWithDeMorganTest implements RewriteTest {
           java(
             """
             class Test {
-                static void test(boolean a, boolean b, boolean c, boolean d) {
+                static boolean test(boolean a, boolean b, boolean c, boolean d) {
                     return !(a && !b && c && !d);
                 }
             }
             """,
             """
             class Test {
-                static void test(boolean a, boolean b, boolean c, boolean d) {
+                static boolean test(boolean a, boolean b, boolean c, boolean d) {
                     return !a || b || !c || d;
                 }
             }

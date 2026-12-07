@@ -134,6 +134,7 @@ class RenameExceptionInEmptyCatchTest implements RewriteTest {
               class Test {
                   void method() {
                       try {
+                          throw new IllegalAccessException();
                       } catch (IllegalArgumentException ex) {
                       } catch (IllegalAccessException ex) {
                       }
@@ -144,6 +145,7 @@ class RenameExceptionInEmptyCatchTest implements RewriteTest {
               class Test {
                   void method() {
                       try {
+                          throw new IllegalAccessException();
                       } catch (IllegalArgumentException ignored) {
                       } catch (IllegalAccessException ignored) {
                       }

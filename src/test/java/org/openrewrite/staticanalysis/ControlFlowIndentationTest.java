@@ -180,8 +180,8 @@ class ControlFlowIndentationTest implements RewriteTest {
           java(
             """
               class A {
-                  void test() {
-                      while(false)
+                  void test(boolean running) {
+                      while(running)
                           foo();
                           foo();
                   }
@@ -191,8 +191,8 @@ class ControlFlowIndentationTest implements RewriteTest {
               """,
             """
               class A {
-                  void test() {
-                      while(false)
+                  void test(boolean running) {
+                      while(running)
                           foo();
                       foo();
                   }

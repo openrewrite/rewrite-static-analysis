@@ -38,8 +38,7 @@ class ForLoopIncrementInUpdateTest implements RewriteTest {
           java(
             """
               class Test {
-                  void test() {
-                      int h, j;
+                  void test(int h, int j) {
                       for (int i = 0; i < 10; h++, j++) {
                           i++;
                       }
@@ -48,8 +47,7 @@ class ForLoopIncrementInUpdateTest implements RewriteTest {
               """,
             """
               class Test {
-                  void test() {
-                      int h, j;
+                  void test(int h, int j) {
                       for (int i = 0; i < 10; h++, i++, j++) {
                       }
                   }

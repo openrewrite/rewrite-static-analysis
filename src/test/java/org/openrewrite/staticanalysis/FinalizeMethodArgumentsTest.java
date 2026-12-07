@@ -130,12 +130,12 @@ class FinalizeMethodArgumentsTest implements RewriteTest {
           java(
             """
               class Test {
-                  public void test(@Override Integer test) {}
+                  public void test(@Deprecated Integer test) {}
               }
               """,
             """
               class Test {
-                  public void test(@Override final Integer test) {}
+                  public void test(@Deprecated final Integer test) {}
               }
               """
           )

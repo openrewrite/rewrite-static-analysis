@@ -131,22 +131,22 @@ public class MinimumSwitchCases extends Recipe {
                                 if (isDefault(cases[0])) {
                                     return defaultOnly(switch_);
                                 }
-                                generatedIf = JavaTemplate.apply("if(#{any(java.lang.String)}.equals(#{any(java.lang.String)})) {\n}", getCursor(), switch_.getCoordinates().replace(), cases[0].getPattern(), tree);
+                                generatedIf = JavaTemplate.apply("if(#{any(java.lang.String)}.equals(#{any(java.lang.String)})) {\n}", getCursor(), switch_.getCoordinates().replace(), label(cases[0]), tree);
                             } else if (isDefault(cases[1])) {
-                                generatedIf = JavaTemplate.apply("if(#{any(java.lang.String)}.equals(#{any(java.lang.String)})) {\n} else {\n}", getCursor(), switch_.getCoordinates().replace(), cases[0].getPattern(), tree);
+                                generatedIf = JavaTemplate.apply("if(#{any(java.lang.String)}.equals(#{any(java.lang.String)})) {\n} else {\n}", getCursor(), switch_.getCoordinates().replace(), label(cases[0]), tree);
                             } else {
-                                generatedIf = JavaTemplate.apply("if(#{any(java.lang.String)}.equals(#{any(java.lang.String)})) {\n} else if(#{any(java.lang.String)}.equals(#{any(java.lang.String)})) {\n}", getCursor(), switch_.getCoordinates().replace(), cases[0].getPattern(), tree, cases[1].getPattern(), tree);
+                                generatedIf = JavaTemplate.apply("if(#{any(java.lang.String)}.equals(#{any(java.lang.String)})) {\n} else if(#{any(java.lang.String)}.equals(#{any(java.lang.String)})) {\n}", getCursor(), switch_.getCoordinates().replace(), label(cases[0]), tree, label(cases[1]), tree);
                             }
                         } else if (switchesOnEnum(switch_)) {
                             if (cases[1] == null && isDefault(cases[0])) {
                                 return defaultOnly(switch_);
                             }
 
-                            generatedIf = createIfForEnum(tree, cases[0].getPattern()).withPrefix(switch_.getPrefix());
+                            generatedIf = createIfForEnum(tree, label(cases[0])).withPrefix(switch_.getPrefix());
                             if (cases[1] != null) {
                                 Statement elseBody = J.Block.createEmptyBlock();
                                 if (!isDefault(cases[1])) {
-                                    elseBody = createIfForEnum(tree, cases[1].getPattern());
+                                    elseBody = createIfForEnum(tree, label(cases[1]));
                                 }
                                 generatedIf = generatedIf
                                         .withElsePart(new J.If.Else(
@@ -163,11 +163,11 @@ public class MinimumSwitchCases extends Recipe {
                                 if (isDefault(cases[0])) {
                                     return defaultOnly(switch_);
                                 }
-                                generatedIf = JavaTemplate.apply("if(#{any()} == #{any()}) {\n}", getCursor(), switch_.getCoordinates().replace(), tree, cases[0].getPattern());
+                                generatedIf = JavaTemplate.apply("if(#{any()} == #{any()}) {\n}", getCursor(), switch_.getCoordinates().replace(), tree, label(cases[0]));
                             } else if (isDefault(cases[1])) {
-                                generatedIf = JavaTemplate.apply("if(#{any()} == #{any()}) {\n} else {\n}", getCursor(), switch_.getCoordinates().replace(), tree, cases[0].getPattern());
+                                generatedIf = JavaTemplate.apply("if(#{any()} == #{any()}) {\n} else {\n}", getCursor(), switch_.getCoordinates().replace(), tree, label(cases[0]));
                             } else {
-                                generatedIf = JavaTemplate.apply("if(#{any()} == #{any()}) {\n} else if(#{any()} == #{any()}) {\n}", getCursor(), switch_.getCoordinates().replace(), tree, cases[0].getPattern(), tree, cases[1].getPattern());
+                                generatedIf = JavaTemplate.apply("if(#{any()} == #{any()}) {\n} else if(#{any()} == #{any()}) {\n}", getCursor(), switch_.getCoordinates().replace(), tree, label(cases[0]), tree, label(cases[1]));
                             }
                         }
 
@@ -235,7 +235,6 @@ public class MinimumSwitchCases extends Recipe {
                 // as those case labels are not simple expressions and cannot be converted to `==`/`equals` checks
                 for (Statement statement : switch_.getCases().getStatements()) {
                     if (statement instanceof J.Case) {
-                        // getPattern() represents only the first label; retain multi-label colon cases too.
                         if (((J.Case) statement).getCaseLabels().size() > 1) {
                             return false;
                         }
@@ -305,7 +304,7 @@ public class MinimumSwitchCases extends Recipe {
                     if (statement instanceof J.Case) {
                         J.Case aCase = (J.Case) statement;
                         if (!isDefault(aCase)) {
-                            Expression pattern = aCase.getPattern();
+                            Expression pattern = label(aCase);
                             // Identifiers (like enum constants or static fields) need type info
                             // to be properly qualified in an if statement
                             if (pattern instanceof J.Identifier) {
@@ -401,7 +400,13 @@ public class MinimumSwitchCases extends Recipe {
             }
 
             private boolean isDefault(J.Case case_) {
-                return case_.getPattern() instanceof J.Identifier && "default".equals(((J.Identifier) case_.getPattern()).getSimpleName());
+                J first = case_.getCaseLabels().get(0);
+                return first instanceof J.Identifier && "default".equals(((J.Identifier) first).getSimpleName());
+            }
+
+            // Only valid once doRewrite has checked that every case has a single Expression label.
+            private Expression label(J.Case case_) {
+                return (Expression) case_.getCaseLabels().get(0);
             }
 
             private boolean switchesOnEnum(J.Switch switch_) {
@@ -416,7 +421,7 @@ public class MinimumSwitchCases extends Recipe {
                 for (Statement statement : switch_.getCases().getStatements()) {
                     if (statement instanceof J.Case) {
                         J.Case aCase = (J.Case) statement;
-                        Expression pattern = aCase.getPattern();
+                        Expression pattern = label(aCase);
                         if (pattern instanceof J.Identifier && !isDefault(aCase)) {
                             JavaType patternType = pattern.getType();
                             if (patternType instanceof JavaType.Class &&

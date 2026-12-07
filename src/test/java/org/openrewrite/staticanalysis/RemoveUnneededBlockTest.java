@@ -387,8 +387,8 @@ class RemoveUnneededBlockTest implements RewriteTest {
           java(
             """
               public class A {
-                  int[] a;
-                  int[] b;
+                  static int[] a;
+                  static int[] b;
                   static {
                       a = new int[] { 1, 2, 3 };
                       b = new int[] {4,5,6};
@@ -401,8 +401,8 @@ class RemoveUnneededBlockTest implements RewriteTest {
               """,
             """
               public class A {
-                  int[] a;
-                  int[] b;
+                  static int[] a;
+                  static int[] b;
                   static {
                       a = new int[] { 1, 2, 3 };
                       b = new int[] {4,5,6};
@@ -536,7 +536,7 @@ class RemoveUnneededBlockTest implements RewriteTest {
           java(
             """
               public class A {
-                  public int foo() {
+                  public void foo() {
                       try {
                           int i = 1;
                       } finally {
@@ -546,7 +546,7 @@ class RemoveUnneededBlockTest implements RewriteTest {
               """,
             """
               public class A {
-                  public int foo() {
+                  public void foo() {
                       int i = 1;
                   }
               }

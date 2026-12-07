@@ -911,7 +911,7 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
               import java.io.File;
 
               class Test {
-                  static void method(File file) {
+                  static void method(File file) throws java.io.IOException {
                       String canonicalPath = file.getCanonicalPath();
                   }
               }
@@ -920,7 +920,7 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
               import java.io.File;
 
               class Test {
-                  static void method(File file) {
+                  static void method(File file) throws java.io.IOException {
                   }
               }
               """
@@ -937,7 +937,7 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
               import java.io.File;
 
               class Test {
-                  static void method(File file) {
+                  static void method(File file) throws java.io.IOException {
                       String canonicalPath = file.getParentFile().getCanonicalPath();
                   }
               }
@@ -946,7 +946,7 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
               import java.io.File;
 
               class Test {
-                  static void method(File file) {
+                  static void method(File file) throws java.io.IOException {
                   }
               }
               """

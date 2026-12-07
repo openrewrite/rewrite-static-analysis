@@ -150,7 +150,7 @@ class UseTryWithResourcesTest implements RewriteTest {
               import java.io.*;
 
               class Test {
-                  void method() {
+                  void method() throws IOException {
                       InputStream in = new FileInputStream("file.txt");
                       try {
                           int data = in.read();
@@ -166,7 +166,7 @@ class UseTryWithResourcesTest implements RewriteTest {
               import java.io.*;
 
               class Test {
-                  void method() {
+                  void method() throws IOException {
                       try (InputStream in = new FileInputStream("file.txt")) {
                           int data = in.read();
                       } catch (IOException e) {
@@ -369,6 +369,7 @@ class UseTryWithResourcesTest implements RewriteTest {
         );
     }
 
+    // An initializer moved into the header would run the retained finally statements if it throws
     @Test
     void finallyWithExtraLogicAfterCloseKeepsRemainingStatements() {
         rewriteRun(
@@ -394,10 +395,90 @@ class UseTryWithResourcesTest implements RewriteTest {
 
               class Test {
                   void method() throws IOException {
-                      try (InputStream in = new FileInputStream("file.txt")) {
+                      InputStream in = new FileInputStream("file.txt");
+                      try (in) {
                           int data = in.read();
                       } finally {
                           System.out.println("closed");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void multipleResourcesWithRemainingFinallyKeepInitializersOutsideTry() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.*;
+
+              class Test {
+                  void method() throws IOException {
+                      InputStream first = new FileInputStream("first.txt");
+                      InputStream second = new FileInputStream("second.txt");
+                      try {
+                          int data = first.read() + second.read();
+                      } finally {
+                          second.close();
+                          first.close();
+                          System.out.println("closed");
+                      }
+                  }
+              }
+              """,
+            """
+              import java.io.*;
+
+              class Test {
+                  void method() throws IOException {
+                      InputStream first = new FileInputStream("first.txt");
+                      InputStream second = new FileInputStream("second.txt");
+                      try (first; second) {
+                          int data = first.read() + second.read();
+                      } finally {
+                          System.out.println("closed");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void laterUnmergeableCloseKeepsEarlierInitializerOutsideTry() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.*;
+
+              class Test {
+                  void method(InputStream other) throws IOException {
+                      InputStream in = new FileInputStream("file.txt");
+                      try {
+                          int data = in.read() + other.read();
+                      } finally {
+                          in.close();
+                          other.close();
+                      }
+                  }
+              }
+              """,
+            """
+              import java.io.*;
+
+              class Test {
+                  void method(InputStream other) throws IOException {
+                      InputStream in = new FileInputStream("file.txt");
+                      try (in) {
+                          int data = in.read() + other.read();
+                      } finally {
+                          other.close();
                       }
                   }
               }

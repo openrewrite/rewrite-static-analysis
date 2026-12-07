@@ -341,13 +341,13 @@ class NeedBracesTest implements RewriteTest {
                       if (true) return; // comment 2
                       return;
                   }
-                  static void commentWhile(Object obj) {
-                      while (true); // while comment
-                      while (true) return; // while comment with body
+                  static void commentWhile(Object obj, boolean running) {
+                      while (running); // while comment
+                      while (running) return; // while comment with body
                       do obj.notify(); while (true); // do while comment
                   }
-                  static void commentIterative(Object obj) {
-                      for (int i = 0; ; ); // iterative comment
+                  static void commentIterative(Object obj, boolean running) {
+                      for (int i = 0; running; ); // iterative comment
                       for (int i = 0; ; ) obj.notify(); // iterative with body comment
                   }
                   static void commentForEach(int[] arr) {
@@ -367,18 +367,18 @@ class NeedBracesTest implements RewriteTest {
                       }
                       return;
                   }
-                  static void commentWhile(Object obj) {
-                      while (true) { // while comment
+                  static void commentWhile(Object obj, boolean running) {
+                      while (running) { // while comment
                       }
-                      while (true) {
+                      while (running) {
                           return; // while comment with body
                       }
                       do {
                           obj.notify();
                       } while (true); // do while comment
                   }
-                  static void commentIterative(Object obj) {
-                      for (int i = 0; ; ) { // iterative comment
+                  static void commentIterative(Object obj, boolean running) {
+                      for (int i = 0; running; ) { // iterative comment
                       }
                       for (int i = 0; ; ) {
                           obj.notify(); // iterative with body comment
@@ -456,7 +456,7 @@ class NeedBracesTest implements RewriteTest {
                       /*
                        * comment should be in else block
                        */
-                      else return;
+                      else System.out.println("else");
                       if(true) {
                           return;
                       } // comment on if
@@ -473,7 +473,7 @@ class NeedBracesTest implements RewriteTest {
                           /*
                            * comment should be in else block
                            */
-                          return;
+                          System.out.println("else");
                       }
                       if(true) {
                           return;
@@ -530,20 +530,20 @@ class NeedBracesTest implements RewriteTest {
           java(
             """
               class Test {
-                  void method(Object obj) {
+                  void method(Object obj, boolean running) {
                       do
                           obj.notify(); // notify
-                      while (true);
+                      while (running);
                       System.out.println("done");
                   }
               }
               """,
             """
               class Test {
-                  void method(Object obj) {
+                  void method(Object obj, boolean running) {
                       do {
                           obj.notify(); // notify
-                      } while (true);
+                      } while (running);
                       System.out.println("done");
                   }
               }
@@ -593,7 +593,7 @@ class NeedBracesTest implements RewriteTest {
               class Test {
                   static void method() {
                       if (true) return; // if comment
-                      else return; // else comment
+                      else System.out.println("else"); // else comment
                       if (true) return; // if comment 2
                       else if (true) return; // else if comment 2
                       else if (true) return; // second else if comment 2
@@ -601,7 +601,7 @@ class NeedBracesTest implements RewriteTest {
                   }
                   static void methodTwo() {
                       if (true) return; // if comment
-                      else return; // else comment
+                      else System.out.println("else"); // else comment
                       return; // return comment
                   }
                   static void methodThreeNested() {
@@ -619,7 +619,7 @@ class NeedBracesTest implements RewriteTest {
                       if (true) {
                           return; // if comment
                       } else {
-                          return; // else comment
+                          System.out.println("else"); // else comment
                       }
                       if (true) {
                           return; // if comment 2
@@ -635,7 +635,7 @@ class NeedBracesTest implements RewriteTest {
                       if (true) {
                           return; // if comment
                       } else {
-                          return; // else comment
+                          System.out.println("else"); // else comment
                       }
                       return; // return comment
                   }

@@ -20,6 +20,7 @@ import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.test.RecipeQualityValidation;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.TypeValidation;
@@ -142,7 +143,7 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
             """
               import java.io.*;
               class Test {
-                  void test() {
+                  void test() throws IOException {
                       try (ByteArrayInputStream b = new ByteArrayInputStream(new byte[10]);
                             Reader r = new InputStreamReader(b);) {
                       }
@@ -152,7 +153,7 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
             """
               import java.io.*;
               class Test {
-                  void test() {
+                  void test() throws IOException {
                       try (ByteArrayInputStream b = new ByteArrayInputStream(new byte[10]);
                             Reader r = new InputStreamReader(b)) {
                       }
@@ -220,8 +221,8 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
                       ;;
                       ;//next we set a to 8
                       ;a = 8;
-                      return a;
                       ;
+                      return a;
                       //we are done!
                   }
               }
@@ -271,7 +272,7 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
         rewriteRun(
           spec -> spec
             .typeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(true))
-            .afterTypeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(false)),
+            .recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().allowNonWhitespaceInWhitespace(false)).build()),
           java(
             """
               package p;;
@@ -294,7 +295,7 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
         rewriteRun(
           spec -> spec
             .typeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(true))
-            .afterTypeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(false)),
+            .recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().allowNonWhitespaceInWhitespace(false)).build()),
           java(
             """
               import java.util.List;
@@ -317,7 +318,7 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
         rewriteRun(
           spec -> spec
             .typeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(true))
-            .afterTypeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(false)),
+            .recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().allowNonWhitespaceInWhitespace(false)).build()),
           java(
             """
               import java.util.List;

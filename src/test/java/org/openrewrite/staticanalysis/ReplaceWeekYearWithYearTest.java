@@ -43,7 +43,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   Date date = new SimpleDateFormat("yyyy/MM/dd").parse("2015/12/31");
                   String result = new SimpleDateFormat("YYYY/MM/dd").format(date);
                 }
@@ -54,7 +54,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   Date date = new SimpleDateFormat("yyyy/MM/dd").parse("2015/12/31");
                   String result = new SimpleDateFormat("yyyy/MM/dd").format(date);
                 }
@@ -75,7 +75,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   Date date = new SimpleDateFormat("yyyy/MM/dd").parse("2015/12/31");
                   String result = DateTimeFormatter.ofPattern("YYYY/MM/dd").format(date.toInstant());
                 }
@@ -87,7 +87,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   Date date = new SimpleDateFormat("yyyy/MM/dd").parse("2015/12/31");
                   String result = DateTimeFormatter.ofPattern("yyyy/MM/dd").format(date.toInstant());
                 }
@@ -108,7 +108,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   Date date = new SimpleDateFormat("yy/MM/dd").parse("2015/12/31");
                   String result = DateTimeFormatter.ofPattern("YY/MM/dd").format(date.toInstant());
                 }
@@ -120,7 +120,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   Date date = new SimpleDateFormat("yy/MM/dd").parse("2015/12/31");
                   String result = DateTimeFormatter.ofPattern("yy/MM/dd").format(date.toInstant());
                 }
@@ -157,7 +157,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("YYYY-MM-dd");
                   Date date = format.parse("2015/12/31");
                 }
@@ -168,7 +168,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
                   Date date = format.parse("2015/12/31");
                 }
@@ -188,7 +188,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("'Your date is:' YYYY-MM-dd");
                   Date date = format.parse("2015/12/31");
                 }
@@ -199,7 +199,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("'Your date is:' yyyy-MM-dd");
                   Date date = format.parse("2015/12/31");
                 }
@@ -219,7 +219,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("'Your date is:' YYYY-MM-dd, 'yy'");
                   Date date = format.parse("2015/12/31");
                 }
@@ -230,7 +230,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("'Your date is:' yyyy-MM-dd, 'yy'");
                   Date date = format.parse("2015/12/31");
                 }
