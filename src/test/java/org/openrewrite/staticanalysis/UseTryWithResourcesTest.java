@@ -369,7 +369,7 @@ class UseTryWithResourcesTest implements RewriteTest {
         );
     }
 
-    // Retained finally statements still run if close() throws
+    // An initializer moved into the header would run the retained finally statements if it throws
     @Test
     void finallyWithExtraLogicAfterCloseKeepsRemainingStatements() {
         rewriteRun(
@@ -411,6 +411,7 @@ class UseTryWithResourcesTest implements RewriteTest {
     @Test
     void multipleResourcesWithRemainingFinallyKeepInitializersOutsideTry() {
         rewriteRun(
+          //language=java
           java(
             """
               import java.io.*;
@@ -451,6 +452,7 @@ class UseTryWithResourcesTest implements RewriteTest {
     @Test
     void laterUnmergeableCloseKeepsEarlierInitializerOutsideTry() {
         rewriteRun(
+          //language=java
           java(
             """
               import java.io.*;
