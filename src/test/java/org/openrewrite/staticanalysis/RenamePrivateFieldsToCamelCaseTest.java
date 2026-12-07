@@ -271,16 +271,16 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
           java(
             """
               class A {
-                  private final int _final_variable;
+                  private final int _final_variable = 0;
                   private static int _static_variable;
-                  private static final int DO_NOT_CHANGE;
+                  private static final int DO_NOT_CHANGE = 0;
               }
               """,
             """
               class A {
-                  private final int finalVariable;
+                  private final int finalVariable = 0;
                   private static int staticVariable;
-                  private static final int DO_NOT_CHANGE;
+                  private static final int DO_NOT_CHANGE = 0;
               }
               """
           )

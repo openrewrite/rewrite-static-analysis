@@ -314,7 +314,7 @@ class HiddenFieldTest implements RewriteTest {
               public class A {
                   int n;
 
-                  public void tryWithResources(int n4) {
+                  public void tryWithResources(int n4) throws java.io.IOException {
                       Object n1 = null;
                       try (java.io.InputStream n = null; java.io.OutputStream n2 = null) {
                           Object n3 = null;
@@ -327,7 +327,7 @@ class HiddenFieldTest implements RewriteTest {
               public class A {
                   int n;
 
-                  public void tryWithResources(int n4) {
+                  public void tryWithResources(int n4) throws java.io.IOException {
                       Object n1 = null;
                       try (java.io.InputStream n5 = null; java.io.OutputStream n2 = null) {
                           Object n3 = null;

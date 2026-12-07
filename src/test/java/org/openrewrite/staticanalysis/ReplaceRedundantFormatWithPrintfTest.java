@@ -106,7 +106,11 @@ class ReplaceRedundantFormatWithPrintfTest implements RewriteTest {
           java(
             """
               class Test {
-                  static class PrintStreamSubclass extends java.io.PrintStream {}
+                  static class PrintStreamSubclass extends java.io.PrintStream {
+                      PrintStreamSubclass(java.io.OutputStream out) {
+                          super(out);
+                      }
+                  }
 
                   void test(PrintStreamSubclass stream, String arg) {
                       stream.println(String.format("hello %s", arg));
@@ -115,7 +119,11 @@ class ReplaceRedundantFormatWithPrintfTest implements RewriteTest {
               """,
             """
               class Test {
-                  static class PrintStreamSubclass extends java.io.PrintStream {}
+                  static class PrintStreamSubclass extends java.io.PrintStream {
+                      PrintStreamSubclass(java.io.OutputStream out) {
+                          super(out);
+                      }
+                  }
 
                   void test(PrintStreamSubclass stream, String arg) {
                       stream.printf("hello %s%n", arg);

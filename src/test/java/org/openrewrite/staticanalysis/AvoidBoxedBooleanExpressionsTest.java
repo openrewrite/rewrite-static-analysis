@@ -104,6 +104,7 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
                       } else if (isTrue(b)) {
                           return 1;
                       }
+                      return -1;
                   }
                   Boolean isTrue(Boolean b) {
                       return b != null && b.equals(true);
@@ -118,6 +119,7 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
                       } else if (Boolean.TRUE.equals(isTrue(b))) {
                           return 1;
                       }
+                      return -1;
                   }
                   Boolean isTrue(Boolean b) {
                       return b != null && b.equals(true);

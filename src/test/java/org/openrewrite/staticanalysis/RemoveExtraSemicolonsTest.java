@@ -143,7 +143,7 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
             """
               import java.io.*;
               class Test {
-                  void test() {
+                  void test() throws IOException {
                       try (ByteArrayInputStream b = new ByteArrayInputStream(new byte[10]);
                             Reader r = new InputStreamReader(b);) {
                       }
@@ -153,7 +153,7 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
             """
               import java.io.*;
               class Test {
-                  void test() {
+                  void test() throws IOException {
                       try (ByteArrayInputStream b = new ByteArrayInputStream(new byte[10]);
                             Reader r = new InputStreamReader(b)) {
                       }
@@ -221,8 +221,8 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
                       ;;
                       ;//next we set a to 8
                       ;a = 8;
-                      return a;
                       ;
+                      return a;
                       //we are done!
                   }
               }

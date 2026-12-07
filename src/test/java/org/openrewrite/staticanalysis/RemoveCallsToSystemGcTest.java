@@ -37,7 +37,7 @@ class RemoveCallsToSystemGcTest implements RewriteTest {
           java(
             """
               public class A {
-                  public String gc() {
+                  public static String gc() {
                      return "here gc stands for good call";
                   }
 
@@ -52,7 +52,7 @@ class RemoveCallsToSystemGcTest implements RewriteTest {
               """,
             """
               public class A {
-                  public String gc() {
+                  public static String gc() {
                      return "here gc stands for good call";
                   }
 

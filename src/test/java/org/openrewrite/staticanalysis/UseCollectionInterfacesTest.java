@@ -1012,7 +1012,7 @@ class UseCollectionInterfacesTest implements RewriteTest {
               import java.util.concurrent.ConcurrentLinkedQueue;
 
               class B {
-                  private final ConcurrentLinkedQueue<String> widgetDataList;
+                  private final ConcurrentLinkedQueue<String> widgetDataList = null;
                   public void foo() {
                     widgetDataList.add("TEST");
                   }
@@ -1022,7 +1022,7 @@ class UseCollectionInterfacesTest implements RewriteTest {
               import java.util.Queue;
 
               class B {
-                  private final Queue<String> widgetDataList;
+                  private final Queue<String> widgetDataList = null;
                   public void foo() {
                     widgetDataList.add("TEST");
                   }
@@ -1042,7 +1042,7 @@ class UseCollectionInterfacesTest implements RewriteTest {
               import java.util.concurrent.ConcurrentLinkedQueue;
 
               class B {
-                  private final ConcurrentLinkedQueue widgetDataList;
+                  private final ConcurrentLinkedQueue widgetDataList = null;
                   public void foo() {
                     widgetDataList.add("TEST");
                   }
@@ -1052,7 +1052,7 @@ class UseCollectionInterfacesTest implements RewriteTest {
               import java.util.Queue;
 
               class B {
-                  private final Queue widgetDataList;
+                  private final Queue widgetDataList = null;
                   public void foo() {
                     widgetDataList.add("TEST");
                   }
@@ -1073,7 +1073,7 @@ class UseCollectionInterfacesTest implements RewriteTest {
               import java.util.Set;
 
               class Test {
-                  private final HashSet<Integer> set;
+                  private final HashSet<Integer> set = null;
                   public int method() {
                       return this.set.size();
                   }
@@ -1083,7 +1083,7 @@ class UseCollectionInterfacesTest implements RewriteTest {
               import java.util.Set;
 
               class Test {
-                  private final Set<Integer> set;
+                  private final Set<Integer> set = null;
                   public int method() {
                       return this.set.size();
                   }

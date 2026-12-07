@@ -71,10 +71,10 @@ class RenameLocalVariablesToCamelCaseTest implements RewriteTest {
               class Test {
                   int DoNoTChange;
 
-                  public int addTen(int dont_rename_one) {
+                  public double addTen(int dont_rename_one) {
                       double RenameTwo = 2.0;
-                      float __rename__three__ = 2.0;
-                      long _Rename__Four = 2.0;
+                      float __rename__three__ = 2.0f;
+                      long _Rename__Four = 2L;
                       return dont_rename_one + RenameTwo + __rename__three__ + _Rename__Four + 10;
                   }
               }
@@ -83,10 +83,10 @@ class RenameLocalVariablesToCamelCaseTest implements RewriteTest {
               class Test {
                   int DoNoTChange;
 
-                  public int addTen(int dont_rename_one) {
+                  public double addTen(int dont_rename_one) {
                       double renameTwo = 2.0;
-                      float renameThree = 2.0;
-                      long renameFour = 2.0;
+                      float renameThree = 2.0f;
+                      long renameFour = 2L;
                       return dont_rename_one + renameTwo + renameThree + renameFour + 10;
                   }
               }
