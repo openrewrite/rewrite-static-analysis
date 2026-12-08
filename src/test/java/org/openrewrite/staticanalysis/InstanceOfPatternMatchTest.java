@@ -1173,7 +1173,7 @@ class InstanceOfPatternMatchTest implements RewriteTest {
         }
 
         @Test
-        void keepCastAfterNegatedWhileWhoseBreakAFinallyDiscards() {
+        void doNotChangeCastAfterNegatedWhileWhoseBreakAFinallyDiscards() {
             rewriteRun(
               //language=java
               java(
