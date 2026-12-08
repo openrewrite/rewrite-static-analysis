@@ -93,9 +93,10 @@ public class ReplaceWeekYearWithYear extends Recipe {
                         StringBuilder output = new StringBuilder(input.substring(0, delimiterLength));
                         boolean insideQuotes = false;
 
-                        for (int i = delimiterLength; i < input.length() - delimiterLength; i++) {
+                        int end = input.length() - delimiterLength;
+                        for (int i = delimiterLength; i < end; i++) {
                             char currentChar = input.charAt(i);
-                            if (currentChar == '\\' && delimiterLength > 0) {
+                            if (currentChar == '\\' && delimiterLength > 0 && i + 1 < end) {
                                 char escaped = input.charAt(++i);
                                 if ("btnfrs\"'\\\n\r".indexOf(escaped) < 0) {
                                     return input;
@@ -116,7 +117,7 @@ public class ReplaceWeekYearWithYear extends Recipe {
                             }
                         }
 
-                        return output.append(input, input.length() - delimiterLength, input.length()).toString();
+                        return output.append(input, end, input.length()).toString();
                     }
                 }
         );

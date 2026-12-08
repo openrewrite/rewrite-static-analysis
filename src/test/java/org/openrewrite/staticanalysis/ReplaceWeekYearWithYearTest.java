@@ -21,7 +21,9 @@ import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.kotlin.Assertions.kotlin;
 
 @SuppressWarnings("SuspiciousDateFormat")
 class ReplaceWeekYearWithYearTest implements RewriteTest {
@@ -348,6 +350,40 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
                     yyyy-MM-dd
                     \""");
               }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveGroovySingleQuotedString() {
+        rewriteRun(
+          //language=groovy
+          groovy(
+            """
+              import java.text.SimpleDateFormat
+              def format = new SimpleDateFormat('YYYY-MM-dd')
+              """,
+            """
+              import java.text.SimpleDateFormat
+              def format = new SimpleDateFormat('yyyy-MM-dd')
+              """
+          )
+        );
+    }
+
+    @Test
+    void kotlinRawStringEndingWithBackslash() {
+        rewriteRun(
+          //language=kotlin
+          kotlin(
+            """
+              import java.time.format.DateTimeFormatter
+              val formatter = DateTimeFormatter.ofPattern(\"""YYYY\\\""")
+              """,
+            """
+              import java.time.format.DateTimeFormatter
+              val formatter = DateTimeFormatter.ofPattern(\"""yyyy\\\""")
               """
           )
         );
