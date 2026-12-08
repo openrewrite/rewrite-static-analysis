@@ -70,26 +70,22 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
         rewriteRun(
           java(
             """
-              import java.text.SimpleDateFormat;
+              import java.time.LocalDate;
               import java.time.format.DateTimeFormatter;
-              import java.util.Date;
 
               class Test {
-                public void formatDate() throws java.text.ParseException {
-                  Date date = new SimpleDateFormat("yyyy/MM/dd").parse("2015/12/31");
-                  String result = DateTimeFormatter.ofPattern("YYYY/MM/dd").format(date.toInstant());
+                public String formatDate() {
+                  return DateTimeFormatter.ofPattern("YYYY/MM/dd").format(LocalDate.of(2015, 6, 15));
                 }
               }
               """,
             """
-              import java.text.SimpleDateFormat;
+              import java.time.LocalDate;
               import java.time.format.DateTimeFormatter;
-              import java.util.Date;
 
               class Test {
-                public void formatDate() throws java.text.ParseException {
-                  Date date = new SimpleDateFormat("yyyy/MM/dd").parse("2015/12/31");
-                  String result = DateTimeFormatter.ofPattern("yyyy/MM/dd").format(date.toInstant());
+                public String formatDate() {
+                  return DateTimeFormatter.ofPattern("yyyy/MM/dd").format(LocalDate.of(2015, 6, 15));
                 }
               }
               """
@@ -103,26 +99,22 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
         rewriteRun(
           java(
             """
-              import java.text.SimpleDateFormat;
+              import java.time.LocalDate;
               import java.time.format.DateTimeFormatter;
-              import java.util.Date;
 
               class Test {
-                public void formatDate() throws java.text.ParseException {
-                  Date date = new SimpleDateFormat("yy/MM/dd").parse("2015/12/31");
-                  String result = DateTimeFormatter.ofPattern("YY/MM/dd").format(date.toInstant());
+                public String formatDate() {
+                  return DateTimeFormatter.ofPattern("YY/MM/dd").format(LocalDate.of(2015, 6, 15));
                 }
               }
               """,
             """
-              import java.text.SimpleDateFormat;
+              import java.time.LocalDate;
               import java.time.format.DateTimeFormatter;
-              import java.util.Date;
 
               class Test {
-                public void formatDate() throws java.text.ParseException {
-                  Date date = new SimpleDateFormat("yy/MM/dd").parse("2015/12/31");
-                  String result = DateTimeFormatter.ofPattern("yy/MM/dd").format(date.toInstant());
+                public String formatDate() {
+                  return DateTimeFormatter.ofPattern("yy/MM/dd").format(LocalDate.of(2015, 6, 15));
                 }
               }
               """
