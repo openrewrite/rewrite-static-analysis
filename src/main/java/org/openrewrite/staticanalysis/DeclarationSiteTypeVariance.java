@@ -1042,10 +1042,10 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                         continue;
                     }
                     Expression argument = arguments.get(j);
-                    if (argument.getType() == null ||
+                    if (argument.getType() == null || argument.getType() instanceof JavaType.Unknown ||
                         !(argument instanceof J.Identifier || argument instanceof J.FieldAccess ||
                           argument instanceof J.TypeCast ||
-                          (argument instanceof J.Literal && ((J.Literal) argument).getValue() != null))) {
+                          (argument instanceof J.Literal && !J.Literal.isLiteralValue(argument, null)))) {
                         return true;
                     }
                 }
