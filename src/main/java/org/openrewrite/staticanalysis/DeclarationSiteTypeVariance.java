@@ -994,7 +994,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                         superPositions.add(position);
                     }
                 });
-                if (mayInferFromArgument(method, paramIdx, diamond, superPositions, true)) {
+                if (mayInferFromOtherArgument(method, paramIdx, diamond, superPositions, invocation)) {
                     return false;
                 }
                 if (mayInferFromArgument(method, paramIdx, diamond, superPositions, false)) {
@@ -1007,6 +1007,50 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                        isCaptureSafe(invocation, Capture.REINFERABLE, depth + 1);
             }
             return isGenericPassThrough(method, paramIdx, invocation, candidate, depth);
+        }
+
+        /**
+         * Whether a type variable at {@code positions} of the parameter at {@code paramIdx} also types another
+         * parameter whose argument may take its type from it, like a lambda, since widened to {@code ? super} it is
+         * only bounded by the capture. An argument with a type of its own, like a variable, fixes the type variable
+         * instead, as {@code parameter} does in {@code selectWith(predicate, parameter)}.
+         */
+        private boolean mayInferFromOtherArgument(JavaType.@Nullable Method method, int paramIdx, boolean diamond,
+                                                  Set<Integer> positions, Cursor invocation) {
+            if (!mayInferFromArgument(method, paramIdx, diamond, positions, true)) {
+                return false;
+            }
+            JavaType.Method generic = method == null ? null : genericDeclaration(method);
+            Object call = invocation.getValue();
+            if (diamond || generic == null || generic.hasFlags(Flag.Varargs) || !(call instanceof J.MethodInvocation)) {
+                return true;
+            }
+            List<Expression> arguments = ((J.MethodInvocation) call).getArguments();
+            List<JavaType> parameterTypes = generic.getParameterTypes();
+            if (arguments.size() != parameterTypes.size() ||
+                !(parameterTypes.get(paramIdx) instanceof JavaType.Parameterized)) {
+                return true;
+            }
+            List<JavaType> typeArguments = ((JavaType.Parameterized) parameterTypes.get(paramIdx)).getTypeParameters();
+            for (String name : generic.getDeclaredFormalTypeNames()) {
+                if (positions.stream().noneMatch(position -> position < typeArguments.size() &&
+                                                             mentions(typeArguments.get(position), name))) {
+                    continue;
+                }
+                for (int j = 0; j < parameterTypes.size(); j++) {
+                    if (j == paramIdx || !mentions(parameterTypes.get(j), name)) {
+                        continue;
+                    }
+                    Expression argument = arguments.get(j);
+                    if (argument.getType() == null ||
+                        !(argument instanceof J.Identifier || argument instanceof J.FieldAccess ||
+                          argument instanceof J.TypeCast ||
+                          (argument instanceof J.Literal && ((J.Literal) argument).getValue() != null))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         /**
