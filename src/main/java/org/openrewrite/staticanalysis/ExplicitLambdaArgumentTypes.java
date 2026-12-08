@@ -119,12 +119,21 @@ public class ExplicitLambdaArgumentTypes extends ScanningRecipe<ExplicitLambdaAr
             return fullyQualifiedName.substring(start);
         }
 
-        boolean declares(Collection<String> containers, String simpleName, List<JavaSourceSet> sourceSets) {
+        boolean declaresInSources(Collection<String> containers, String simpleName) {
             for (String container : containers) {
                 Set<String> names = declaredIn.get(container);
                 if (names != null && names.contains(simpleName)) {
                     return true;
                 }
+            }
+            return false;
+        }
+
+        boolean declares(Collection<String> containers, String simpleName, List<JavaSourceSet> sourceSets) {
+            if (declaresInSources(containers, simpleName)) {
+                return true;
+            }
+            for (String container : containers) {
                 for (JavaSourceSet sourceSet : sourceSets) {
                     if (classpathDeclaredIn(sourceSet, container).contains(simpleName)) {
                         return true;
@@ -802,8 +811,8 @@ public class ExplicitLambdaArgumentTypes extends ScanningRecipe<ExplicitLambdaAr
                 return Resolution.SIMPLE;
             }
             if ("java.lang".equals(typePackage) || onDemandPackages.contains(typePackage)) {
-                // resolved through an on-demand import; another on-demand import or this package could claim the name
-                return isClaimedElsewhere(simpleName, typePackage) ? Resolution.QUALIFIED : Resolution.SIMPLE;
+                // AddImport finds a class on the classpath that would claim the name, but not one only in these sources
+                return isClaimedInSources(simpleName, typePackage) ? Resolution.QUALIFIED : Resolution.IMPORT;
             }
             return Resolution.IMPORT;
         }
@@ -813,12 +822,12 @@ public class ExplicitLambdaArgumentTypes extends ScanningRecipe<ExplicitLambdaAr
             return sourceTypes.declares(inheritedFrom, simpleName, sourceSets);
         }
 
-        private boolean isClaimedElsewhere(String simpleName, String typePackage) {
+        private boolean isClaimedInSources(String simpleName, String typePackage) {
             Set<String> candidates = new HashSet<>(onDemandPackages);
             candidates.add("java.lang");
             candidates.add(packageName);
             candidates.remove(typePackage);
-            return sourceTypes.declares(candidates, simpleName, sourceSets);
+            return sourceTypes.declaresInSources(candidates, simpleName);
         }
 
         boolean isAccessible(JavaType.FullyQualified type, Cursor cursor, Set<String> inheritedFrom) {
