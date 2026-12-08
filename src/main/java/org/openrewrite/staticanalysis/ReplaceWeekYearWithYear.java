@@ -72,26 +72,39 @@ public class ReplaceWeekYearWithYear extends Recipe {
 
                     @Override
                     public J.Literal visitLiteral(J.Literal li, ExecutionContext ctx) {
-                        if (li.getValue() instanceof String) {
+                        String source = li.getValueSource();
+                        if (li.getValue() instanceof String && source != null && (source.startsWith("\"") || source.startsWith("'"))) {
                             Cursor c = getCursor().dropParentWhile(is -> is instanceof J.Parentheses || !(is instanceof Tree));
                             if (c.getMessage("KEY") != null) {
-                                Object value = li.getValue();
-                                String newValue = replaceY(value.toString());
-                                if (!newValue.equals(value.toString())) {
-                                    return li.withValueSource("\"" + newValue + "\"").withValue(newValue);
+                                String value = (String) li.getValue();
+                                String newValue = replaceY(value, 0);
+                                if (!newValue.equals(value)) {
+                                    String newSource = replaceY(source, source.startsWith("\"\"\"") || source.startsWith("'''") ? 3 : 1);
+                                    if (!newSource.equals(source)) {
+                                        return li.withValueSource(newSource).withValue(newValue);
+                                    }
                                 }
                             }
                         }
                         return li;
                     }
 
-                    private String replaceY(String input) {
-                        StringBuilder output = new StringBuilder();
+                    private String replaceY(String input, int delimiterLength) {
+                        StringBuilder output = new StringBuilder(input.substring(0, delimiterLength));
                         boolean insideQuotes = false;
 
-                        for (int i = 0; i < input.length(); i++) {
+                        for (int i = delimiterLength; i < input.length() - delimiterLength; i++) {
                             char currentChar = input.charAt(i);
-                            if (currentChar == '\'') {
+                            if (currentChar == '\\' && delimiterLength > 0) {
+                                char escaped = input.charAt(++i);
+                                if ("btnfrs\"'\\\n\r".indexOf(escaped) < 0) {
+                                    return input;
+                                }
+                                if (escaped == '\'') {
+                                    insideQuotes = !insideQuotes;
+                                }
+                                output.append(currentChar).append(escaped);
+                            } else if (currentChar == '\'') {
                                 insideQuotes = !insideQuotes;
                                 output.append(currentChar);
                             } else if (currentChar == 'Y' && !insideQuotes) {
@@ -103,7 +116,7 @@ public class ReplaceWeekYearWithYear extends Recipe {
                             }
                         }
 
-                        return output.toString();
+                        return output.append(input, input.length() - delimiterLength, input.length()).toString();
                     }
                 }
         );

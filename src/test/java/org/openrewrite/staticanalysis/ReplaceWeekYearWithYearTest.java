@@ -277,4 +277,79 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void preserveEscapedQuotes() {
+        //language=java
+        rewriteRun(
+          java(
+            """
+              import java.text.SimpleDateFormat;
+
+              class Test {
+                SimpleDateFormat format = new SimpleDateFormat("YYYY-MM-dd\\"");
+                SimpleDateFormat quoted = new SimpleDateFormat("YYYY \\'Y\\'");
+              }
+              """,
+            """
+              import java.text.SimpleDateFormat;
+
+              class Test {
+                SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd\\"");
+                SimpleDateFormat quoted = new SimpleDateFormat("yyyy \\'Y\\'");
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveEscapedBackslash() {
+        //language=java
+        rewriteRun(
+          java(
+            """
+              import java.text.SimpleDateFormat;
+
+              class Test {
+                SimpleDateFormat format = new SimpleDateFormat("YYYY\\\\MM");
+              }
+              """,
+            """
+              import java.text.SimpleDateFormat;
+
+              class Test {
+                SimpleDateFormat format = new SimpleDateFormat("yyyy\\\\MM");
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveTextBlock() {
+        //language=java
+        rewriteRun(
+          java(
+            """
+              import java.time.format.DateTimeFormatter;
+
+              class Test {
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern(\"""
+                    YYYY-MM-dd
+                    \""");
+              }
+              """,
+            """
+              import java.time.format.DateTimeFormatter;
+
+              class Test {
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern(\"""
+                    yyyy-MM-dd
+                    \""");
+              }
+              """
+          )
+        );
+    }
 }
