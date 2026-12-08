@@ -121,7 +121,7 @@ class UseLambdaForFunctionalInterfaceTest implements RewriteTest {
               import java.security.PrivilegedExceptionAction;
 
               class Test {
-                  void test() {
+                  void test() throws java.security.PrivilegedActionException {
                       AccessController.doPrivileged(new PrivilegedAction<Integer>() {
                           @Override public Integer run() {
                               return 0;
@@ -141,7 +141,7 @@ class UseLambdaForFunctionalInterfaceTest implements RewriteTest {
               import java.security.PrivilegedExceptionAction;
 
               class Test {
-                  void test() {
+                  void test() throws java.security.PrivilegedActionException {
                       AccessController.doPrivileged((PrivilegedAction<Integer>) () -> 0);
                       AccessController.doPrivileged((PrivilegedExceptionAction<Integer>) () -> {
                           throw new Exception("i feel privileged to throw a checked exception");

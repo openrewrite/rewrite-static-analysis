@@ -154,7 +154,10 @@ public class RemoveRedundantTypeCast extends Recipe {
                 if (TypeUtils.isOfType(castType, expressionType)) {
                     targetType = castType;
                 } else if (parentValue instanceof J.VariableDeclarations &&
-                        parentTreeCursor.getValue() instanceof J.VariableDeclarations.NamedVariable) {
+                        parentTreeCursor.getValue() instanceof J.VariableDeclarations.NamedVariable &&
+                        ((J.VariableDeclarations) parentValue).getTypeExpression() != null &&
+                        // a `var` local gets its type from the cast
+                        !((J.VariableDeclarations) parentValue).getTypeExpression().getMarkers().findFirst(JavaVarKeyword.class).isPresent()) {
                     targetType = ((J.VariableDeclarations.NamedVariable) parentTreeCursor.getValue()).getType();
                 } else if (parentValue instanceof MethodCall) {
                     MethodCall methodCall = (MethodCall) parentValue;

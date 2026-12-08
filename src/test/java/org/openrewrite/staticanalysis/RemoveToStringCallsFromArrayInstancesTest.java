@@ -85,7 +85,7 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
                   String arrStr = getNumArr().toString();
                 }
 
-                public int[] getNumArr() {
+                public static int[] getNumArr() {
                   return new int[]{1, 2, 3, 4};
                 }
               }
@@ -98,7 +98,7 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
                   String arrStr = Arrays.toString(getNumArr());
                 }
 
-                public int[] getNumArr() {
+                public static int[] getNumArr() {
                   return new int[]{1, 2, 3, 4};
                 }
               }
@@ -118,7 +118,7 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
                   String arrStr = getArr().toString();
                 }
 
-                public String[] getArr() {
+                public static String[] getArr() {
                   String[] arr = {"test", "array"};
                   return arr;
                 }
@@ -132,7 +132,7 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
                   String arrStr = Arrays.toString(getArr());
                 }
 
-                public String[] getArr() {
+                public static String[] getArr() {
                   String[] arr = {"test", "array"};
                   return arr;
                 }

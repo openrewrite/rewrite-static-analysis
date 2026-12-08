@@ -126,8 +126,9 @@ class InterruptedExceptionHandlingTest implements RewriteTest {
               import java.io.IOException;
 
               class Test {
-                  void foo() {
+                  void foo(java.io.InputStream in) {
                       try {
+                          in.read();
                           Thread.sleep(1000);
                       } catch (IOException | InterruptedException e) {
                           System.out.println("error");
@@ -139,8 +140,9 @@ class InterruptedExceptionHandlingTest implements RewriteTest {
               import java.io.IOException;
 
               class Test {
-                  void foo() {
+                  void foo(java.io.InputStream in) {
                       try {
+                          in.read();
                           Thread.sleep(1000);
                       } catch (IOException | InterruptedException e) {
                           if (e instanceof InterruptedException) {
@@ -284,8 +286,9 @@ class InterruptedExceptionHandlingTest implements RewriteTest {
               import java.io.IOException;
 
               class Test {
-                  void foo(String e) {
+                  void foo(String e, java.io.InputStream in) {
                       try {
+                          in.read();
                           Thread.sleep(1000);
                       } catch (IOException | InterruptedException _) {
                           System.out.println(e);
@@ -297,8 +300,9 @@ class InterruptedExceptionHandlingTest implements RewriteTest {
               import java.io.IOException;
 
               class Test {
-                  void foo(String e) {
+                  void foo(String e, java.io.InputStream in) {
                       try {
+                          in.read();
                           Thread.sleep(1000);
                       } catch (IOException | InterruptedException e1) {
                           if (e1 instanceof InterruptedException) {

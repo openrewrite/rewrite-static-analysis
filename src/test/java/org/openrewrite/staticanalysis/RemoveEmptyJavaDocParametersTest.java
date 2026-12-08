@@ -69,12 +69,14 @@ class RemoveEmptyJavaDocParametersTest implements RewriteTest {
                    * @return
                    */
                   int method() {
+                      return 0;
                   }
               }
               """,
             """
               class Test {
                   int method() {
+                      return 0;
                   }
               }
               """
@@ -267,12 +269,14 @@ class RemoveEmptyJavaDocParametersTest implements RewriteTest {
                        *@return
                        */
                       int method() {
+                          return 0;
                       }
                   }
                   """,
                 """
                   class Test {
                       int method() {
+                          return 0;
                       }
                   }
                   """
@@ -339,12 +343,14 @@ class RemoveEmptyJavaDocParametersTest implements RewriteTest {
                   class Test {
                       /** @return*/
                       int method() {
+                          return 0;
                       }
                   }
                   """,
                 """
                   class Test {
                       int method() {
+                          return 0;
                       }
                   }
                   """
@@ -405,12 +411,14 @@ class RemoveEmptyJavaDocParametersTest implements RewriteTest {
                   class Test {
                       /**@return*/
                       int method() {
+                          return 0;
                       }
                   }
                   """,
                 """
                   class Test {
                       int method() {
+                          return 0;
                       }
                   }
                   """
@@ -476,12 +484,14 @@ class RemoveEmptyJavaDocParametersTest implements RewriteTest {
                       /** @return
                        */
                       int method() {
+                          return 0;
                       }
                   }
                   """,
                 """
                   class Test {
                       int method() {
+                          return 0;
                       }
                   }
                   """
@@ -499,12 +509,14 @@ class RemoveEmptyJavaDocParametersTest implements RewriteTest {
                       /** @throws
                        */
                       int method() throws IllegalStateException {
+                          return 0;
                       }
                   }
                   """,
                 """
                   class Test {
                       int method() throws IllegalStateException {
+                          return 0;
                       }
                   }
                   """
@@ -545,12 +557,14 @@ class RemoveEmptyJavaDocParametersTest implements RewriteTest {
                       /**@return
                        */
                       int method() {
+                          return 0;
                       }
                   }
                   """,
                 """
                   class Test {
                       int method() {
+                          return 0;
                       }
                   }
                   """
@@ -568,12 +582,14 @@ class RemoveEmptyJavaDocParametersTest implements RewriteTest {
                       /**@throws
                        */
                       int method() throws IllegalStateException {
+                          return 0;
                       }
                   }
                   """,
                 """
                   class Test {
                       int method() throws IllegalStateException {
+                          return 0;
                       }
                   }
                   """

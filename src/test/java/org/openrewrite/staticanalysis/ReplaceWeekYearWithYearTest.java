@@ -21,7 +21,9 @@ import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.kotlin.Assertions.kotlin;
 
 @SuppressWarnings("SuspiciousDateFormat")
 class ReplaceWeekYearWithYearTest implements RewriteTest {
@@ -43,7 +45,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   Date date = new SimpleDateFormat("yyyy/MM/dd").parse("2015/12/31");
                   String result = new SimpleDateFormat("YYYY/MM/dd").format(date);
                 }
@@ -54,7 +56,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   Date date = new SimpleDateFormat("yyyy/MM/dd").parse("2015/12/31");
                   String result = new SimpleDateFormat("yyyy/MM/dd").format(date);
                 }
@@ -70,26 +72,22 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
         rewriteRun(
           java(
             """
-              import java.text.SimpleDateFormat;
+              import java.time.LocalDate;
               import java.time.format.DateTimeFormatter;
-              import java.util.Date;
 
               class Test {
-                public void formatDate() {
-                  Date date = new SimpleDateFormat("yyyy/MM/dd").parse("2015/12/31");
-                  String result = DateTimeFormatter.ofPattern("YYYY/MM/dd").format(date.toInstant());
+                public String formatDate() {
+                  return DateTimeFormatter.ofPattern("YYYY/MM/dd").format(LocalDate.of(2015, 6, 15));
                 }
               }
               """,
             """
-              import java.text.SimpleDateFormat;
+              import java.time.LocalDate;
               import java.time.format.DateTimeFormatter;
-              import java.util.Date;
 
               class Test {
-                public void formatDate() {
-                  Date date = new SimpleDateFormat("yyyy/MM/dd").parse("2015/12/31");
-                  String result = DateTimeFormatter.ofPattern("yyyy/MM/dd").format(date.toInstant());
+                public String formatDate() {
+                  return DateTimeFormatter.ofPattern("yyyy/MM/dd").format(LocalDate.of(2015, 6, 15));
                 }
               }
               """
@@ -103,26 +101,22 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
         rewriteRun(
           java(
             """
-              import java.text.SimpleDateFormat;
+              import java.time.LocalDate;
               import java.time.format.DateTimeFormatter;
-              import java.util.Date;
 
               class Test {
-                public void formatDate() {
-                  Date date = new SimpleDateFormat("yy/MM/dd").parse("2015/12/31");
-                  String result = DateTimeFormatter.ofPattern("YY/MM/dd").format(date.toInstant());
+                public String formatDate() {
+                  return DateTimeFormatter.ofPattern("YY/MM/dd").format(LocalDate.of(2015, 6, 15));
                 }
               }
               """,
             """
-              import java.text.SimpleDateFormat;
+              import java.time.LocalDate;
               import java.time.format.DateTimeFormatter;
-              import java.util.Date;
 
               class Test {
-                public void formatDate() {
-                  Date date = new SimpleDateFormat("yy/MM/dd").parse("2015/12/31");
-                  String result = DateTimeFormatter.ofPattern("yy/MM/dd").format(date.toInstant());
+                public String formatDate() {
+                  return DateTimeFormatter.ofPattern("yy/MM/dd").format(LocalDate.of(2015, 6, 15));
                 }
               }
               """
@@ -157,7 +151,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("YYYY-MM-dd");
                   Date date = format.parse("2015/12/31");
                 }
@@ -168,7 +162,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
                   Date date = format.parse("2015/12/31");
                 }
@@ -188,7 +182,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("'Your date is:' YYYY-MM-dd");
                   Date date = format.parse("2015/12/31");
                 }
@@ -199,7 +193,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("'Your date is:' yyyy-MM-dd");
                   Date date = format.parse("2015/12/31");
                 }
@@ -219,7 +213,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("'Your date is:' YYYY-MM-dd, 'yy'");
                   Date date = format.parse("2015/12/31");
                 }
@@ -230,7 +224,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("'Your date is:' yyyy-MM-dd, 'yy'");
                   Date date = format.parse("2015/12/31");
                 }
@@ -250,7 +244,7 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               import java.util.Date;
 
               class Test {
-                public void formatDate() {
+                public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("'Y' dd-MM");
                   Date date = format.parse("2015/12/31");
                 }
@@ -273,6 +267,115 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
                   DateTimeFormatter result = DateTimeFormatter.ofPattern("YYYY-ww");
                 }
               }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveEscapedQuotes() {
+        //language=java
+        rewriteRun(
+          java(
+            """
+              import java.text.SimpleDateFormat;
+
+              class Test {
+                SimpleDateFormat format = new SimpleDateFormat("YYYY-MM-dd\\"");
+                SimpleDateFormat quoted = new SimpleDateFormat("YYYY \\'Y\\'");
+              }
+              """,
+            """
+              import java.text.SimpleDateFormat;
+
+              class Test {
+                SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd\\"");
+                SimpleDateFormat quoted = new SimpleDateFormat("yyyy \\'Y\\'");
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveEscapedBackslash() {
+        //language=java
+        rewriteRun(
+          java(
+            """
+              import java.text.SimpleDateFormat;
+
+              class Test {
+                SimpleDateFormat format = new SimpleDateFormat("YYYY\\\\MM");
+              }
+              """,
+            """
+              import java.text.SimpleDateFormat;
+
+              class Test {
+                SimpleDateFormat format = new SimpleDateFormat("yyyy\\\\MM");
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveTextBlock() {
+        //language=java
+        rewriteRun(
+          java(
+            """
+              import java.time.format.DateTimeFormatter;
+
+              class Test {
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern(\"""
+                    YYYY-MM-dd
+                    \""");
+              }
+              """,
+            """
+              import java.time.format.DateTimeFormatter;
+
+              class Test {
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern(\"""
+                    yyyy-MM-dd
+                    \""");
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveGroovySingleQuotedString() {
+        rewriteRun(
+          //language=groovy
+          groovy(
+            """
+              import java.text.SimpleDateFormat
+              def format = new SimpleDateFormat('YYYY-MM-dd')
+              """,
+            """
+              import java.text.SimpleDateFormat
+              def format = new SimpleDateFormat('yyyy-MM-dd')
+              """
+          )
+        );
+    }
+
+    @Test
+    void kotlinRawStringEndingWithBackslash() {
+        rewriteRun(
+          //language=kotlin
+          kotlin(
+            """
+              import java.time.format.DateTimeFormatter
+              val formatter = DateTimeFormatter.ofPattern(\"""YYYY\\\""")
+              """,
+            """
+              import java.time.format.DateTimeFormatter
+              val formatter = DateTimeFormatter.ofPattern(\"""yyyy\\\""")
               """
           )
         );

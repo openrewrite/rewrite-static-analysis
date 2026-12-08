@@ -25,10 +25,8 @@ import org.openrewrite.SourceFile;
 import org.openrewrite.Tree;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
-import org.openrewrite.java.service.ScopeService;
 import org.openrewrite.java.style.Checkstyle;
 import org.openrewrite.java.style.FallThroughStyle;
-import org.openrewrite.java.trait.Scope;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.style.Style;
@@ -84,7 +82,7 @@ public class FallThroughVisitor<P> extends JavaIsoVisitor<P> {
                 return c;
             }
             if (Boolean.TRUE.equals(style.getCheckLastCaseGroup()) || !isLastCase(case_, switch_)) {
-                if (FindLastLineBreaksOrFallsThroughComments.find(switch_, c, Scope.service(getCursor())).isEmpty() && !FindInfiniteLoops.find(getCursor(), c)) {
+                if (FindLastLineBreaksOrFallsThroughComments.find(switch_, c).isEmpty() && !FindInfiniteLoops.find(getCursor(), c)) {
                     c = (J.Case) new AddBreak<>(c).visitNonNull(c, p, getCursor().getParentOrThrow());
                 }
             }
@@ -140,19 +138,18 @@ public class FallThroughVisitor<P> extends JavaIsoVisitor<P> {
     @NoArgsConstructor(access = AccessLevel.PRIVATE)
     private static class FindLastLineBreaksOrFallsThroughComments {
 
-        private static Set<J> find(J.Switch enclosingSwitch, J.Case scope, ScopeService scopes) {
-            return new FindLastLineBreaksOrFallsThroughCommentsVisitor(scope, scopes).reduce(enclosingSwitch, new HashSet<>());
+        private static Set<J> find(J.Switch enclosingSwitch, J.Case scope) {
+            return new FindLastLineBreaksOrFallsThroughCommentsVisitor(scope).reduce(enclosingSwitch, new HashSet<>());
         }
 
         @RequiredArgsConstructor
         private static class FindLastLineBreaksOrFallsThroughCommentsVisitor extends JavaIsoVisitor<Set<J>> {
             private final J.Case scope;
-            private final ScopeService scopes;
 
-            private boolean lastLineBreaksOrFallsThrough(List<? extends Statement> trees) {
+            private static boolean lastLineBreaksOrFallsThrough(List<? extends Statement> trees) {
                 return trees.stream()
                         .reduce((s1, s2) -> s2) // last statement
-                        .map(s -> !scopes.completesNormally(s) || // https://github.com/openrewrite/rewrite-static-analysis/issues/173
+                        .map(s -> !Reachability.completesNormally(s) || // https://github.com/openrewrite/rewrite-static-analysis/issues/173
                                 guardsWithEarlyExit(s) || // https://github.com/openrewrite/rewrite-static-analysis/issues/460
                                 s.getComments().stream().anyMatch(HAS_RELIEF_PATTERN_COMMENT) ||
                                 s instanceof J.Block && ((J.Block) s).getEnd().getComments().stream().anyMatch(HAS_RELIEF_PATTERN_COMMENT)
@@ -166,7 +163,7 @@ public class FallThroughVisitor<P> extends JavaIsoVisitor<P> {
              * {@code try} and {@code switch} are deliberately not, because they can complete normally even
              * when every {@code if} they contain completes abruptly.
              */
-            private boolean guardsWithEarlyExit(Statement s) {
+            private static boolean guardsWithEarlyExit(Statement s) {
                 if (s instanceof J.Block) {
                     List<Statement> statements = ((J.Block) s).getStatements();
                     return !statements.isEmpty() && guardsWithEarlyExit(statements.get(statements.size() - 1));
@@ -176,7 +173,7 @@ public class FallThroughVisitor<P> extends JavaIsoVisitor<P> {
                 }
                 if (s instanceof J.If) {
                     J.If iff = (J.If) s;
-                    return iff.getElsePart() == null && !scopes.completesNormally(iff.getThenPart());
+                    return iff.getElsePart() == null && !Reachability.completesNormally(iff.getThenPart());
                 }
                 return false;
             }

@@ -25,7 +25,6 @@ import org.openrewrite.*;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.VariableNameUtils;
-import org.openrewrite.java.service.ScopeService;
 import org.openrewrite.java.marker.JavaVersion;
 import org.openrewrite.java.search.SemanticallyEqual;
 import org.openrewrite.java.search.UsesJavaVersion;
@@ -114,7 +113,7 @@ public class InstanceOfPatternMatch extends Recipe {
                     // A later check in that block joins it, so that names are given out in source order
                     if (block.getMessage("flowTypeScope") != null ||
                         next > 0 && next < statements.size() &&
-                        Scope.service(getCursor()).isMatchedAt(getCursor(), new Cursor(block, statements.get(next)))) {
+                        isMatchedAt(getCursor(), new Cursor(block, statements.get(next)))) {
                         root = block;
                     }
                 }
@@ -167,6 +166,106 @@ public class InstanceOfPatternMatch extends Recipe {
                 return result;
             }
         });
+    }
+
+    /**
+     * Whether the {@code instanceof} at the cursor is known to have been true wherever the position is reached,
+     * which is where a pattern variable it declares is in scope (JLS 6.3.1 and 6.3.2). The value tested may have
+     * been assigned since.
+     */
+    private static boolean isMatchedAt(Cursor instanceOf, Cursor position) {
+        boolean whenTrue = true;
+        Object child = instanceOf.getValue();
+        for (Cursor c = instanceOf.getParentTreeCursor(); ; child = c.getValue(), c = c.getParentTreeCursor()) {
+            Object parent = c.getValue();
+            if (parent instanceof J.Parentheses || parent instanceof J.ControlParentheses) {
+                continue;
+            }
+            if (parent instanceof J.Unary && ((J.Unary) parent).getOperator() == J.Unary.Type.Not) {
+                whenTrue = !whenTrue;
+            } else if (parent instanceof J.Binary) {
+                J.Binary binary = (J.Binary) parent;
+                if (binary.getOperator() != (whenTrue ? J.Binary.Type.And : J.Binary.Type.Or)) {
+                    return false;
+                }
+                if (binary.getLeft() == child && position.isScopeInPath(binary.getRight())) {
+                    return true;
+                }
+            } else if (parent instanceof J.Ternary) {
+                J.Ternary ternary = (J.Ternary) parent;
+                return ternary.getCondition() == child && position.isScopeInPath(whenTrue ? ternary.getTruePart() : ternary.getFalsePart());
+            } else if (parent instanceof J.If) {
+                J.If if_ = (J.If) parent;
+                if (if_.getIfCondition() != child) {
+                    return false;
+                }
+                J.If.@Nullable Else else_ = if_.getElsePart();
+                if (whenTrue ? position.isScopeInPath(if_.getThenPart()) : else_ != null && position.isScopeInPath(else_.getBody())) {
+                    return true;
+                }
+                boolean thenCompletes = Reachability.completesNormally(if_.getThenPart());
+                boolean elseCompletes = else_ == null || Reachability.completesNormally(else_.getBody());
+                return thenCompletes == whenTrue && elseCompletes != whenTrue && isInLaterStatement(c, position);
+            } else if (parent instanceof J.WhileLoop) {
+                J.WhileLoop loop = (J.WhileLoop) parent;
+                return loop.getCondition() == child &&
+                       (whenTrue ? position.isScopeInPath(loop.getBody()) :
+                               !breaksTo(c, loop.getBody()) && isInLaterStatement(c, position));
+            } else if (parent instanceof J.DoWhileLoop) {
+                J.DoWhileLoop loop = (J.DoWhileLoop) parent;
+                return loop.getWhileCondition() == child && !whenTrue && !breaksTo(c, loop.getBody()) &&
+                       isInLaterStatement(c, position);
+            } else if (parent instanceof J.ForLoop.Control) {
+                J.ForLoop.Control control = (J.ForLoop.Control) parent;
+                return control.getCondition() == child && whenTrue &&
+                       (position.isScopeInPath(c.getParentTreeCursor().<J.ForLoop>getValue().getBody()) ||
+                        control.getUpdate().stream().anyMatch(position::isScopeInPath));
+            } else if (parent instanceof J.Case) {
+                J.Case case_ = (J.Case) parent;
+                return case_.getGuard() == child && whenTrue &&
+                       (case_.getBody() != null && position.isScopeInPath(case_.getBody()) ||
+                        case_.getStatements().stream().anyMatch(position::isScopeInPath));
+            } else {
+                return false;
+            }
+        }
+    }
+
+    private static boolean isInLaterStatement(Cursor statement, Cursor position) {
+        Cursor stated = statement;
+        while (stated.getParentTreeCursor().getValue() instanceof J.Label) {
+            stated = stated.getParentTreeCursor();
+        }
+        J holder = stated.getParentTreeCursor().getValue();
+        List<Statement> statements = holder instanceof J.Block ? ((J.Block) holder).getStatements() :
+                holder instanceof J.Case ? ((J.Case) holder).getStatements() : emptyList();
+        int index = statements.indexOf(stated.<Statement>getValue());
+        Object below = null;
+        for (Iterator<Object> path = position.getPath(); index >= 0 && path.hasNext(); ) {
+            Object tree = path.next();
+            if (tree instanceof J && ((J) tree).getId().equals(holder.getId())) {
+                return statements.indexOf(below) > index;
+            } else if (tree instanceof J) {
+                below = tree;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a {@code break} in the loop body targets the loop, unlabeled or by a label on it. JLS 6.3.2 counts one
+     * that a {@code finally} discards.
+     */
+    private static boolean breaksTo(Cursor loop, Statement body) {
+        if (Reachability.exits(body, null, J.Break.class, true)) {
+            return true;
+        }
+        for (Cursor c = loop.getParentTreeCursor(); c.getValue() instanceof J.Label; c = c.getParentTreeCursor()) {
+            if (Reachability.exits(body, c.<J.Label>getValue().getLabel().getSimpleName(), J.Break.class, true)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Data
@@ -225,8 +324,7 @@ public class InstanceOfPatternMatch extends Recipe {
                 Cursor parent = cursor.getParentTreeCursor();
                 J.InstanceOf instanceOf = instanceOfs.get(match.get());
                 // A pattern variable is in scope exactly where the check is known to have been true
-                ScopeService scopes = Scope.service(cursor);
-                if (scopes.isMatchedAt(cursors.get(instanceOf), cursor)) {
+                if (isMatchedAt(cursors.get(instanceOf), cursor)) {
                     if (isAcceptableTypeCast(typeCast.getType()) && isTheSameAsOtherTypeCasts(typeCast, instanceOf) && isAcceptableParentTypeCast(parent) &&
                             cursor.firstEnclosing(J.Try.Resource.class) == null) {
                         if (parent.getValue() instanceof J.VariableDeclarations.NamedVariable &&

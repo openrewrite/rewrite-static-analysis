@@ -21,7 +21,9 @@ import org.openrewrite.Issue;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.scala.Assertions.scala;
 
 class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
 
@@ -80,7 +82,7 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
             """
               class Test {
                   boolean test(Boolean b) {
-                      if (Boolean.FALSE.equals(b)) return false;
+                      if (!Boolean.TRUE.equals(b)) return false;
                       return true;
                   }
               }
@@ -102,6 +104,7 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
                       } else if (isTrue(b)) {
                           return 1;
                       }
+                      return -1;
                   }
                   Boolean isTrue(Boolean b) {
                       return b != null && b.equals(true);
@@ -111,11 +114,12 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
             """
               class Test {
                   int test(Boolean b) {
-                      if (Boolean.FALSE.equals(b)) {
+                      if (!Boolean.TRUE.equals(b)) {
                           return 0;
                       } else if (Boolean.TRUE.equals(isTrue(b))) {
                           return 1;
                       }
+                      return -1;
                   }
                   Boolean isTrue(Boolean b) {
                       return b != null && b.equals(true);
@@ -161,6 +165,140 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
                       boolean x = !b;
                       return x;
                   }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void negatedMethodResultInIfCondition() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  Boolean hasPermission(String user) {
+                      return null;
+                  }
+                  String delete(String user) {
+                      if (!hasPermission(user)) {
+                          throw new SecurityException("denied");
+                      }
+                      return "deleted";
+                  }
+              }
+              """,
+            """
+              class Test {
+                  Boolean hasPermission(String user) {
+                      return null;
+                  }
+                  String delete(String user) {
+                      if (!Boolean.TRUE.equals(hasPermission(user))) {
+                          throw new SecurityException("denied");
+                      }
+                      return "deleted";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void negatedBoxedBooleanInTernaryCondition() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  String upload(Boolean succeeded) {
+                      return !succeeded ? "failed" : "completed";
+                  }
+              }
+              """,
+            """
+              class Test {
+                  String upload(Boolean succeeded) {
+                      return !Boolean.TRUE.equals(succeeded) ? "failed" : "completed";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotChangeConditionalAndOperands() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int test(Boolean b) {
+                      if (b != null && !b) {
+                          return 0;
+                      }
+                      if (b != null && b) {
+                          return 1;
+                      }
+                      return 2;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void groovyNegationKeepsGroovyTruth() {
+        rewriteRun(
+          //language=groovy
+          groovy(
+            """
+              class Test {
+                  int test(Boolean b) {
+                      if (b) {
+                          return 1
+                      }
+                      if (!b) {
+                          return 2
+                      }
+                      return 3
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int test(Boolean b) {
+                      if (Boolean.TRUE.equals(b)) {
+                          return 1
+                      }
+                      if (!Boolean.TRUE.equals(b)) {
+                          return 2
+                      }
+                      return 3
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotChangeScala() {
+        rewriteRun(
+          //language=scala
+          scala(
+            """
+              class Test {
+                def test(s: String): Int = {
+                  if (java.lang.Boolean.valueOf(s)) {
+                    return 1
+                  }
+                  if (!java.lang.Boolean.valueOf(s)) 2 else 3
+                }
               }
               """
           )

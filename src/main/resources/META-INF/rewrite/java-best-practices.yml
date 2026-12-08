@@ -16,15 +16,6 @@
 
 ---
 type: specs.openrewrite.org/v1beta/recipe
-name: org.openrewrite.staticanalysis.JavaApiBestPractices
-displayName: Java API best practices
-description: Use the Java standard library in a way that is most idiomatic.
-preconditions:
-  - org.openrewrite.Singleton
-recipeList:
-  - org.openrewrite.staticanalysis.UseMapContainsKey
----
-type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.staticanalysis.UseMapContainsKey
 displayName: Use `Map#containsKey`
 description: '`map.keySet().contains(a)` can be simplified to `map.containsKey(a)`.'

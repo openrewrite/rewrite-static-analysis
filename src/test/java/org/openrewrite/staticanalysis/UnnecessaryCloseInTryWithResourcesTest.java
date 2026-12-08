@@ -40,7 +40,7 @@ class UnnecessaryCloseInTryWithResourcesTest implements RewriteTest {
               import java.util.Scanner;
 
               class A {
-                  public void doSomething() {
+                  public void doSomething() throws java.io.IOException {
                       try (FileWriter fileWriter = new FileWriter("test"); Scanner scanner = new Scanner("abc")) {
                           fileWriter.write('c');
                           scanner.close();
@@ -53,7 +53,7 @@ class UnnecessaryCloseInTryWithResourcesTest implements RewriteTest {
               import java.util.Scanner;
 
               class A {
-                  public void doSomething() {
+                  public void doSomething() throws java.io.IOException {
                       try (FileWriter fileWriter = new FileWriter("test"); Scanner scanner = new Scanner("abc")) {
                           fileWriter.write('c');
                       }

@@ -39,7 +39,7 @@ class RemoveCallsToObjectFinalizeTest implements RewriteTest {
               public class A {
 
                       @Override
-                      protected void finalize() {
+                      protected void finalize() throws Throwable {
                           super.finalize();
                       }
 
@@ -55,7 +55,7 @@ class RemoveCallsToObjectFinalizeTest implements RewriteTest {
                 public class A {
 
                         @Override
-                        protected void finalize() {
+                        protected void finalize() throws Throwable {
                             super.finalize();
                         }
 
@@ -174,11 +174,11 @@ class RemoveCallsToObjectFinalizeTest implements RewriteTest {
             """
               class A {
                   @Override
-                  protected void finalize() {
+                  protected void finalize() throws Throwable {
                       super.finalize();
                   }
 
-                  void m(A a, boolean d) {
+                  void m(A a, boolean d) throws Throwable {
                       if (d) a.finalize();
                       do a.finalize(); while (d);
                   }
@@ -187,11 +187,11 @@ class RemoveCallsToObjectFinalizeTest implements RewriteTest {
             """
               class A {
                   @Override
-                  protected void finalize() {
+                  protected void finalize() throws Throwable {
                       super.finalize();
                   }
 
-                  void m(A a, boolean d) {
+                  void m(A a, boolean d) throws Throwable {
                       if (d) {}
                       do {} while (d);
                   }

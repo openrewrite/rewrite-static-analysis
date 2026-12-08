@@ -581,6 +581,7 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
               class Test {
                   void method() {
                       try {
+                          throw new Outer.InnerException();
                       } catch (Outer.InnerException e) {
                       } catch (Exception e) {
                       }
@@ -591,6 +592,7 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
               class Test {
                   void method() {
                       try {
+                          throw new Outer.InnerException();
                       } catch (Exception e) {
                       }
                   }
