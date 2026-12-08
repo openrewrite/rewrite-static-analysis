@@ -1041,16 +1041,21 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                     if (j == paramIdx || !mentions(parameterTypes.get(j), name)) {
                         continue;
                     }
-                    Expression argument = arguments.get(j);
-                    if (argument.getType() == null || argument.getType() instanceof JavaType.Unknown ||
-                        !(argument instanceof J.Identifier || argument instanceof J.FieldAccess ||
-                          argument instanceof J.TypeCast ||
-                          (argument instanceof J.Literal && !J.Literal.isLiteralValue(argument, null)))) {
+                    if (!hasStandaloneType(arguments.get(j))) {
                         return true;
                     }
                 }
             }
             return false;
+        }
+
+        private boolean hasStandaloneType(Expression argument) {
+            if (argument.getType() == null || argument.getType() instanceof JavaType.Unknown) {
+                return false;
+            }
+            return argument instanceof J.Identifier || argument instanceof J.FieldAccess ||
+                   argument instanceof J.TypeCast ||
+                   (argument instanceof J.Literal && !J.Literal.isLiteralValue(argument, null));
         }
 
         /**
