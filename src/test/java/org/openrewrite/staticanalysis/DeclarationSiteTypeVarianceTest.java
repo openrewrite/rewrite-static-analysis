@@ -2310,6 +2310,76 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
     }
 
     @Test
+    void typeVariableSharedWithLiteralArgument() {
+        rewriteRun(
+          spec -> spec.recipe(new DeclarationSiteTypeVariance(
+            List.of("java.util.function.BiPredicate<IN, IN>"),
+            List.of(),
+            null
+          )),
+          //language=java
+          java(
+            """
+              import java.util.function.BiPredicate;
+              interface Items<T> {
+                  <P> Items<T> selectWith(BiPredicate<? super T, ? super P> predicate, P parameter);
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import java.util.function.BiPredicate;
+              class Test {
+                  <T> Items<T> filterWith(Items<T> items, BiPredicate<T, String> predicate) {
+                      return items.selectWith(predicate, "x");
+                  }
+              }
+              """,
+            """
+              import java.util.function.BiPredicate;
+              class Test {
+                  <T> Items<T> filterWith(Items<T> items, BiPredicate<? super T, ? super String> predicate) {
+                      return items.selectWith(predicate, "x");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void unchangedWhenTypeVariableSharedWithNullArgument() {
+        rewriteRun(
+          spec -> spec.recipe(new DeclarationSiteTypeVariance(
+            List.of("java.util.function.BiPredicate<IN, IN>"),
+            List.of(),
+            null
+          )),
+          //language=java
+          java(
+            """
+              import java.util.function.BiPredicate;
+              interface Items<T> {
+                  <P> Items<T> selectWith(BiPredicate<? super T, ? super P> predicate, P parameter);
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import java.util.function.BiPredicate;
+              class Test {
+                  <T> Items<T> filterWith(Items<T> items, BiPredicate<T, String> predicate) {
+                      return items.selectWith(predicate, null);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void unchangedWhenTypeVariableSharedWithLambdaArgument() {
         rewriteRun(
           spec -> spec.recipe(new DeclarationSiteTypeVariance(
