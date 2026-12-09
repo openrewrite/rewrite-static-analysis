@@ -2269,4 +2269,172 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void typeVariableSharedWithStandaloneArgument() {
+        rewriteRun(
+          spec -> spec.recipe(new DeclarationSiteTypeVariance(
+            List.of("java.util.function.BiPredicate<IN, IN>"),
+            List.of("java.lang.*"),
+            null
+          )),
+          //language=java
+          java(
+            """
+              import java.util.function.BiPredicate;
+              interface Items<T> {
+                  <P> Items<T> selectWith(BiPredicate<? super T, ? super P> predicate, P parameter);
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import java.util.function.BiPredicate;
+              class Test {
+                  <T, P> Items<T> filterWith(Items<T> items, BiPredicate<T, P> predicate, P parameter) {
+                      return items.selectWith(predicate, parameter);
+                  }
+              }
+              """,
+            """
+              import java.util.function.BiPredicate;
+              class Test {
+                  <T, P> Items<T> filterWith(Items<T> items, BiPredicate<? super T, ? super P> predicate, P parameter) {
+                      return items.selectWith(predicate, parameter);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void typeVariableSharedWithLiteralArgument() {
+        rewriteRun(
+          spec -> spec.recipe(new DeclarationSiteTypeVariance(
+            List.of("java.util.function.BiPredicate<IN, IN>"),
+            List.of(),
+            null
+          )),
+          //language=java
+          java(
+            """
+              import java.util.function.BiPredicate;
+              interface Items<T> {
+                  <P> Items<T> selectWith(BiPredicate<? super T, ? super P> predicate, P parameter);
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import java.util.function.BiPredicate;
+              class Test {
+                  <T> Items<T> filterWith(Items<T> items, BiPredicate<T, String> predicate) {
+                      return items.selectWith(predicate, "x");
+                  }
+              }
+              """,
+            """
+              import java.util.function.BiPredicate;
+              class Test {
+                  <T> Items<T> filterWith(Items<T> items, BiPredicate<? super T, ? super String> predicate) {
+                      return items.selectWith(predicate, "x");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void unchangedWhenTypeVariableSharedWithNullArgument() {
+        rewriteRun(
+          spec -> spec.recipe(new DeclarationSiteTypeVariance(
+            List.of("java.util.function.BiPredicate<IN, IN>"),
+            List.of(),
+            null
+          )),
+          //language=java
+          java(
+            """
+              import java.util.function.BiPredicate;
+              interface Items<T> {
+                  <P> Items<T> selectWith(BiPredicate<? super T, ? super P> predicate, P parameter);
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import java.util.function.BiPredicate;
+              class Test {
+                  <T> Items<T> filterWith(Items<T> items, BiPredicate<T, String> predicate) {
+                      return items.selectWith(predicate, null);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void unchangedWhenTypeVariableSharedWithLambdaArgument() {
+        rewriteRun(
+          spec -> spec.recipe(new DeclarationSiteTypeVariance(
+            List.of("java.util.function.Predicate<IN>"),
+            List.of("java.lang.*"),
+            null
+          )),
+          //language=java
+          java(
+            """
+              import java.util.function.Function;
+              import java.util.function.Predicate;
+              class Test {
+                  static <P> void describe(Predicate<? super P> predicate, Function<P, String> describer) {
+                  }
+
+                  void test(Predicate<String> predicate) {
+                      describe(predicate, s -> s.trim());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void unchangedWhenCallerMayInferResultFromExplicitlyTypedLambda() {
+        rewriteRun(
+          spec -> spec.recipe(new DeclarationSiteTypeVariance(
+            List.of("java.util.function.BiFunction<IN, IN, OUT>"),
+            List.of("java.lang.*"),
+            null
+          )),
+          //language=java
+          java(
+            """
+              import java.util.List;
+              import java.util.function.BiFunction;
+              class Test {
+                  public static <T, R> R reduce(Iterable<T> items, R initial, BiFunction<R, T, R> function) {
+                      return initial;
+                  }
+
+                  static void print(String s) {
+                  }
+
+                  static void print(CharSequence s) {
+                  }
+
+                  void caller(List<String> items) {
+                      print(reduce(items, "", (CharSequence a, String b) -> b));
+                  }
+              }
+              """
+          )
+        );
+    }
 }
