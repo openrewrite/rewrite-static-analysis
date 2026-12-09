@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
 import org.openrewrite.java.JavaParser;
-import org.openrewrite.test.RecipeQualityValidation;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.TypeValidation;
@@ -1319,10 +1318,7 @@ class ExplicitLambdaArgumentTypesTest implements RewriteTest {
     @Test
     void ambiguousOnDemandImportsGetSingleTypeImport() {
         rewriteRun(
-          // the check counts java.util.List as unused because RemoveUnusedImports keeps an equal import it unfolds
-          // from java.util.*, not the one AddImport added
-          spec -> spec.beforeRecipe(addTypesToSourceSet("main"))
-            .recipeQualityValidation(RecipeQualityValidation.builder().removeUnusedImports(false).build()),
+          spec -> spec.beforeRecipe(addTypesToSourceSet("main")),
           //language=java
           java(
             """
