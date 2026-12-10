@@ -40,7 +40,6 @@ import static java.util.Arrays.asList;
 public class FindIgnoredCheckReturnValue extends ScanningRecipe<Set<String>> {
 
     private static final MethodMatcher MOCKITO_STUBBING_OR_VERIFICATION = new MethodMatcher("org.mockito..* *(..)");
-    private static final MethodMatcher ASSERTJ_ASSERT_CONSTRUCTOR = new MethodMatcher("org.assertj.core.api.AbstractAssert <constructor>(..)", true);
     private static final Pattern LOCAL_OR_ANONYMOUS_CLASS = Pattern.compile(".*\\$\\d.*");
     private static final AnnotationMatcher SUPPRESS_CHECK_RETURN_VALUE = new AnnotationMatcher("@java.lang.SuppressWarnings(\"CheckReturnValue\")");
     private static final MethodMatcher FAIL = new MethodMatcher("*..* fail(..)");
@@ -223,7 +222,8 @@ public class FindIgnoredCheckReturnValue extends ScanningRecipe<Set<String>> {
                     return false;
                 }
                 J.MethodDeclaration enclosing = getCursor().firstEnclosing(J.MethodDeclaration.class);
-                return enclosing != null && ASSERTJ_ASSERT_CONSTRUCTOR.matches(enclosing.getMethodType());
+                return enclosing != null && enclosing.isConstructor() && enclosing.getMethodType() != null &&
+                       TypeUtils.isAssignableTo("org.assertj.core.api.AbstractAssert", enclosing.getMethodType().getDeclaringType());
             }
 
             private boolean isExpectedToThrow(J.Block block, Cursor blockCursor) {
