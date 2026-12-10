@@ -34,17 +34,19 @@ import java.util.Set;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singleton;
+import static java.util.stream.Collectors.toList;
 
 public class NoPrimitiveWrappersForToStringOrCompareTo extends Recipe {
-    private static final MethodMatcher VALUE_OF_NUMBER_MATCHER = new MethodMatcher("java.lang.Number valueOf(*)", true);
-    private static final MethodMatcher VALUE_OF_BOOLEAN_MATCHER = new MethodMatcher("java.lang.Boolean valueOf(*)", true);
+    private static final List<String> WRAPPERS = Arrays.asList("java.lang.Boolean", "java.lang.Byte", "java.lang.Short",
+            "java.lang.Integer", "java.lang.Long", "java.lang.Float", "java.lang.Double");
+    private static final List<MethodMatcher> VALUE_OF_MATCHERS = WRAPPERS.stream()
+            .map(w -> new MethodMatcher(w + " valueOf(*)")).collect(toList());
+    private static final List<MethodMatcher> COMPARE_TO_MATCHERS = WRAPPERS.stream()
+            .map(w -> new MethodMatcher(w + " compareTo(..)")).collect(toList());
     private static final MethodMatcher FLOAT_CONSTRUCTOR_MATCHER = new MethodMatcher("java.lang.Float <constructor>(float)");
 
     private static final MethodMatcher NUMBER_TO_STRING_MATCHER = new MethodMatcher("java.lang.Number toString()", true);
     private static final MethodMatcher BOOLEAN_TO_STRING_MATCHER = new MethodMatcher("java.lang.Boolean toString()", true);
-
-    private static final MethodMatcher NUMBER_COMPARE_TO_MATCHER = new MethodMatcher("java.lang.Number compareTo(..)", true);
-    private static final MethodMatcher BOOLEAN_COMPARE_TO_MATCHER = new MethodMatcher("java.lang.Boolean compareTo(..)", true);
 
     @Getter
     final String displayName = "No primitive wrappers for `#toString()` or `#compareTo(..)`";
@@ -62,16 +64,16 @@ public class NoPrimitiveWrappersForToStringOrCompareTo extends Recipe {
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
                 Preconditions.or(
-                        new UsesMethod<>(NUMBER_COMPARE_TO_MATCHER),
+                        new UsesMethod<>("java.lang.* compareTo(..)"),
                         new UsesMethod<>(NUMBER_TO_STRING_MATCHER),
-                        new UsesMethod<>(BOOLEAN_COMPARE_TO_MATCHER),
                         new UsesMethod<>(BOOLEAN_TO_STRING_MATCHER)
                 ),
                 new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation mi = super.visitMethodInvocation(method, ctx);
-                JavaType.Class clazz = mi.getMethodType() != null ? TypeUtils.asClass(mi.getMethodType().getDeclaringType()) : null;
+                JavaType.Method methodType = mi.getMethodType();
+                JavaType.Class clazz = methodType != null ? TypeUtils.asClass(methodType.getDeclaringType()) : null;
                 if (clazz != null && "java.lang".equals(clazz.getPackageName())) {
                     if (NUMBER_TO_STRING_MATCHER.matches(mi) || BOOLEAN_TO_STRING_MATCHER.matches(mi)) {
                         Expression arg = null;
@@ -79,7 +81,7 @@ public class NoPrimitiveWrappersForToStringOrCompareTo extends Recipe {
                             arg = getConstructorArg((J.NewClass) mi.getSelect(), clazz);
                         } else if (mi.getSelect() instanceof J.MethodInvocation) {
                             J.MethodInvocation selectMethod = (J.MethodInvocation) mi.getSelect();
-                            if (VALUE_OF_NUMBER_MATCHER.matches(selectMethod) || VALUE_OF_BOOLEAN_MATCHER.matches(selectMethod)) {
+                            if (VALUE_OF_MATCHERS.stream().anyMatch(m -> m.matches(selectMethod))) {
                                 arg = getSingleArg(selectMethod.getArguments());
                             }
                         }
@@ -88,13 +90,13 @@ public class NoPrimitiveWrappersForToStringOrCompareTo extends Recipe {
                             mi = mi.withSelect(new J.Identifier(Tree.randomId(), mi.getSelect().getPrefix(), Markers.EMPTY, emptyList(), fq.getClassName(), fq, null));
                             mi = mi.withArguments(Arrays.asList(arg));
                         }
-                    } else if (NUMBER_COMPARE_TO_MATCHER.matches(mi) || BOOLEAN_COMPARE_TO_MATCHER.matches(mi)) {
+                    } else if (COMPARE_TO_MATCHERS.stream().anyMatch(m -> m.matches(methodType))) {
                         Expression arg = null;
                         if (mi.getSelect() instanceof J.NewClass) {
                             arg = getConstructorArg((J.NewClass) mi.getSelect(), clazz);
                         } else if (mi.getSelect() instanceof J.MethodInvocation) {
                             J.MethodInvocation selectMethod = (J.MethodInvocation) mi.getSelect();
-                            if (VALUE_OF_NUMBER_MATCHER.matches(selectMethod) || VALUE_OF_BOOLEAN_MATCHER.matches(selectMethod)) {
+                            if (VALUE_OF_MATCHERS.stream().anyMatch(m -> m.matches(selectMethod))) {
                                 arg = getSingleArg(selectMethod.getArguments());
                             }
                         }
