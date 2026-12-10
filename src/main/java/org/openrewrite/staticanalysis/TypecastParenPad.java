@@ -27,7 +27,13 @@ import org.openrewrite.java.style.TypecastParenPadStyle;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaSourceFile;
 import org.openrewrite.staticanalysis.java.JavaFileChecker;
+import org.openrewrite.style.NamedStyles;
 import org.openrewrite.style.Style;
+import org.openrewrite.style.StyleHelper;
+
+import java.util.List;
+
+import static java.util.Collections.singletonList;
 
 public class TypecastParenPad extends Recipe {
     @Getter
@@ -42,17 +48,17 @@ public class TypecastParenPad extends Recipe {
         return Preconditions.check(
                 new JavaFileChecker<>(),
                 new JavaIsoVisitor<ExecutionContext>() {
-                    SpacesStyle spacesStyle;
-                    TypecastParenPadStyle typecastParenPadStyle;
+                    List<NamedStyles> spacesStyles;
 
                     @Override
                     public @Nullable J visit(@Nullable Tree tree, ExecutionContext ctx) {
                         if (tree instanceof JavaSourceFile) {
                             SourceFile cu = (SourceFile) tree;
-                            spacesStyle = Style.from(SpacesStyle.class, cu, IntelliJ::spaces);
-                            typecastParenPadStyle = Style.from(TypecastParenPadStyle.class, cu, Checkstyle::typecastParenPadStyle);
+                            SpacesStyle spacesStyle = Style.from(SpacesStyle.class, cu, IntelliJ::spaces);
+                            TypecastParenPadStyle typecastParenPadStyle = Style.from(TypecastParenPadStyle.class, cu, Checkstyle::typecastParenPadStyle);
 
                             spacesStyle = spacesStyle.withWithin(spacesStyle.getWithin().withTypeCastParentheses(typecastParenPadStyle.getSpace()));
+                            spacesStyles = singletonList(StyleHelper.fromStyles(spacesStyle));
                         }
                         return super.visit(tree, ctx);
                     }
@@ -60,7 +66,7 @@ public class TypecastParenPad extends Recipe {
                     @Override
                     public J.TypeCast visitTypeCast(J.TypeCast typeCast, ExecutionContext ctx) {
                         J.TypeCast tc = super.visitTypeCast(typeCast, ctx);
-                        return (J.TypeCast) new SpacesVisitor<>(spacesStyle, null, null, IntelliJ.wrappingAndBraces(), tc.getClazz())
+                        return (J.TypeCast) new SpacesVisitor<>(spacesStyles, tc.getClazz())
                                 .visitNonNull(tc, ctx, getCursor().getParentTreeCursor().fork());
                     }
                 }
