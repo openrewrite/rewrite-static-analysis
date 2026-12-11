@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "package": "org.openrewrite.recipe:rewrite-static-analysis",
+  "version": "2.84.0",
+  "conclusions": [
+    {
+      "recipe": "org.openrewrite.staticanalysis.EqualsAvoidsNull",
+      "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.json",
+      "sha256": "617982e516156b5b5b505dd68f30e2cca4b4ed019bebbf09c01f7c4e04bb5277",
+      "kind": "recipe",
+      "status": "current"
+    }
+  ]
+}
