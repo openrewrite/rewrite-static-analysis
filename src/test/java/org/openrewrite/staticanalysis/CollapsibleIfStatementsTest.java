@@ -405,9 +405,9 @@ class CollapsibleIfStatementsTest implements RewriteTest {
             """
               class A {
                 def foo(a: Boolean, b: Boolean): Unit = {
-                    if (a && b) {
-                        println("x")
-                    }
+                  if (a && b) {
+                    println("x")
+                  }
                 }
               }
               """
