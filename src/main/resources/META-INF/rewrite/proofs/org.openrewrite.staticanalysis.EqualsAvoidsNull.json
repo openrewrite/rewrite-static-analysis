@@ -1,0 +1,542 @@
+{
+ "format": 1,
+ "kind": "recipe",
+ "recipe": {
+  "name": "org.openrewrite.staticanalysis.EqualsAvoidsNull",
+  "package": "org.openrewrite.recipe:rewrite-static-analysis",
+  "version": "2.84.0",
+  "implementation": {
+   "jar": {
+    "sha256": "03d0ef0de042227646cc7fe2f336885c8c0252c4bcc13538cd1aa3e425803441"
+   },
+   "pluginPin": {
+    "checkedBy": "the build plugin, at every build",
+    "asm": "org.ow2.asm:asm:9.9.1",
+    "parsingOptions": 0,
+    "writerFlags": 0,
+    "removedAttributes": [
+     "LineNumberTable",
+     "LocalVariableTable",
+     "LocalVariableTypeTable",
+     "SourceFile",
+     "SourceDebugExtension"
+    ],
+    "tool": "ASM ClassReader with parsing options 0 and ClassWriter(0); a ClassVisitor removes the five attributes (not SKIP_DEBUG, which would also remove MethodParameters); a class with an attribute ASM does not know is refused",
+    "classes": [
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull.class",
+      "sha256": "3a6d913313cba32eda5b91afa7ff61fcda021777f2a1c654f58e220de7e045c1",
+      "plainSha256": "33a9b0ffd013057c35cf9f79aeff22f106047ed93899cac25f937e3f93572969"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1.class",
+      "sha256": "d1ef86a7ac59194ad86f08a0e2a37dc2e94ac692526b6c4d41da84560b1ad89e",
+      "plainSha256": "68b7c359b19636c992ef9249d5766f70d402b4cb061a0af99f84e59ecff4119f"
+     }
+    ],
+    "tests": [
+     {
+      "path": "src/test/java/org/openrewrite/staticanalysis/EqualsAvoidsNullTest.java",
+      "sha256": "de5a5e154a0e15d2396bb1e02e0718c5c645071289de9a670a9196ebc6a8b018"
+     }
+    ]
+   },
+   "generatorPin": {
+    "checkedBy": "CGP, from the published JAR, as the stronger check",
+    "generator": 8,
+    "bodyDigest": 1,
+    "definitionBundle": 4,
+    "declarations": [
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "declaration": "e5ed544f6cef869c9ac073af47228a179e409709d0fd0878dacab192db643e50",
+      "nesting": "6214ca85ad2ebef57c74b692aee9ebec28fa68708f4027b67e050ab8ad12c5c8"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "declaration": "3c405ef9a26a5a37b8c933be11ab9e3486a25a22d50d6b3b57e5d484c57bc908",
+      "nesting": "7b04137a60bcf093101254ef1affe354cffeb9ced72b2925d9a531aee66bd62c"
+     }
+    ],
+    "bodies": [
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "getVisitor",
+      "descriptor": "()Lorg/openrewrite/TreeVisitor;",
+      "digest": "67043f889dce86019187279b00f2ecf59c05da51bd27c1ab9eeab06a20e29775"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "<init>",
+      "descriptor": "()V",
+      "digest": "c144bdd1bd92e3433807416181c61b5b18b9b05c25ad79b74f317683534d0ca4"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "getDisplayName",
+      "descriptor": "()Ljava/lang/String;",
+      "digest": "666468507226d292e60c01ae606405eed67d7014d7399476c62076c2e0fa8e47"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "getDescription",
+      "descriptor": "()Ljava/lang/String;",
+      "digest": "ec9037c6193b438a4a1e95b0d5e0b8f1012b4991fcbc038faef3d06068455242"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "getTags",
+      "descriptor": "()Ljava/util/Set;",
+      "digest": "0dcd4ee209b4e53aff22b8a593cfc3b6d689121747f5ffaca57fb7d13208d1ef"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "getEstimatedEffortPerOccurrence",
+      "descriptor": "()Ljava/time/Duration;",
+      "digest": "28fea0191cb7d798fe01d7cf1d529f63baa24e3f7745413a88b6d8fbf51067f1"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "toString",
+      "descriptor": "()Ljava/lang/String;",
+      "digest": "202d3bd3b9b5e5bd20a34914285774cd82038ac653e8e76d292579a8899feba5"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "equals",
+      "descriptor": "(Ljava/lang/Object;)Z",
+      "digest": "d63984f896100958ccc6856e42b7b37a34d9c800088fcf034a78506c31de8528"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "canEqual",
+      "descriptor": "(Ljava/lang/Object;)Z",
+      "digest": "846d4674139987975cc19374a25bc09ffe762ff5fecc707ca6aaf16218b0a4d9"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "hashCode",
+      "descriptor": "()I",
+      "digest": "7cab272cceab9ad7ab5803dbe2d56066d2c2f0f2836968a3bb114956f58c039a"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "access$000",
+      "descriptor": "()Lorg/openrewrite/java/AnnotationMatcher;",
+      "digest": "d4fc6b72299db458187519171e1b19b93259e874206a9f03a1adc460c731c5c9"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "access$100",
+      "descriptor": "()Lorg/openrewrite/java/MethodMatcher;",
+      "digest": "1e642f7f2c00515b1f7de65e0ec1061896fcd2609a8d43f8f52a7ff341ab3471"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "access$200",
+      "descriptor": "()Lorg/openrewrite/java/MethodMatcher;",
+      "digest": "e8fbbe8f9d5acc24568f8e728d767b07d55f3969257fc5765bfdf8445c5f31ee"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "access$300",
+      "descriptor": "()Lorg/openrewrite/java/MethodMatcher;",
+      "digest": "5243431c065b8c68343fe3e1abcc0a7e8f82456acb4784e53c28b185c560a959"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "access$400",
+      "descriptor": "()Lorg/openrewrite/java/MethodMatcher;",
+      "digest": "4067db2663c4592d6d549a60a7f45e26f2e87676b7def54a19d65e10f151a7a2"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
+      "name": "<clinit>",
+      "descriptor": "()V",
+      "digest": "7f7b67504540bc35d15d1fe4f1dd2a28cf3a6ea2d855f653e6c5d834826052cd"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "<init>",
+      "descriptor": "(Lorg/openrewrite/staticanalysis/EqualsAvoidsNull;)V",
+      "digest": "dc12ba90158db597bada8f40b60863955255390f014ac3ade59a060fdfe899a5"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "visit",
+      "descriptor": "(Lorg/openrewrite/Tree;Lorg/openrewrite/ExecutionContext;)Lorg/openrewrite/java/tree/J;",
+      "digest": "14dfecbbc0df96c8bb3ec2bc3de4a9efb6b93654f27a9ad45071c3f0126d02da"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "visitMethodDeclaration",
+      "descriptor": "(Lorg/openrewrite/java/tree/J$MethodDeclaration;Lorg/openrewrite/ExecutionContext;)Lorg/openrewrite/java/tree/J;",
+      "digest": "e50f6c77ab54b7105a3f246e87b692dfeb0c9f54f67dc94211778b22cb582231"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "visitMethodInvocation",
+      "descriptor": "(Lorg/openrewrite/java/tree/J$MethodInvocation;Lorg/openrewrite/ExecutionContext;)Lorg/openrewrite/java/tree/J;",
+      "digest": "e752ee6b683f33d72d9696ce90571d48f36352eb8fd03dafc94c2cfc7ba7399b"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "visitBinary",
+      "descriptor": "(Lorg/openrewrite/java/tree/J$Binary;Lorg/openrewrite/ExecutionContext;)Lorg/openrewrite/java/tree/J;",
+      "digest": "ce11783b5c1edc707d216a6735a60a844a16743a1a11fbc661bb9e6adf15af23"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "nullCheckedArgument",
+      "descriptor": "(Lorg/openrewrite/java/tree/J$Binary;)Lorg/openrewrite/java/tree/Expression;",
+      "digest": "3f90c7a54a31d2856100e0b505c979cbffc4da7e847bc2cb6d8d8107fe9d7b98"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "hasCompatibleArgument",
+      "descriptor": "(Lorg/openrewrite/java/tree/J$MethodInvocation;)Z",
+      "digest": "bc96d78885b9451db017851b79b9793bdd23ea51ca6fec7547057bd2be07f197"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "isStringComparisonMethod",
+      "descriptor": "(Lorg/openrewrite/java/tree/J;)Z",
+      "digest": "3a6e6a97819f675e4c52327eea07550afc69d7efe37bc2b0787e5909c406a5fc"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "literalsFirstInComparisonsNull",
+      "descriptor": "(Lorg/openrewrite/java/tree/J$MethodInvocation;Lorg/openrewrite/java/tree/Expression;)Lorg/openrewrite/java/tree/J$Binary;",
+      "digest": "8a92e77de5aa64af182f3a29c651c044bf4ee3ba8a418439a81a01eb28270e74"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "literalsFirstInComparisons",
+      "descriptor": "(Lorg/openrewrite/java/tree/J$MethodInvocation;Lorg/openrewrite/java/tree/Expression;)Lorg/openrewrite/java/tree/J$MethodInvocation;",
+      "digest": "319f40f69a582689e3d9eb50cc1da56cbb30c8e1e004c461eea2d6b9d5cf2afa"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "visitMethodInvocation",
+      "descriptor": "(Lorg/openrewrite/java/tree/J$MethodInvocation;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J;",
+      "digest": "dd727dce7a69f1d7516d7720082a7fdd4a7eca91fb6e4540fa1ac6640c06902a"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "visitMethodDeclaration",
+      "descriptor": "(Lorg/openrewrite/java/tree/J$MethodDeclaration;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J;",
+      "digest": "64ed1a513d94e3577724e67bf526aa7a7f6f7c24b00fa18c89382ab20c35bf28"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "visitBinary",
+      "descriptor": "(Lorg/openrewrite/java/tree/J$Binary;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J;",
+      "digest": "c350d86bc6082c1a5d6b61a82d71ee9640eb2ea6a4945be6d4fbe2455503af36"
+     },
+     {
+      "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
+      "name": "visit",
+      "descriptor": "(Lorg/openrewrite/Tree;Ljava/lang/Object;)Lorg/openrewrite/Tree;",
+      "digest": "491636d45109b84b448c69cecb23b6afdabc126e77c4b1aa5696e8f29d3dbe09"
+     }
+    ]
+   }
+  }
+ },
+ "conclusion": {
+  "text": "Wherever the recipe turns s.equals(\"lit\") into \"lit\".equals(s), or s.equals(null) into s == null, on a String, no caller can tell the two programs apart, leaving out runs in which the original edited method ends with a NullPointerException."
+ },
+ "catches": [
+  {
+   "id": "original-npe-runs-not-compared",
+   "kind": "exclusion",
+   "text": "A run in which the edited method ends with a NullPointerException is not compared.",
+   "assumption": "java-observation:original-npe-inputs-excluded:v1"
+  }
+ ],
+ "assumptions": [
+  "java-observation:class-initialization-insensitive:v1",
+  "java-observation:original-npe-inputs-excluded:v1"
+ ],
+ "requires": [
+  {
+   "term": "332ee2dfb7ff8d6f9b8a2268d5cd7a66f4c1bd5b5efb2e16e9f0287fb4dbe8ea",
+   "relation": "hidden",
+   "record": {
+    "form": "Forms.ReplacesCall",
+    "edition": 1,
+    "relation": "hidden",
+    "filling": [
+     {
+      "invoke": "virtual",
+      "name": "k₁"
+     },
+     {
+      "method": {
+       "owner": "java/lang/String",
+       "name": "equals",
+       "descriptor": "(Ljava/lang/Object;)Z"
+      },
+      "name": "m₁"
+     },
+     {
+      "list": [
+       {
+        "ctor": "Forms.Arg.pos",
+        "args": [
+         {
+          "nat": 0
+         }
+        ]
+       },
+       {
+        "ctor": "Forms.Arg.pos",
+        "args": [
+         {
+          "nat": 1
+         }
+        ]
+       }
+      ],
+      "name": "args₁"
+     },
+     {
+      "invoke": "virtual",
+      "name": "k₂"
+     },
+     {
+      "method": {
+       "owner": "java/lang/String",
+       "name": "equals",
+       "descriptor": "(Ljava/lang/Object;)Z"
+      },
+      "name": "m₂"
+     },
+     {
+      "list": [
+       {
+        "ctor": "Forms.Arg.pos",
+        "args": [
+         {
+          "nat": 1
+         }
+        ]
+       },
+       {
+        "ctor": "Forms.Arg.pos",
+        "args": [
+         {
+          "nat": 0
+         }
+        ]
+       }
+      ],
+      "name": "args₂"
+     },
+     {
+      "list": [
+       {
+        "ctor": "Forms.Pair.addr"
+       },
+       {
+        "ctor": "Forms.Pair.addr"
+       }
+      ],
+      "name": "ps"
+     },
+     {
+      "nat": 0,
+      "name": "ints"
+     },
+     {
+      "list": [
+       {
+        "term": {
+         "form": "Forms.typeIs",
+         "filling": [
+          {
+           "nat": 0,
+           "name": "i"
+          },
+          {
+           "class": "java/lang/String",
+           "name": "c"
+          }
+         ]
+        }
+       },
+       {
+        "term": {
+         "form": "Forms.typeIs",
+         "filling": [
+          {
+           "nat": 1,
+           "name": "i"
+          },
+          {
+           "class": "java/lang/String",
+           "name": "c"
+          }
+         ]
+        }
+       }
+      ],
+      "name": "pre"
+     },
+     {
+      "bool": false,
+      "name": "heapsFirst"
+     },
+     {
+      "ctor": "Forms.Res.vals",
+      "name": "res"
+     }
+    ]
+   },
+   "text": "`a.equals(b)` on two strings acts like `b.equals(a)`."
+  },
+  {
+   "term": "f86d7a34a70d405522004efdbb0a62f295d9cc44085bd80085e12c31e9b32d9d",
+   "relation": "hidden",
+   "record": {
+    "form": "Forms.ActsAsValue",
+    "edition": 1,
+    "relation": "hidden",
+    "filling": [
+     {
+      "invoke": "virtual",
+      "name": "kind"
+     },
+     {
+      "method": {
+       "owner": "java/lang/String",
+       "name": "equals",
+       "descriptor": "(Ljava/lang/Object;)Z"
+      },
+      "name": "m"
+     },
+     {
+      "list": [
+       {
+        "ctor": "Forms.Bind.addr"
+       }
+      ],
+      "name": "bs"
+     },
+     {
+      "list": [
+       {
+        "ctor": "Forms.Arg.pos",
+        "args": [
+         {
+          "nat": 0
+         }
+        ]
+       },
+       {
+        "ctor": "Forms.Arg.null"
+       }
+      ],
+      "name": "args"
+     },
+     {
+      "list": [
+       {
+        "term": {
+         "form": "Forms.typeIs",
+         "filling": [
+          {
+           "nat": 0,
+           "name": "i"
+          },
+          {
+           "class": "java/lang/String",
+           "name": "c"
+          }
+         ]
+        }
+       }
+      ],
+      "name": "pre"
+     },
+     {
+      "ctor": "Forms.Result.value",
+      "args": [
+       {
+        "option": {
+         "int": 0
+        }
+       }
+      ],
+      "name": "r"
+     }
+    ]
+   },
+   "text": "`s.equals(null)` on a string `s` returns `false` and changes nothing."
+  }
+ ],
+ "lean": {
+  "statement": "Forms.RecipeSafe (Forms.Requires [Targets.SwapEqualsStep, Targets.EqualsNullStep])",
+  "proof": "Forms.recipe_safe",
+  "edition": 1,
+  "identity": "9976ca972091ca581516c7487cd327a6cb89bc90c50039cc2fb3fa72eee40951"
+ },
+ "witnesses": [
+  {
+   "test": "EqualsAvoidsNullTest.removeUnnecessaryNullCheck",
+   "result": "proved",
+   "anchor": {
+    "jdk": "17.0.20.1+1-LTS",
+    "classPath": []
+   },
+   "bodies": [
+    "A.<init>()V",
+    "A.check(Ljava/lang/String;Ljava/lang/String;)V",
+    "java/lang/String.equals(Ljava/lang/Object;)Z",
+    "java/lang/StringLatin1.equals([B[B)Z"
+   ],
+   "claimsCheckedAsTheirTerms": 2
+  },
+  {
+   "test": "EqualsAvoidsNullTest.removeUnnecessaryNullCheck",
+   "result": "proved",
+   "anchor": {
+    "jdk": "25.0.2+10-69",
+    "classPath": []
+   },
+   "bodies": [
+    "A.<init>()V",
+    "A.check(Ljava/lang/String;Ljava/lang/String;)V",
+    "java/lang/String.equals(Ljava/lang/Object;)Z",
+    "java/lang/StringLatin1.equals([B[B)Z"
+   ],
+   "claimsCheckedAsTheirTerms": 2
+  },
+  {
+   "test": "EqualsAvoidsNullTest.selectedComparisonsStillTransform",
+   "result": "proved",
+   "anchor": {
+    "jdk": "17.0.20.1+1-LTS",
+    "classPath": []
+   },
+   "bodies": [
+    "Test.<init>()V",
+    "Test.test(Ljava/lang/String;)Z",
+    "java/lang/String.equals(Ljava/lang/Object;)Z",
+    "java/lang/StringLatin1.equals([B[B)Z"
+   ],
+   "claimsCheckedAsTheirTerms": 2
+  }
+ ],
+ "receipt": {
+  "checkedBy": [
+   "lemmacheck conclusion",
+   "kernel"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ }
+}
