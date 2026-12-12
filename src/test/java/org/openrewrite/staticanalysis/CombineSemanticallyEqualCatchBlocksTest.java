@@ -601,4 +601,167 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
           )
         );
     }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/985")
+    @Test
+    void combineCatchBlocksWithSameSwitch() {
+        rewriteRun(
+          //language=java
+          java("class A extends RuntimeException {}"),
+          //language=java
+          java("class B extends RuntimeException {}"),
+          //language=java
+          java(
+            """
+              class Test {
+                  void method(int i) {
+                      try {
+                      } catch (A ex) {
+                          switch (i) {
+                              case 1, 2:
+                                  log(1);
+                                  break;
+                              default:
+                                  log(0);
+                          }
+                      } catch (B ex) {
+                          switch (i) {
+                              case 1, 2:
+                                  log(1);
+                                  break;
+                              default:
+                                  log(0);
+                          }
+                      }
+                  }
+
+                  void log(int code) {
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void method(int i) {
+                      try {
+                      } catch (A | B ex) {
+                          switch (i) {
+                              case 1, 2:
+                                  log(1);
+                                  break;
+                              default:
+                                  log(0);
+                          }
+                      }
+                  }
+
+                  void log(int code) {
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/985")
+    @Test
+    void doNotCombineWhenLaterCaseLabelsDiffer() {
+        rewriteRun(
+          //language=java
+          java("class A extends RuntimeException {}"),
+          //language=java
+          java("class B extends RuntimeException {}"),
+          //language=java
+          java(
+            """
+              class Test {
+                  void method(int i) {
+                      try {
+                      } catch (A ex) {
+                          switch (i) {
+                              case 1, 2:
+                                  log(1);
+                          }
+                      } catch (B ex) {
+                          switch (i) {
+                              case 1, 3:
+                                  log(1);
+                          }
+                      }
+                  }
+
+                  void log(int code) {
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotCombineWhenArrowCaseBodiesDiffer() {
+        rewriteRun(
+          //language=java
+          java("class A extends RuntimeException {}"),
+          //language=java
+          java("class B extends RuntimeException {}"),
+          //language=java
+          java(
+            """
+              class Test {
+                  void method(int i) {
+                      try {
+                      } catch (A ex) {
+                          switch (i) {
+                              case 1 -> log(1);
+                              default -> log(0);
+                          }
+                      } catch (B ex) {
+                          switch (i) {
+                              case 1 -> log(2);
+                              default -> log(0);
+                          }
+                      }
+                  }
+
+                  void log(int code) {
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotCombineWhenSwitchSelectorsDiffer() {
+        rewriteRun(
+          //language=java
+          java("class A extends RuntimeException {}"),
+          //language=java
+          java("class B extends RuntimeException {}"),
+          //language=java
+          java(
+            """
+              class Test {
+                  void method(int i, int j) {
+                      try {
+                      } catch (A ex) {
+                          switch (i) {
+                              case 1:
+                                  log(1);
+                          }
+                      } catch (B ex) {
+                          switch (j) {
+                              case 1:
+                                  log(1);
+                          }
+                      }
+                  }
+
+                  void log(int code) {
+                  }
+              }
+              """
+          )
+        );
+    }
 }
