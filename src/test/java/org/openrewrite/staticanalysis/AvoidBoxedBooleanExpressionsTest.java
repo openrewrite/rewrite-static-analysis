@@ -66,6 +66,71 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
         );
     }
 
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/349")
+    @Test
+    void doNotGuardLombokNonNullParameter() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import lombok.NonNull;
+
+              class Test {
+                  int test(@NonNull Boolean guaranteed, Boolean nullable) {
+                      if (guaranteed) return 1;
+                      if (!guaranteed) return 2;
+                      return nullable ? 3 : 4;
+                  }
+              }
+              """,
+            """
+              import lombok.NonNull;
+
+              class Test {
+                  int test(@NonNull Boolean guaranteed, Boolean nullable) {
+                      if (guaranteed) return 1;
+                      if (!guaranteed) return 2;
+                      return Boolean.TRUE.equals(nullable) ? 3 : 4;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void stillGuardLombokNonNullFieldWithoutGeneratedNullCheck() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import lombok.NonNull;
+
+              class Test {
+                  @NonNull Boolean value;
+
+                  boolean test() {
+                      if (value) return true;
+                      return false;
+                  }
+              }
+              """,
+            """
+              import lombok.NonNull;
+
+              class Test {
+                  @NonNull Boolean value;
+
+                  boolean test() {
+                      if (Boolean.TRUE.equals(value)) return true;
+                      return false;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void unaryNotInIfCondition() {
         rewriteRun(
