@@ -6,7 +6,7 @@
     {
       "recipe": "org.openrewrite.staticanalysis.EqualsAvoidsNull",
       "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.json",
-      "sha256": "617982e516156b5b5b505dd68f30e2cca4b4ed019bebbf09c01f7c4e04bb5277",
+      "sha256": "aa2725dd371067e278e5d7e54a3768db87501d2b9b5c1e747bcfda449fe52c07",
       "kind": "recipe",
       "status": "current"
     }
