@@ -43,18 +43,18 @@
    },
    "generatorPin": {
     "checkedBy": "CGP, from the published JAR, as the stronger check",
-    "generator": 8,
+    "generator": 10,
     "bodyDigest": 1,
     "definitionBundle": 4,
     "declarations": [
      {
       "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull",
-      "declaration": "e5ed544f6cef869c9ac073af47228a179e409709d0fd0878dacab192db643e50",
+      "declaration": "8856761d43bf2e34706b6ba8158298802c2599fd7d14edb531a895ee64797a3c",
       "nesting": "6214ca85ad2ebef57c74b692aee9ebec28fa68708f4027b67e050ab8ad12c5c8"
      },
      {
       "class": "org/openrewrite/staticanalysis/EqualsAvoidsNull$1",
-      "declaration": "3c405ef9a26a5a37b8c933be11ab9e3486a25a22d50d6b3b57e5d484c57bc908",
+      "declaration": "a175dd37ff224605f710255128f3d095aac07e92fa845e5a730e563205215eb9",
       "nesting": "7b04137a60bcf093101254ef1affe354cffeb9ced72b2925d9a531aee66bd62c"
      }
     ],
@@ -244,7 +244,7 @@
   }
  },
  "conclusion": {
-  "text": "Wherever the recipe turns s.equals(\"lit\") into \"lit\".equals(s), or s.equals(null) into s == null, on a String, no caller can tell the two programs apart, leaving out runs in which the original edited method ends with a NullPointerException."
+  "text": "Wherever the recipe turns s.equals(\"lit\") into \"lit\".equals(s), or s.equals(null) into s == null, on a String, no caller can tell the two programs apart, leaving out runs in which the original edited method ends with a NullPointerException. This conclusion compares caller-invocable roots after JVM startup, with the call boundary of Forms.CallerRecipeSafe."
  },
  "catches": [
   {
@@ -252,6 +252,11 @@
    "kind": "exclusion",
    "text": "A run in which the edited method ends with a NullPointerException is not compared.",
    "assumption": "java-observation:original-npe-inputs-excluded:v1"
+  },
+  {
+   "id": "caller-entry-boundary",
+   "kind": "limit",
+   "text": "Class initializers and JDK boot entries are excluded as roots. Covered calls exclude boot entries and initializers of classes assumed initialized; all other bodies remain required."
   }
  ],
  "assumptions": [
@@ -260,11 +265,11 @@
  ],
  "requires": [
   {
-   "term": "332ee2dfb7ff8d6f9b8a2268d5cd7a66f4c1bd5b5efb2e16e9f0287fb4dbe8ea",
+   "term": "5cfcb96e1b14596f759e1b1b4437fb54316f3aa3ffec885f531796aa9a1ae7cb",
    "relation": "hidden",
    "record": {
     "form": "Forms.ReplacesCall",
-    "edition": 1,
+    "edition": 2,
     "relation": "hidden",
     "filling": [
      {
@@ -396,11 +401,11 @@
    "text": "`a.equals(b)` on two strings acts like `b.equals(a)`."
   },
   {
-   "term": "f86d7a34a70d405522004efdbb0a62f295d9cc44085bd80085e12c31e9b32d9d",
+   "term": "b376e5342efbed30169b2b525c26a039f816f85f1e353a6d4719570952b9d21d",
    "relation": "hidden",
    "record": {
     "form": "Forms.ActsAsValue",
-    "edition": 1,
+    "edition": 2,
     "relation": "hidden",
     "filling": [
      {
@@ -476,10 +481,10 @@
   }
  ],
  "lean": {
-  "statement": "Forms.RecipeSafe (Forms.Requires [Targets.SwapEqualsStep, Targets.EqualsNullStep])",
-  "proof": "Forms.recipe_safe",
-  "edition": 1,
-  "identity": "9976ca972091ca581516c7487cd327a6cb89bc90c50039cc2fb3fa72eee40951"
+  "statement": "Forms.CallerRecipeSafe (Forms.Requires [Targets.SwapEqualsStep, Targets.EqualsNullStep])",
+  "proof": "Forms.caller_recipe_safe _",
+  "edition": 2,
+  "identity": "1fe82e4a9699963e01f346061a30a83183e55cefdac010c9ad08072046b07ecd"
  },
  "witnesses": [
   {
