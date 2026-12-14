@@ -8,7 +8,7 @@
       "relation": "hidden",
       "statement": {
         "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.intoto.json",
-        "sha256": "6e4c6857b0f05b42fbe9762cc6a7f22ec63b9c6c2b26452a95ac3bfbc171c2f2"
+        "sha256": "a386159bc1c87d2629a0b0d1b3f1e30a27c87838e1f025a1f9c30dc35bd9b10f"
       },
       "status": "current"
     }

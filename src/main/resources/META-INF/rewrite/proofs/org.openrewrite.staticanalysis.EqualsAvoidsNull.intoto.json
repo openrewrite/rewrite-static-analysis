@@ -689,12 +689,7 @@
   "provenance": {
    "wantedBy": "org.openrewrite.staticanalysis.EqualsAvoidsNull",
    "package": "org.openrewrite.recipe:rewrite-static-analysis",
-   "madeAgainst": "2.84.0",
-   "reissues": {
-    "conclusion": "1fe82e4a9699963e01f346061a30a83183e55cefdac010c9ad08072046b07ecd",
-    "form": "Forms.CallerRecipeSafe",
-    "sha256": "aa2725dd371067e278e5d7e54a3768db87501d2b9b5c1e747bcfda449fe52c07"
-   }
+   "madeAgainst": "2.84.0"
   }
  }
 }
