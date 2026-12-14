@@ -1,5 +1,5 @@
 {
-  "format": 2,
+  "format": 3,
   "package": "org.openrewrite.recipe:rewrite-static-analysis",
   "version": "2.84.0",
   "laws": [
@@ -9,11 +9,7 @@
       "relation": "hidden",
       "statement": {
         "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.intoto.json",
-        "sha256": "968de8e22146ebc360fb1b003c127c46f31e96aed104a5dc8901f59a97b97c7d"
-      },
-      "blueprint": {
-        "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.md",
-        "sha256": "4efdedbe01a239d1c23508f04c790427a40c6047152794fda9f46f4a3c9b1de3"
+        "sha256": "74a23b6a93f083aa61d6612d133e6085d36f61ae0a90e45320e359527d45b69b"
       },
       "status": "current"
     }
