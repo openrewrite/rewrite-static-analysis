@@ -1,15 +1,14 @@
 {
-  "format": 3,
   "package": "org.openrewrite.recipe:rewrite-static-analysis",
   "version": "2.84.0",
   "laws": [
     {
       "recipe": "org.openrewrite.staticanalysis.EqualsAvoidsNull",
-      "law": "5231cb6c1abbe8ad4a818014d2574e9e362a08e4f8122ff4b92a0e8c8207ea42",
+      "law": "838f61457e6ea939044c4931ebf04a215e53d0ab62f6ebdb3e1bfd3ce693a9e9",
       "relation": "hidden",
       "statement": {
         "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.intoto.json",
-        "sha256": "74a23b6a93f083aa61d6612d133e6085d36f61ae0a90e45320e359527d45b69b"
+        "sha256": "6e4c6857b0f05b42fbe9762cc6a7f22ec63b9c6c2b26452a95ac3bfbc171c2f2"
       },
       "status": "current"
     }
