@@ -158,7 +158,11 @@
        }
       ]
      },
-     "text": "`a.equals(b)` on two strings acts like `b.equals(a)`."
+     "text": "`a.equals(b)` on two strings acts like `b.equals(a)`.",
+     "change": {
+      "from": "`s.equals(\"lit\")`",
+      "to": "`\"lit\".equals(s)`"
+     }
     },
     {
      "term": "b376e5342efbed30169b2b525c26a039f816f85f1e353a6d4719570952b9d21d",
@@ -237,7 +241,11 @@
        }
       ]
      },
-     "text": "`s.equals(null)` on a string `s` returns `false` and changes nothing."
+     "text": "`s.equals(null)` on a string `s` returns `false` and changes nothing.",
+     "change": {
+      "from": "`s.equals(null)`",
+      "to": "`s == null`"
+     }
     }
    ],
    "statement": "Forms.CallerRecipeSafe (Forms.Requires [Targets.SwapEqualsStep, Targets.EqualsNullStep])",
@@ -274,7 +282,7 @@
   },
   "blueprint": {
    "name": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.md",
-   "sha256": "57f431385d9afa70017a47a016acadcf9879758db224e6a11b9bac9036a60082"
+   "sha256": "4efdedbe01a239d1c23508f04c790427a40c6047152794fda9f46f4a3c9b1de3"
   },
   "evidence": {
    "recipe": "org.openrewrite.staticanalysis.EqualsAvoidsNull",

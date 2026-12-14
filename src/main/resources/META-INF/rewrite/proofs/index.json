@@ -9,11 +9,11 @@
       "relation": "hidden",
       "statement": {
         "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.intoto.json",
-        "sha256": "98ce8d242acee6f1853d07387153b2bfa553879b395d7b02c04b8c64a18b9d0f"
+        "sha256": "968de8e22146ebc360fb1b003c127c46f31e96aed104a5dc8901f59a97b97c7d"
       },
       "blueprint": {
         "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.md",
-        "sha256": "57f431385d9afa70017a47a016acadcf9879758db224e6a11b9bac9036a60082"
+        "sha256": "4efdedbe01a239d1c23508f04c790427a40c6047152794fda9f46f4a3c9b1de3"
       },
       "status": "current"
     }

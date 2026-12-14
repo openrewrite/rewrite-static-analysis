@@ -11,8 +11,13 @@ Where two programs differ only by edits that Facts 1 and 2 account for, no calle
 
 ## The Change
 
-- Fact 1. `a.equals(b)` on two strings acts like `b.equals(a)`.
-- Fact 2. `s.equals(null)` on a string `s` returns `false` and changes nothing.
+- Fact 1. `s.equals("lit")` → `"lit".equals(s)`
+
+  `a.equals(b)` on two strings acts like `b.equals(a)`.
+
+- Fact 2. `s.equals(null)` → `s == null`
+
+  `s.equals(null)` on a string `s` returns `false` and changes nothing.
 
 ## Except
 
