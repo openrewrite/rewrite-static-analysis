@@ -6,30 +6,28 @@
    "digest": {}
   }
  ],
- "predicateType": "https://moderne.io/attestation/recipe-law/v1",
+ "predicateType": "https://moderne.io/attestation/recipe-law",
  "predicate": {
   "theorem": {
    "kind": "law",
-   "term": "5231cb6c1abbe8ad4a818014d2574e9e362a08e4f8122ff4b92a0e8c8207ea42",
-   "edition": 2,
+   "term": "838f61457e6ea939044c4931ebf04a215e53d0ab62f6ebdb3e1bfd3ce693a9e9",
    "relation": "hidden",
    "form": "Forms.CallerRecipeSafe",
    "filling": [
     {
      "name": "C",
      "terms": [
-      "5cfcb96e1b14596f759e1b1b4437fb54316f3aa3ffec885f531796aa9a1ae7cb",
-      "b376e5342efbed30169b2b525c26a039f816f85f1e353a6d4719570952b9d21d"
+      "f4c60bcecab6c769f150cc87c4ec00dc5cac831685f77112f72348e777eee351",
+      "085af50b189250df4726975e01d323bee4ed02caa7f1cb081ead4eca447e2a7c"
      ]
     }
    ],
    "requires": [
     {
-     "term": "5cfcb96e1b14596f759e1b1b4437fb54316f3aa3ffec885f531796aa9a1ae7cb",
+     "term": "f4c60bcecab6c769f150cc87c4ec00dc5cac831685f77112f72348e777eee351",
      "relation": "hidden",
      "record": {
       "form": "Forms.ReplacesCall",
-      "edition": 2,
       "relation": "hidden",
       "filling": [
        {
@@ -158,18 +156,17 @@
        }
       ]
      },
-     "text": "`a.equals(b)` on two strings acts like `b.equals(a)`.",
+     "text": "`a.equals(b)` on two strings is equivalent to `b.equals(a)`.",
      "change": {
       "from": "`s.equals(\"lit\")`",
       "to": "`\"lit\".equals(s)`"
      }
     },
     {
-     "term": "b376e5342efbed30169b2b525c26a039f816f85f1e353a6d4719570952b9d21d",
+     "term": "085af50b189250df4726975e01d323bee4ed02caa7f1cb081ead4eca447e2a7c",
      "relation": "hidden",
      "record": {
       "form": "Forms.ActsAsValue",
-      "edition": 2,
       "relation": "hidden",
       "filling": [
        {
@@ -241,7 +238,7 @@
        }
       ]
      },
-     "text": "`s.equals(null)` on a string `s` returns `false` and changes nothing.",
+     "text": "`s.equals(null)` on a string `s` is equivalent to `false`.",
      "change": {
       "from": "`s.equals(null)`",
       "to": "`s == null`"
@@ -250,7 +247,7 @@
    ],
    "statement": "Forms.CallerRecipeSafe (Forms.Requires [Targets.SwapEqualsStep, Targets.EqualsNullStep])",
    "proof": "Forms.caller_recipe_safe _",
-   "text": "Where two programs differ only by edits that Facts 1 and 2 account for, no caller that starts after JVM startup can tell them apart.",
+   "text": "Where two programs differ only by edits that Facts 1 and 2 account for, the programs are equivalent. This holds for every caller that starts after the JVM starts up.",
    "assumptions": [
     "java-observation:class-initialization-insensitive:v1",
     "java-observation:original-npe-inputs-excluded:v1"
@@ -279,10 +276,6 @@
      "Quot.sound"
     ]
    }
-  },
-  "blueprint": {
-   "name": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.md",
-   "sha256": "4efdedbe01a239d1c23508f04c790427a40c6047152794fda9f46f4a3c9b1de3"
   },
   "evidence": {
    "recipe": "org.openrewrite.staticanalysis.EqualsAvoidsNull",
@@ -537,7 +530,13 @@
       "java/lang/String.equals(Ljava/lang/Object;)Z",
       "java/lang/StringLatin1.equals([B[B)Z"
      ],
-     "claimsCheckedAsTheirTerms": 2
+     "claimsCheckedAsTheirTerms": 2,
+     "before": [
+      "public class A {\n    void check(String s, String t) {\n        if (s != null && s.equals(\"test\")) {}\n        if (null != s && s.equals(\"test\")) {}\n        if (t != null && \"test\".equals(t)) {}\n        if (null != t && \"test\".equals(t)) {}\n    }\n}\n"
+     ],
+     "after": [
+      "public class A {\n    void check(String s, String t) {\n        if (\"test\".equals(s)) {}\n        if (\"test\".equals(s)) {}\n        if (\"test\".equals(t)) {}\n        if (\"test\".equals(t)) {}\n    }\n}\n"
+     ]
     },
     {
      "test": "EqualsAvoidsNullTest.removeUnnecessaryNullCheck",
@@ -552,7 +551,13 @@
       "java/lang/String.equals(Ljava/lang/Object;)Z",
       "java/lang/StringLatin1.equals([B[B)Z"
      ],
-     "claimsCheckedAsTheirTerms": 2
+     "claimsCheckedAsTheirTerms": 2,
+     "before": [
+      "public class A {\n    void check(String s, String t) {\n        if (s != null && s.equals(\"test\")) {}\n        if (null != s && s.equals(\"test\")) {}\n        if (t != null && \"test\".equals(t)) {}\n        if (null != t && \"test\".equals(t)) {}\n    }\n}\n"
+     ],
+     "after": [
+      "public class A {\n    void check(String s, String t) {\n        if (\"test\".equals(s)) {}\n        if (\"test\".equals(s)) {}\n        if (\"test\".equals(t)) {}\n        if (\"test\".equals(t)) {}\n    }\n}\n"
+     ]
     },
     {
      "test": "EqualsAvoidsNullTest.selectedComparisonsStillTransform",
@@ -567,7 +572,13 @@
       "java/lang/String.equals(Ljava/lang/Object;)Z",
       "java/lang/StringLatin1.equals([B[B)Z"
      ],
-     "claimsCheckedAsTheirTerms": 2
+     "claimsCheckedAsTheirTerms": 2,
+     "before": [
+      "class Test {\n    static final String CONSTANT = \"literal\";\n\n    boolean test(String value) {\n        return value.equals(CONSTANT) || value.equals(\"literal\") || value.equals(null);\n    }\n}\n"
+     ],
+     "after": [
+      "class Test {\n    static final String CONSTANT = \"literal\";\n\n    boolean test(String value) {\n        return CONSTANT.equals(value) || \"literal\".equals(value) || value == null;\n    }\n}\n"
+     ]
     }
    ],
    "links": [
@@ -576,7 +587,7 @@
       "jdk": "17.0.20.1+1-LTS",
       "classPath": []
      },
-     "term": "5cfcb96e1b14596f759e1b1b4437fb54316f3aa3ffec885f531796aa9a1ae7cb",
+     "term": "f4c60bcecab6c769f150cc87c4ec00dc5cac831685f77112f72348e777eee351",
      "fact": {
       "name": "claim_equals",
       "statementDigest": "3d7deb0351cd03861fff381cde629ef08c7c17206186253225bcc74686f605c5"
@@ -589,7 +600,7 @@
      },
      "requires": [
       {
-       "term": "b6226a41434b92b043f3ea76f4cb5c6081627916fb05f8a0b00b8cbc81d50ca3",
+       "term": "2303aa58ebd32a38eeb079b9c31d3499b013dc69c7d15ddfa7a1394aaf77ff57",
        "fact": {
         "name": "permutes_0",
         "statementDigest": "c0e56355f481b70af05c30624a74a1e36dd54ae506df9ac01d9414db879bf417"
@@ -609,7 +620,7 @@
       "jdk": "17.0.20.1+1-LTS",
       "classPath": []
      },
-     "term": "b376e5342efbed30169b2b525c26a039f816f85f1e353a6d4719570952b9d21d",
+     "term": "085af50b189250df4726975e01d323bee4ed02caa7f1cb081ead4eca447e2a7c",
      "fact": {
       "name": "claim_equalsNull",
       "statementDigest": "6d7de4b229f10ba5330acb050b51e2b90275cc843c67738b6829ece40b54bc28"
@@ -627,7 +638,7 @@
       "jdk": "25.0.2+10-69",
       "classPath": []
      },
-     "term": "5cfcb96e1b14596f759e1b1b4437fb54316f3aa3ffec885f531796aa9a1ae7cb",
+     "term": "f4c60bcecab6c769f150cc87c4ec00dc5cac831685f77112f72348e777eee351",
      "fact": {
       "name": "claim_equals",
       "statementDigest": "3d7deb0351cd03861fff381cde629ef08c7c17206186253225bcc74686f605c5"
@@ -640,7 +651,7 @@
      },
      "requires": [
       {
-       "term": "b6226a41434b92b043f3ea76f4cb5c6081627916fb05f8a0b00b8cbc81d50ca3",
+       "term": "2303aa58ebd32a38eeb079b9c31d3499b013dc69c7d15ddfa7a1394aaf77ff57",
        "fact": {
         "name": "permutes_0",
         "statementDigest": "c0e56355f481b70af05c30624a74a1e36dd54ae506df9ac01d9414db879bf417"
@@ -660,7 +671,7 @@
       "jdk": "25.0.2+10-69",
       "classPath": []
      },
-     "term": "b376e5342efbed30169b2b525c26a039f816f85f1e353a6d4719570952b9d21d",
+     "term": "085af50b189250df4726975e01d323bee4ed02caa7f1cb081ead4eca447e2a7c",
      "fact": {
       "name": "claim_equalsNull",
       "statementDigest": "6d7de4b229f10ba5330acb050b51e2b90275cc843c67738b6829ece40b54bc28"
@@ -678,13 +689,7 @@
   "provenance": {
    "wantedBy": "org.openrewrite.staticanalysis.EqualsAvoidsNull",
    "package": "org.openrewrite.recipe:rewrite-static-analysis",
-   "madeAgainst": "2.84.0",
-   "reissues": {
-    "conclusion": "1fe82e4a9699963e01f346061a30a83183e55cefdac010c9ad08072046b07ecd",
-    "form": "Forms.CallerRecipeSafe",
-    "edition": 2,
-    "sha256": "aa2725dd371067e278e5d7e54a3768db87501d2b9b5c1e747bcfda449fe52c07"
-   }
+   "madeAgainst": "2.84.0"
   }
  }
 }
