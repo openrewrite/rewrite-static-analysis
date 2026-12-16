@@ -30,6 +30,176 @@ class InlineVariableTest implements RewriteTest {
         spec.recipe(new InlineVariable());
     }
 
+    @Test
+    void retainTargetTypeForGenericVarargsConstructor() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  static class Box<T> {
+                      final Class<?> arrayType;
+
+                      @SafeVarargs
+                      Box(T... values) {
+                          arrayType = values.getClass();
+                      }
+                  }
+
+                  Object method() {
+                      Box<String> result = new Box<>();
+                      return result;
+                  }
+
+                  @SafeVarargs
+                  static <T> Box<T> create(T... values) {
+                      return new Box<>(values);
+                  }
+
+                  Object factory() {
+                      Box<String> result = create();
+                      return result;
+                  }
+
+                  Object assignment() {
+                      Box<String> result;
+                      result = create();
+                      return result;
+                  }
+
+                  java.util.function.Supplier<Object> lambda() {
+                      return () -> {
+                          Box<String> result = create();
+                          return result;
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCheckedThrowTypeForCatchReachability() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.IOException;
+              class Test {
+                  void method() throws Exception {
+                      try {
+                          Exception failure = new RuntimeException();
+                          throw failure;
+                      } catch (IOException ignored) {
+                      }
+                  }
+
+                  void assignment() throws Exception {
+                      Exception failure;
+                      try {
+                          failure = new RuntimeException();
+                          throw failure;
+                      } catch (IOException ignored) {
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainGenericReadCastBeforeWideningReturn() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.List;
+              class Test {
+                  static class Box<T> {
+                      T value;
+                  }
+
+                  Object list(List<String> values) {
+                      String result = values.get(0);
+                      return result;
+                  }
+
+                  Object field(Box<String> box) {
+                      String result = box.value;
+                      return result;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void inlineGenericExpressionWithSameReturnTarget() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  static class Box<T> {
+                      @SafeVarargs
+                      Box(T... values) {
+                      }
+                  }
+
+                  @SafeVarargs
+                  static <T> Box<T> create(T... values) {
+                      return new Box<>(values);
+                  }
+
+                  Box<String> constructor() {
+                      Box<String> result = new Box<>();
+                      return result;
+                  }
+
+                  Box<String> factory() {
+                      Box<String> result = create();
+                      return result;
+                  }
+
+                  Object explicitConstructor() {
+                      Box<String> result = new Box<String>();
+                      return result;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  static class Box<T> {
+                      @SafeVarargs
+                      Box(T... values) {
+                      }
+                  }
+
+                  @SafeVarargs
+                  static <T> Box<T> create(T... values) {
+                      return new Box<>(values);
+                  }
+
+                  Box<String> constructor() {
+                      return new Box<>();
+                  }
+
+                  Box<String> factory() {
+                      return create();
+                  }
+
+                  Object explicitConstructor() {
+                      return new Box<String>();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @SuppressWarnings({"UnnecessaryLocalVariable", "CodeBlock2Expr", "Convert2MethodRef"})
     @Test

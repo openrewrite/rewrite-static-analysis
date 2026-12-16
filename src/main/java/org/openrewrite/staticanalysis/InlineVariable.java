@@ -83,7 +83,9 @@ public class InlineVariable extends Recipe {
                                 J.VariableDeclarations.NamedVariable identDefinition = varDec.getVariables().get(0);
                                 if (varDec.getLeadingAnnotations().isEmpty() &&
                                         SemanticallyEqual.areEqual(identDefinition.getName(), identReturned) &&
-                                        canInline(identDefinition.getType(), identDefinition.getInitializer())) {
+                                        canInline(identDefinition.getType(), identDefinition.getInitializer()) &&
+                                        preservesDeclarationContext(identDefinition.getType(), identDefinition.getInitializer(),
+                                                statements.get(statements.size() - 1))) {
                                     return inlineExpression(identDefinition.getInitializer(), bl, statements, varDec.getPrefix(), varDec.getComments());
                                 }
                             }
@@ -96,6 +98,8 @@ public class InlineVariable extends Recipe {
                                         assignedVar.getFieldType().getOwner() instanceof JavaType.Method &&
                                         SemanticallyEqual.areEqual(assignedVar, identReturned) &&
                                         canInline(assignedVar.getType(), assignment.getAssignment()) &&
+                                        preservesDeclarationContext(assignedVar.getType(), assignment.getAssignment(),
+                                                statements.get(statements.size() - 1)) &&
                                         !isReadInEnclosingCatchOrFinally(assignedVar)) {
                                     return removeDeclarationLeftUnused(
                                             inlineExpression(assignment.getAssignment(), bl, statements, assignment.getPrefix(), assignment.getComments()),
@@ -106,6 +110,88 @@ public class InlineVariable extends Recipe {
                     }
                 }
                 return bl;
+            }
+
+            private boolean preservesDeclarationContext(@Nullable JavaType variableType, @Nullable Expression value,
+                                                        Statement last) {
+                if (value == null || variableType == null || !isReferenceType(variableType)) {
+                    return true;
+                }
+                if (last instanceof J.Throw && !TypeUtils.isOfType(variableType, value.getType()) &&
+                        !TypeUtils.isAssignableTo("java.lang.RuntimeException", variableType) &&
+                        !TypeUtils.isAssignableTo("java.lang.Error", variableType)) {
+                    // Narrowing a checked throw's static type can make a surrounding catch unreachable.
+                    return false;
+                }
+                if (last instanceof J.Return && TypeUtils.isOfType(variableType, returnTargetType())) {
+                    return true;
+                }
+                // A different target can change inference or remove an assignment's runtime checkcast.
+                return !needsDeclarationContext(value);
+            }
+
+            private @Nullable JavaType returnTargetType() {
+                Cursor cursor = getCursor();
+                while (!cursor.isRoot()) {
+                    Object tree = cursor.getValue();
+                    if (tree instanceof J.Lambda) {
+                        return null;
+                    }
+                    if (tree instanceof J.MethodDeclaration) {
+                        JavaType.Method method = ((J.MethodDeclaration) tree).getMethodType();
+                        return method == null ? null : method.getReturnType();
+                    }
+                    cursor = cursor.getParentOrThrow();
+                }
+                return null;
+            }
+
+            private boolean needsDeclarationContext(Expression value) {
+                Expression unwrapped = value.unwrap();
+                if (unwrapped instanceof J.NewClass) {
+                    J.NewClass constructor = (J.NewClass) unwrapped;
+                    if (constructor.getClazz() instanceof J.ParameterizedType) {
+                        List<Expression> parameters = ((J.ParameterizedType) constructor.getClazz()).getTypeParameters();
+                        return parameters != null && parameters.stream().anyMatch(J.Empty.class::isInstance);
+                    }
+                } else if (unwrapped instanceof J.MethodInvocation) {
+                    J.MethodInvocation invocation = (J.MethodInvocation) unwrapped;
+                    JavaType.Method method = invocation.getMethodType();
+                    return method == null || genericSignature(method) ||
+                            !method.getDeclaringType().getTypeParameters().isEmpty() ||
+                            method.getDeclaringType().getMethods().stream().anyMatch(declared ->
+                                    declared.getName().equals(method.getName()) &&
+                                    declared.getParameterTypes().size() == method.getParameterTypes().size() &&
+                                    genericSignature(declared));
+                } else if (unwrapped instanceof J.Identifier || unwrapped instanceof J.FieldAccess) {
+                    J.Identifier name = unwrapped instanceof J.Identifier ? (J.Identifier) unwrapped :
+                            ((J.FieldAccess) unwrapped).getName();
+                    JavaType.Variable field = name.getFieldType();
+                    JavaType.FullyQualified owner = field == null ? null : TypeUtils.asFullyQualified(field.getOwner());
+                    return owner != null && !owner.getTypeParameters().isEmpty();
+                } else if (unwrapped instanceof J.Ternary) {
+                    J.Ternary ternary = (J.Ternary) unwrapped;
+                    return needsDeclarationContext(ternary.getTruePart()) || needsDeclarationContext(ternary.getFalsePart());
+                } else if (unwrapped instanceof J.SwitchExpression) {
+                    return true;
+                }
+                return false;
+            }
+
+            private boolean genericSignature(JavaType.Method method) {
+                return !method.getDeclaredFormalTypeNames().isEmpty() || mentionsTypeVariable(method.getReturnType()) ||
+                        method.getParameterTypes().stream().anyMatch(this::mentionsTypeVariable);
+            }
+
+            private boolean mentionsTypeVariable(JavaType type) {
+                if (type instanceof JavaType.GenericTypeVariable) {
+                    return true;
+                }
+                if (type instanceof JavaType.Array) {
+                    return mentionsTypeVariable(((JavaType.Array) type).getElemType());
+                }
+                return type instanceof JavaType.Parameterized &&
+                        ((JavaType.Parameterized) type).getTypeParameters().stream().anyMatch(this::mentionsTypeVariable);
             }
 
             private boolean canInline(@Nullable JavaType variableType, @Nullable Expression value) {
