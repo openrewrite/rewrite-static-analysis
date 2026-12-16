@@ -33,6 +33,113 @@ class NoToStringOnStringTypeTest implements RewriteTest {
         spec.recipe(new NoToStringOnStringType());
     }
 
+    @Test
+    void retainCallsThatWouldCreateConstantConcatenations() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String left() { return "x".toString() + "y"; }
+                  String right() { return "y" + "x".toString(); }
+                  String grouped() { return (("x".toString())) + "y"; }
+                  String conditional() { return (true ? "x".toString() : "x") + "y"; }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCallsThatWouldCreateConstantVariables() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  final String field = "x".toString();
+                  String fieldConcat() { return field + "y"; }
+                  String local() {
+                      final String value = "x".toString();
+                      return value + "y";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCallsInPotentiallyConstantLoopConditions() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int method() {
+                      while ("x".toString() == "x") {}
+                      return 1;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainPotentiallyNullReceiver() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String caught(String value) {
+                      try {
+                          return value.toString();
+                      } catch (NullPointerException e) {
+                          return "caught";
+                      }
+                  }
+                  String reference(String value) { return value.toString(); }
+                  String call() { return nullable().toString(); }
+                  String nullable() { return null; }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCallsWhenBothConcatOperandsCanLoseTheirConversion() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String method() { return "x".toString() + "y".toString(); }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeCallsInContextsWithPreservedNullAndIdentityBehavior() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String literal() { return "x".toString(); }
+                  String concat(String prefix) { return (prefix + "x").toString(); }
+                  String allocated() { return new String("x").toString(); }
+              }
+              """,
+            """
+              class A {
+                  String literal() { return "x"; }
+                  String concat(String prefix) { return (prefix + "x"); }
+                  String allocated() { return new String("x"); }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @SuppressWarnings("StringOperationCanBeSimplified")
     @Test
@@ -131,13 +238,6 @@ class NoToStringOnStringTypeTest implements RewriteTest {
                       return str.toString();
                   }
               }
-              """,
-            """
-              class Test {
-                  static String method(String str) {
-                      return str;
-                  }
-              }
               """
           )
         );
@@ -153,17 +253,6 @@ class NoToStringOnStringTypeTest implements RewriteTest {
               class Test {
                   static void method1() {
                       String str = method2().toString();
-                  }
-
-                  static String method2() {
-                      return "";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void method1() {
-                      String str = method2();
                   }
 
                   static String method2() {
@@ -218,16 +307,6 @@ class NoToStringOnStringTypeTest implements RewriteTest {
                       UnaryOperator<String> u = s -> s.toString();
                   }
               }
-              """,
-            """
-              import java.util.function.UnaryOperator;
-
-              class Test {
-                  static void method(String str) {
-                      Runnable r = () -> str.toString();
-                      UnaryOperator<String> u = s -> s;
-                  }
-              }
               """
           )
         );
@@ -241,11 +320,6 @@ class NoToStringOnStringTypeTest implements RewriteTest {
             """
               class A {
                 def foo(s: String): String = s.toString()
-              }
-              """,
-            """
-              class A {
-                def foo(s: String): String = s
               }
               """
           )
