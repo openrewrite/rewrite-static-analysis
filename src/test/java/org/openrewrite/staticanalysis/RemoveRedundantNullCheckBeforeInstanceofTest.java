@@ -32,6 +32,94 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
         spec.recipe(new RemoveRedundantNullCheckBeforeInstanceof());
     }
 
+    @Test
+    void retainEffectfulRepeatedCalls() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+
+                  Object next() {
+                      return ++calls == 1 ? "expected" : null;
+                  }
+
+                  boolean direct() {
+                      return next() != null && next() instanceof String;
+                  }
+
+                  boolean reversed() {
+                      return null != next() && next() instanceof String;
+                  }
+
+                  boolean chained(boolean enabled) {
+                      return enabled && next() != null && next() instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainEffectfulFieldQualifiers() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+                  Object value;
+
+                  A next() {
+                      calls++;
+                      return this;
+                  }
+
+                  boolean test() {
+                      return next().value != null && next().value instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainImplicitToStringCalls() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  boolean test(Object value) {
+                      return (value + "") != null && (value + "") instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainVolatileReads() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  volatile Object value;
+
+                  boolean direct() {
+                      return value != null && value instanceof String;
+                  }
+
+                  boolean qualified() {
+                      return null != this.value && this.value instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @Test
     void removeRedundantNullCheck() {
@@ -89,7 +177,7 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
 
 
     @Test
-    void removeRedundantNullCheckWithMethodInvocation() {
+    void retainNullCheckWithMethodInvocation() {
         rewriteRun(
           //language=java
           java(
@@ -97,19 +185,6 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
               class A {
                   void foo() {
                       if (getValue() != null && getValue() instanceof String) {
-                          System.out.println("String value");
-                      }
-                  }
-
-                  String getValue() {
-                      return "test";
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo() {
-                      if (getValue() instanceof String) {
                           System.out.println("String value");
                       }
                   }

@@ -30,6 +30,94 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
         spec.recipe(new RemoveRedundantNullCheckBeforeLiteralEquals());
     }
 
+    @Test
+    void retainEffectfulRepeatedCalls() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+
+                  String next() {
+                      return ++calls == 1 ? "expected" : null;
+                  }
+
+                  boolean direct() {
+                      return next() != null && "expected".equals(next());
+                  }
+
+                  boolean reversed() {
+                      return null != next() && "expected".equals(next());
+                  }
+
+                  boolean chained(boolean enabled) {
+                      return enabled && next() != null && "expected".equals(next());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainEffectfulFieldQualifiers() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+                  String value;
+
+                  A next() {
+                      calls++;
+                      return this;
+                  }
+
+                  boolean test() {
+                      return next().value != null && "expected".equals(next().value);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainImplicitToStringCalls() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  boolean test(Object value) {
+                      return (value + "") != null && "expected".equals(value + "");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainVolatileReads() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  volatile String value;
+
+                  boolean direct() {
+                      return value != null && "expected".equals(value);
+                  }
+
+                  boolean qualified() {
+                      return null != this.value && "expected".equals(this.value);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @Test
     void removeRedundantNullCheck() {
@@ -86,7 +174,7 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
     }
 
     @Test
-    void removeRedundantNullCheckWithMethodInvocation() {
+    void retainNullCheckWithMethodInvocation() {
         rewriteRun(
           //language=java
           java(
@@ -94,19 +182,6 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
               class A {
                   void foo() {
                       if (getValue() != null && "expected".equals(getValue())) {
-                          System.out.println("Match");
-                      }
-                  }
-
-                  String getValue() {
-                      return "expected";
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo() {
-                      if ("expected".equals(getValue())) {
                           System.out.println("Match");
                       }
                   }
