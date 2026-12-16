@@ -49,7 +49,6 @@ public class EqualsAvoidsNull extends Recipe {
     private static final String JAVA_LANG_OBJECT = "java.lang.Object";
 
     private static final MethodMatcher EQUALS_STRING = new MethodMatcher(JAVA_LANG_STRING + " equals(" + JAVA_LANG_OBJECT + ")");
-    private static final MethodMatcher EQUALS_OBJECT = new MethodMatcher(JAVA_LANG_OBJECT + " equals(" + JAVA_LANG_OBJECT + ")");
     private static final MethodMatcher EQUALS_IGNORE_CASE = new MethodMatcher(JAVA_LANG_STRING + " equalsIgnoreCase(" + JAVA_LANG_STRING + ")");
     private static final MethodMatcher CONTENT_EQUALS = new MethodMatcher(JAVA_LANG_STRING + " contentEquals(java.lang.CharSequence)");
 
@@ -61,7 +60,8 @@ public class EqualsAvoidsNull extends Recipe {
                 "It also removes redundant null checks in conjunction with `equals()` comparisons. " +
                 "Placing the literal on the left side prevents `NullPointerException`s, " +
                 "since a literal can never be null and its `equals` method handles null " +
-                "arguments safely. Groovy source is left unchanged because equality receiver dispatch can be customized.";
+                "arguments safely. Comparisons on `Object` receivers are left unchanged because their `equals` " +
+                "implementation may have observable effects. Groovy source is left unchanged because equality receiver dispatch can be customized.";
 
     Set<String> tags = singleton("RSPEC-S1132");
 
@@ -72,7 +72,6 @@ public class EqualsAvoidsNull extends Recipe {
         return Preconditions.check(
                 Preconditions.or(
                         new UsesMethod<>(EQUALS_STRING),
-                        new UsesMethod<>(EQUALS_OBJECT),
                         new UsesMethod<>(EQUALS_IGNORE_CASE),
                         new UsesMethod<>(CONTENT_EQUALS)),
                 new JavaVisitor<ExecutionContext>() {
@@ -168,7 +167,6 @@ public class EqualsAvoidsNull extends Recipe {
                         if (j instanceof J.MethodInvocation) {
                             J.MethodInvocation mi = (J.MethodInvocation) j;
                             return EQUALS_STRING.matches(mi) ||
-                                    (EQUALS_OBJECT.matches(mi) && TypeUtils.isString(mi.getArguments().get(0).getType())) ||
                                     EQUALS_IGNORE_CASE.matches(mi) ||
                                     CONTENT_EQUALS.matches(mi);
                         }

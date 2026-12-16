@@ -327,7 +327,39 @@ class EqualsAvoidsNullTest implements RewriteTest {
     }
 
     @Test
-    void ObjectEquals() {
+    void preserveSelectedObjectEqualsDispatch() {
+        rewriteRun(
+          java(
+            """
+              class Source {
+                  static int emptyComparisons;
+
+                  @Override
+                  public boolean equals(Object other) {
+                      if (other instanceof String && ((String) other).isEmpty()) {
+                          emptyComparisons++;
+                      }
+                      return this == other;
+                  }
+
+                  @Override
+                  public int hashCode() {
+                      return System.identityHashCode(this);
+                  }
+              }
+
+              class Test {
+                  boolean compare(Object source) {
+                      return source.equals("");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveObjectEquals() {
         rewriteRun(
           //language=java
           java(
@@ -335,14 +367,6 @@ class EqualsAvoidsNullTest implements RewriteTest {
               class A {
                   void foo(Object s) {
                       if (s.equals("null")) {
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo(Object s) {
-                      if ("null".equals(s)) {
                       }
                   }
               }
@@ -577,7 +601,7 @@ class EqualsAvoidsNullTest implements RewriteTest {
         }
 
         @Test
-        void lambdaGenerics() {
+        void preserveObjectReturnedByGenericReceiver() {
             rewriteRun(
               //language=java
               java(
@@ -603,31 +627,6 @@ class EqualsAvoidsNullTest implements RewriteTest {
                           f.stream()
                               .filter(fn -> e.c(fn))
                               .forEach(fn -> e.get(fn).equals(Constants.FOO));
-                      }
-                  }
-                  """,
-                """
-                  import java.util.List;
-                  public class Constants {
-                      public static final String FOO = "FOO";
-                  }
-                  class C {
-                      boolean c(String k) {
-                          return true;
-                      }
-
-                      Object get(String k) {
-                          return null;
-                      }
-
-                      void r(String k, String v) {
-                      }
-                  }
-                  class A {
-                      private <T extends C> void rr(List<String> f, T e) {
-                          f.stream()
-                              .filter(fn -> e.c(fn))
-                              .forEach(fn -> Constants.FOO.equals(e.get(fn)));
                       }
                   }
                   """
