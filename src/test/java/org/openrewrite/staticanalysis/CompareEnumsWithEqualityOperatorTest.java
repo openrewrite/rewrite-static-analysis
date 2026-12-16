@@ -136,6 +136,40 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepNegationOfEnclosingMethodCall() {
+        rewriteRun(
+          enumA,
+          //language=java
+          java(
+            """
+              import a.A;
+              class Test {
+                  boolean method() {
+                      return !alwaysTrue(A.FOO.equals(A.BAR));
+                  }
+
+                  boolean alwaysTrue(boolean ignored) {
+                      return true;
+                  }
+              }
+              """,
+            """
+              import a.A;
+              class Test {
+                  boolean method() {
+                      return !alwaysTrue(A.FOO == A.BAR);
+                  }
+
+                  boolean alwaysTrue(boolean ignored) {
+                      return true;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     // Enum constant equals() call as the right operand of &&
     @Test
     void equals() {
