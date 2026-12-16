@@ -58,7 +58,10 @@ public class CompareEnumsWithEqualityOperator extends Recipe {
                         !TypeUtils.isAssignableTo(argumentType, receiverType)) {
                         return m;
                     }
-                    Cursor parent = getCursor().dropParentUntil(is -> is instanceof J.Unary || is instanceof J.Block || is instanceof J.Binary || is instanceof J.Ternary || is instanceof J.Lambda);
+                    Cursor parent = getCursor().getParentTreeCursor();
+                    while (parent.getValue() instanceof J.Parentheses) {
+                        parent = parent.getParentTreeCursor();
+                    }
                     boolean isNot = parent.getValue() instanceof J.Unary && ((J.Unary) parent.getValue()).getOperator() == J.Unary.Type.Not;
                     boolean needsParentheses = false;
                     if (isNot) {
