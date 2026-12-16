@@ -100,6 +100,9 @@ public class RemoveRedundantNullCheckBeforeLiteralEquals extends Recipe {
                     return false;
                 }
                 Expression equalsArg = equalsCall.getArguments().get(0);
+                if (!RepeatableNullCheck.isRepeatable(equalsArg)) {
+                    return false;
+                }
 
                 if (J.Literal.isLiteralValue(nullCheck.getLeft(), null)) {
                     return SemanticallyEqual.areEqual(nullCheck.getRight(), equalsArg);
