@@ -25,6 +25,7 @@ import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.time.Duration;
@@ -64,7 +65,9 @@ public class NoValueOfOnStringType extends Recipe {
                 J.MethodInvocation mi = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
                 if (VALUE_OF.matches(mi) && mi.getArguments().size() == 1 && !StatementRemoval.needsStatementExpression(getCursor())) {
                     Expression argument = mi.getArguments().get(0);
-                    if ((TypeUtils.isString(argument.getType()) && isNeverNull(argument)) || removeValueOfForStringConcatenation(argument)) {
+                    if (!StringConversion.createsConstantExpression(getCursor(), argument) &&
+                            !mayChangeBooleanConcatIdentity(argument) &&
+                            ((TypeUtils.isString(argument.getType()) && isNeverNull(argument)) || removeValueOfForStringConcatenation(argument))) {
                         return maybeParenthesize(argument.withPrefix(mi.getPrefix()), updateCursor(mi));
                     }
                 }
@@ -96,6 +99,26 @@ public class NoValueOfOnStringType extends Recipe {
                 return e instanceof J.Binary &&
                         ((J.Binary) e).getOperator() == J.Binary.Type.Addition &&
                         TypeUtils.isString(e.getType());
+            }
+
+            private boolean mayChangeBooleanConcatIdentity(Expression argument) {
+                if (argument.getType() != JavaType.Primitive.Boolean) {
+                    return false;
+                }
+                J parent = getCursor().getParentTreeCursor().getValue();
+                if (!(parent instanceof J.Binary)) {
+                    return false;
+                }
+                J.Binary binary = (J.Binary) parent;
+                if (binary.getOperator() != J.Binary.Type.Addition || !TypeUtils.isString(binary.getType())) {
+                    return false;
+                }
+                Expression other = binary.getLeft() == getCursor().getValue() ? binary.getRight() : binary.getLeft();
+                other = other.unwrap();
+                // A lone Boolean concat can return the interned true/false literal. A nonempty literal
+                // guarantees another concat component remains after the conversion is removed.
+                return !(other instanceof J.Literal && ((J.Literal) other).getValue() instanceof String &&
+                        !((String) ((J.Literal) other).getValue()).isEmpty());
             }
 
             /**
