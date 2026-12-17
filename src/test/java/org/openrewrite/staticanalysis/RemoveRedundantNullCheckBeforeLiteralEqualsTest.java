@@ -98,7 +98,7 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
     }
 
     @Test
-    void retainVolatileReads() {
+    void preserveExistingVolatileFieldRewrites() {
         rewriteRun(
           java(
             """
@@ -111,6 +111,105 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
 
                   boolean qualified() {
                       return null != this.value && "expected".equals(this.value);
+                  }
+              }
+              """,
+            """
+              class A {
+                  volatile String value;
+
+                  boolean direct() {
+                      return "expected".equals(value);
+                  }
+
+                  boolean qualified() {
+                      return "expected".equals(this.value);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainGettersWhoseVisibleBodyHasEffects() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+
+                  String getValue() {
+                      calls++;
+                      return "expected";
+                  }
+
+                  boolean test() {
+                      return getValue() != null && "expected".equals(getValue());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void useThePlainGetterConventionWhenTheBodyIsNotVisible() {
+        rewriteRun(
+          java(
+            """
+              interface Values {
+                  String getValue();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return values.getValue() != null && "expected".equals(values.getValue());
+                  }
+              }
+              """,
+            """
+              interface Values {
+                  String getValue();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return "expected".equals(values.getValue());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveAGetterWithALocalFieldRead() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String value;
+
+                  String getValue() {
+                      String result = value;
+                      return result;
+                  }
+
+                  boolean test() {
+                      return getValue() != null && "expected".equals(getValue());
+                  }
+              }
+              """,
+            """
+              class A {
+                  String value;
+
+                  String getValue() {
+                      String result = value;
+                      return result;
+                  }
+
+                  boolean test() {
+                      return "expected".equals(getValue());
                   }
               }
               """
@@ -174,7 +273,7 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
     }
 
     @Test
-    void retainNullCheckWithMethodInvocation() {
+    void removeRedundantNullCheckWithMethodInvocation() {
         rewriteRun(
           //language=java
           java(
@@ -182,6 +281,19 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
               class A {
                   void foo() {
                       if (getValue() != null && "expected".equals(getValue())) {
+                          System.out.println("Match");
+                      }
+                  }
+
+                  String getValue() {
+                      return "expected";
+                  }
+              }
+              """,
+            """
+              class A {
+                  void foo() {
+                      if ("expected".equals(getValue())) {
                           System.out.println("Match");
                       }
                   }

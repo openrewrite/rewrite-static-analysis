@@ -100,7 +100,7 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
     }
 
     @Test
-    void retainVolatileReads() {
+    void preserveExistingVolatileFieldRewrites() {
         rewriteRun(
           java(
             """
@@ -113,6 +113,105 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
 
                   boolean qualified() {
                       return null != this.value && this.value instanceof String;
+                  }
+              }
+              """,
+            """
+              class A {
+                  volatile Object value;
+
+                  boolean direct() {
+                      return value instanceof String;
+                  }
+
+                  boolean qualified() {
+                      return this.value instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainGettersWhoseVisibleBodyHasEffects() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+
+                  String getValue() {
+                      calls++;
+                      return "expected";
+                  }
+
+                  boolean test() {
+                      return getValue() != null && getValue() instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void useThePlainGetterConventionWhenTheBodyIsNotVisible() {
+        rewriteRun(
+          java(
+            """
+              interface Values {
+                  String getValue();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return values.getValue() != null && values.getValue() instanceof String;
+                  }
+              }
+              """,
+            """
+              interface Values {
+                  String getValue();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return values.getValue() instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveAGetterWithALocalFieldRead() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String value;
+
+                  String getValue() {
+                      String result = value;
+                      return result;
+                  }
+
+                  boolean test() {
+                      return getValue() != null && getValue() instanceof String;
+                  }
+              }
+              """,
+            """
+              class A {
+                  String value;
+
+                  String getValue() {
+                      String result = value;
+                      return result;
+                  }
+
+                  boolean test() {
+                      return getValue() instanceof String;
                   }
               }
               """
@@ -177,7 +276,7 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
 
 
     @Test
-    void retainNullCheckWithMethodInvocation() {
+    void removeRedundantNullCheckWithMethodInvocation() {
         rewriteRun(
           //language=java
           java(
@@ -185,6 +284,19 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
               class A {
                   void foo() {
                       if (getValue() != null && getValue() instanceof String) {
+                          System.out.println("String value");
+                      }
+                  }
+
+                  String getValue() {
+                      return "test";
+                  }
+              }
+              """,
+            """
+              class A {
+                  void foo() {
+                      if (getValue() instanceof String) {
                           System.out.println("String value");
                       }
                   }
