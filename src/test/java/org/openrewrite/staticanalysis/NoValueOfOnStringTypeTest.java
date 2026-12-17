@@ -31,6 +31,62 @@ class NoValueOfOnStringTypeTest implements RewriteTest {
     }
 
     @Test
+    void removeConversionsBesideFinalParameters() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String character(final char c) { return String.valueOf(c) + "x"; }
+                  String reversed(final int n) { return "x" + String.valueOf(n); }
+                  String cast(final char c) { return String.valueOf((int) c) + "x"; }
+                  String suffix(final String suffix) { return String.valueOf("x") + suffix; }
+                  String flag(final boolean b) { return String.valueOf(b) + "x"; }
+                  java.util.function.IntFunction<String> lambda() {
+                      return (final int n) -> String.valueOf(n) + "x";
+                  }
+                  java.util.function.Supplier<String> captured(final char c) {
+                      return () -> String.valueOf(c) + "x";
+                  }
+              }
+              """,
+            """
+              class A {
+                  String character(final char c) { return c + "x"; }
+                  String reversed(final int n) { return "x" + n; }
+                  String cast(final char c) { return ((int) c) + "x"; }
+                  String suffix(final String suffix) { return "x" + suffix; }
+                  String flag(final boolean b) { return b + "x"; }
+                  java.util.function.IntFunction<String> lambda() {
+                      return (final int n) -> n + "x";
+                  }
+                  java.util.function.Supplier<String> captured(final char c) {
+                      return () -> c + "x";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainConversionsOfConstantCharacterVariables() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  static final char FIELD = 'a';
+                  String field() { return String.valueOf(FIELD) + "x"; }
+                  String local() {
+                      final char c = 'a';
+                      return String.valueOf(c) + "x";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void retainCallsThatWouldCreateConstantConcatenations() {
         rewriteRun(
           java(
