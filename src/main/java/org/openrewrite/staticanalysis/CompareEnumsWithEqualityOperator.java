@@ -21,6 +21,7 @@ import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
+import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
@@ -50,7 +51,8 @@ public class CompareEnumsWithEqualityOperator extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
-                if (enumEquals.matches(m) && m.getSelect() != null && !StatementRemoval.needsStatementExpression(getCursor())) {
+                if (enumEquals.matches(m) && m.getSelect() != null && !isSuperReceiver(m.getSelect()) &&
+                    !StatementRemoval.needsStatementExpression(getCursor())) {
                     JavaType receiverType = m.getSelect().getType();
                     JavaType argumentType = m.getArguments().get(0).getType();
                     if (argumentType != JavaType.Primitive.Null &&
@@ -96,5 +98,10 @@ public class CompareEnumsWithEqualityOperator extends Recipe {
                 return j;
             }
         });
+    }
+
+    private static boolean isSuperReceiver(Expression receiver) {
+        return receiver instanceof J.Identifier && "super".equals(((J.Identifier) receiver).getSimpleName()) ||
+               receiver instanceof J.FieldAccess && "super".equals(((J.FieldAccess) receiver).getSimpleName());
     }
 }

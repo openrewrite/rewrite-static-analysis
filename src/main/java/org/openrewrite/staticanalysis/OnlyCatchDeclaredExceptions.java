@@ -731,7 +731,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
      * and constructors they call declare, the `throw` statements and the resources they close. Code in lambdas and
      * local or anonymous classes is not run there, and what a nested `try` catches doesn't reach the enclosing one.
      */
-    private static class ThrownExceptions extends JavaIsoVisitor<List<JavaType>> {
+    static class ThrownExceptions extends JavaIsoVisitor<List<JavaType>> {
         private static final MethodMatcher CLASS_NEW_INSTANCE = new MethodMatcher("java.lang.Class newInstance()");
 
         private boolean indeterminate;
