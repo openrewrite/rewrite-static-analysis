@@ -74,10 +74,10 @@ public class CollapsibleIfStatements extends Recipe {
                 Expression outerCond = outerIf.getIfCondition().getTree();
                 Expression innerCond = innerIf.getIfCondition().getTree();
 
-                if (outerCond instanceof J.Binary && ((J.Binary) outerCond).getOperator() == J.Binary.Type.Or) {
+                if (needsParentheses(outerCond)) {
                     outerCond = wrapInParens(outerCond);
                 }
-                if (innerCond instanceof J.Binary && ((J.Binary) innerCond).getOperator() == J.Binary.Type.Or) {
+                if (needsParentheses(innerCond)) {
                     innerCond = wrapInParens(innerCond);
                 }
 
@@ -100,6 +100,12 @@ public class CollapsibleIfStatements extends Recipe {
                             .withPrefix(Space.EMPTY);
                 }
                 return JavaElementFactory.newLogicalExpression(J.Binary.Type.And, left, right);
+            }
+
+            private boolean needsParentheses(Expression expression) {
+                return expression instanceof J.Ternary || expression instanceof J.Assignment ||
+                        expression instanceof J.AssignmentOperation ||
+                        expression instanceof J.Binary && ((J.Binary) expression).getOperator() == J.Binary.Type.Or;
             }
 
             private Expression wrapInParens(Expression expr) {

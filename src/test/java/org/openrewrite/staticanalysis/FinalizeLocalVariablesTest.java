@@ -91,6 +91,201 @@ class FinalizeLocalVariablesTest implements RewriteTest {
     }
 
     @Test
+    void preserveNonconstantStringConcatenation() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  boolean sameReference() {
+                      String s = "a";
+                      return (s + "b") == "ab";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveNumericConditionalOverload() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  int f(byte n) {
+                      return 1;
+                  }
+
+                  int f(int n) {
+                      return 2;
+                  }
+
+                  int choose() {
+                      int n = 1;
+                      return f(true ? n : (byte) 0);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveNonconstantLoopCondition() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  void run() {
+                      boolean condition = false;
+                      while (condition) {
+                          System.out.println("unreachable only if condition becomes a constant");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveNonconstantPrimitiveConcatenation() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  boolean sameReference() {
+                      int n = 1;
+                      return ("value" + n) == "value1";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveConstantsThroughFinalAlias() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  boolean sameReference() {
+                      String s = "a";
+                      final String alias = s;
+                      return (alias + "b") == "ab";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveConstantsThroughAnonymousClassField() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  boolean sameReference() {
+                      String s = "a";
+                      return new Object() {
+                          final String value = s;
+
+                          public String toString() {
+                              return value + "b";
+                          }
+                      }.toString() == "ab";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveNumericLoopReachability() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  void run() {
+                      int n = 0;
+                      for (; n > 0;) {
+                          System.out.println(n);
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveLoopReachabilityThroughAlias() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  void run() {
+                      boolean condition = false;
+                      boolean alias = condition;
+                      while (alias) {
+                          System.out.println("not a constant condition");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveDoWhileReachability() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  void run() {
+                      boolean condition = true;
+                      do {
+                          System.out.println("running");
+                      } while (condition);
+                      System.out.println("reachable to javac before adding final");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void finalizeNonconstantConcatenationOperands() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  String concatenate(String input, int number) {
+                      String s = input;
+                      int n = number;
+                      return s + n;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  String concatenate(String input, int number) {
+                      final String s = input;
+                      final int n = number;
+                      return s + n;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void identifyReassignedLocalVariables() {
         rewriteRun(
           //language=java
