@@ -16,6 +16,7 @@
 package org.openrewrite.staticanalysis;
 
 import lombok.Getter;
+import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
@@ -73,7 +74,8 @@ public class NoToStringOnStringType extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation mi = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
-                if (mi.getSelect() != null && TO_STRING.matches(mi) && isNeverNull(mi.getSelect()) &&
+                if (mi.getSelect() != null && TO_STRING.matches(mi) &&
+                        !(catchesNpeInSameBody() && !isKnownNonNullReceiver(mi.getSelect())) &&
                         !StringConversion.createsConstantExpression(getCursor(), mi.getSelect()) &&
                         (!StatementRemoval.needsStatementExpression(getCursor()) ||
                         mi.getSelect() instanceof J.MethodInvocation || mi.getSelect() instanceof J.NewClass)) {
@@ -82,11 +84,42 @@ public class NoToStringOnStringType extends Recipe {
                 return mi;
             }
 
-            private boolean isNeverNull(Expression expression) {
-                return isNeverNull(expression, true);
+            private boolean catchesNpeInSameBody() {
+                Cursor child = getCursor();
+                for (Cursor parent = child.getParentTreeCursor(); !parent.isRoot(); parent = parent.getParentTreeCursor()) {
+                    Object tree = parent.getValue();
+                    if (tree instanceof J.MethodDeclaration || tree instanceof J.Lambda || tree instanceof J.ClassDeclaration) {
+                        return false;
+                    }
+                    if (tree instanceof J.Try) {
+                        J.Try tried = (J.Try) tree;
+                        boolean protectedPart = child.getValue() == tried.getBody() ||
+                                tried.getResources() != null && tried.getResources().contains(child.getValue());
+                        if (protectedPart && tried.getCatches().stream().anyMatch(caught ->
+                                canCatchNpe(caught.getParameter().getTree().getType()))) {
+                            return true;
+                        }
+                    }
+                    child = parent;
+                }
+                return false;
             }
 
-            private boolean isNeverNull(Expression expression, boolean inspectVisibleMethod) {
+            private boolean canCatchNpe(JavaType type) {
+                if (type instanceof JavaType.MultiCatch) {
+                    return ((JavaType.MultiCatch) type).getThrowableTypes().stream().anyMatch(this::canCatchNpe);
+                }
+                return TypeUtils.isOfClassType(type, "java.lang.NullPointerException") ||
+                        TypeUtils.isOfClassType(type, "java.lang.RuntimeException") ||
+                        TypeUtils.isOfClassType(type, "java.lang.Exception") ||
+                        TypeUtils.isOfClassType(type, "java.lang.Throwable");
+            }
+
+            private boolean isKnownNonNullReceiver(Expression expression) {
+                return isKnownNonNullReceiver(expression, true);
+            }
+
+            private boolean isKnownNonNullReceiver(Expression expression, boolean inspectVisibleMethod) {
                 Expression e = expression.unwrap();
                 if (e instanceof J.Literal) {
                     return ((J.Literal) e).getValue() instanceof String;
@@ -130,7 +163,7 @@ public class NoToStringOnStringType extends Recipe {
                         return super.visitMethodDeclaration(declaration, result);
                     }
                 }.visit(cu, returned);
-                return returned.get() != null && isNeverNull(returned.get(), false);
+                return returned.get() != null && isKnownNonNullReceiver(returned.get(), false);
             }
         });
     }
