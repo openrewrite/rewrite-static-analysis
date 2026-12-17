@@ -40,7 +40,7 @@ final class StringConversion {
     }
 
     static boolean createsConstantExpression(Cursor cursor, Expression replacement) {
-        if (!potentiallyConstant(replacement) || isDiscardedLocalAssignment(cursor)) {
+        if (!potentiallyConstant(cursor, replacement) || isDiscardedLocalAssignment(cursor)) {
             return false;
         }
         Object child = cursor.getValue();
@@ -53,7 +53,7 @@ final class StringConversion {
             if (value instanceof J.Binary) {
                 J.Binary binary = (J.Binary) value;
                 Expression other = binary.getLeft() == child ? binary.getRight() : binary.getLeft();
-                if (!potentiallyConstant(other)) {
+                if (!potentiallyConstant(cursor, other)) {
                     return false;
                 }
                 if (binary.getOperator() == J.Binary.Type.Addition && TypeUtils.isString(binary.getType())) {
@@ -69,9 +69,9 @@ final class StringConversion {
                 }
             } else if (value instanceof J.Ternary) {
                 J.Ternary ternary = (J.Ternary) value;
-                if (ternary.getCondition() != child && !potentiallyConstant(ternary.getCondition()) ||
-                        ternary.getTruePart() != child && !potentiallyConstant(ternary.getTruePart()) ||
-                        ternary.getFalsePart() != child && !potentiallyConstant(ternary.getFalsePart())) {
+                if (ternary.getCondition() != child && !potentiallyConstant(cursor, ternary.getCondition()) ||
+                        ternary.getTruePart() != child && !potentiallyConstant(cursor, ternary.getTruePart()) ||
+                        ternary.getFalsePart() != child && !potentiallyConstant(cursor, ternary.getFalsePart())) {
                     return false;
                 }
             } else if (value instanceof J.VariableDeclarations.NamedVariable) {
@@ -95,7 +95,7 @@ final class StringConversion {
             return false;
         }
         J.Assignment assignment = assignmentCursor.getValue();
-        if (!(assignment.getVariable() instanceof J.Identifier) || !potentiallyConstant(assignment.getAssignment())) {
+        if (!(assignment.getVariable() instanceof J.Identifier) || !potentiallyConstant(cursor, assignment.getAssignment())) {
             return false;
         }
         J.Identifier variable = (J.Identifier) assignment.getVariable();
@@ -147,7 +147,35 @@ final class StringConversion {
                 type != JavaType.Primitive.Null && type != JavaType.Primitive.Void && type != JavaType.Primitive.None;
     }
 
-    private static boolean potentiallyConstant(Expression expression) {
+    // A final parameter has no initializer and cannot be a Java constant variable.
+    private static boolean isParameter(Cursor cursor, JavaType.Variable variable) {
+        for (Cursor scope = cursor; !scope.isRoot(); scope = scope.getParentTreeCursor()) {
+            Object tree = scope.getValue();
+            List<? extends J> parameters;
+            if (tree instanceof J.MethodDeclaration) {
+                parameters = ((J.MethodDeclaration) tree).getParameters();
+            } else if (tree instanceof J.Lambda) {
+                parameters = ((J.Lambda) tree).getParameters().getParameters();
+            } else {
+                continue;
+            }
+            for (J parameter : parameters) {
+                if (parameter instanceof J.VariableDeclarations) {
+                    for (J.VariableDeclarations.NamedVariable named : ((J.VariableDeclarations) parameter).getVariables()) {
+                        if (variable.equals(named.getVariableType())) {
+                            return true;
+                        }
+                    }
+                } else if (parameter instanceof J.Identifier &&
+                        variable.equals(((J.Identifier) parameter).getFieldType())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean potentiallyConstant(Cursor cursor, Expression expression) {
         Expression e = expression.unwrap();
         if (!constantType(e.getType())) {
             return false;
@@ -157,7 +185,7 @@ final class StringConversion {
         }
         if (e instanceof J.Identifier) {
             JavaType.Variable variable = ((J.Identifier) e).getFieldType();
-            return variable == null || variable.hasFlags(Flag.Final);
+            return variable == null || variable.hasFlags(Flag.Final) && !isParameter(cursor, variable);
         }
         if (e instanceof J.FieldAccess) {
             JavaType.Variable variable = ((J.FieldAccess) e).getName().getFieldType();
@@ -168,24 +196,24 @@ final class StringConversion {
         if (e instanceof J.MethodInvocation) {
             J.MethodInvocation method = (J.MethodInvocation) e;
             if (TO_STRING.matches(method) && method.getSelect() != null) {
-                return potentiallyConstant(method.getSelect());
+                return potentiallyConstant(cursor, method.getSelect());
             }
             return VALUE_OF.matches(method) && method.getArguments().size() == 1 &&
-                    potentiallyConstant(method.getArguments().get(0));
+                    potentiallyConstant(cursor, method.getArguments().get(0));
         }
         if (e instanceof J.Binary) {
-            return potentiallyConstant(((J.Binary) e).getLeft()) && potentiallyConstant(((J.Binary) e).getRight());
+            return potentiallyConstant(cursor, ((J.Binary) e).getLeft()) && potentiallyConstant(cursor, ((J.Binary) e).getRight());
         }
         if (e instanceof J.Unary) {
-            return !((J.Unary) e).getOperator().isModifying() && potentiallyConstant(((J.Unary) e).getExpression());
+            return !((J.Unary) e).getOperator().isModifying() && potentiallyConstant(cursor, ((J.Unary) e).getExpression());
         }
         if (e instanceof J.TypeCast) {
-            return potentiallyConstant(((J.TypeCast) e).getExpression());
+            return potentiallyConstant(cursor, ((J.TypeCast) e).getExpression());
         }
         if (e instanceof J.Ternary) {
             J.Ternary ternary = (J.Ternary) e;
-            return potentiallyConstant(ternary.getCondition()) && potentiallyConstant(ternary.getTruePart()) &&
-                    potentiallyConstant(ternary.getFalsePart());
+            return potentiallyConstant(cursor, ternary.getCondition()) && potentiallyConstant(cursor, ternary.getTruePart()) &&
+                    potentiallyConstant(cursor, ternary.getFalsePart());
         }
         return false;
     }

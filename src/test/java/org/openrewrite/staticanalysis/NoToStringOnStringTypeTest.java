@@ -34,6 +34,24 @@ class NoToStringOnStringTypeTest implements RewriteTest {
     }
 
     @Test
+    void removeConversionBesideFinalStringParameter() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String method(final String value) { return value.toString() + "x"; }
+              }
+              """,
+            """
+              class A {
+                  String method(final String value) { return value + "x"; }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void retainCallsThatWouldCreateConstantConcatenations() {
         rewriteRun(
           java(
