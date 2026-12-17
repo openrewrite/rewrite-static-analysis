@@ -21,16 +21,20 @@ import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.AnnotationMatcher;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.service.AnnotationService;
 import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.time.Duration;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static java.util.Collections.singleton;
 
@@ -40,6 +44,7 @@ public class NoToStringOnStringType extends Recipe {
     private static final MethodMatcher TO_STRING = new MethodMatcher("java.lang.String toString()");
     private static final MethodMatcher TRIM = new MethodMatcher("java.lang.String trim()");
     private static final MethodMatcher VALUE_OF = new MethodMatcher("java.lang.String valueOf(..)");
+    private static final MethodMatcher VALUE_OF_OBJECT = new MethodMatcher("java.lang.String valueOf(java.lang.Object)");
 
     @Getter
     final String displayName = "Unnecessary `String#toString`";
@@ -78,6 +83,10 @@ public class NoToStringOnStringType extends Recipe {
             }
 
             private boolean isNeverNull(Expression expression) {
+                return isNeverNull(expression, true);
+            }
+
+            private boolean isNeverNull(Expression expression, boolean inspectVisibleMethod) {
                 Expression e = expression.unwrap();
                 if (e instanceof J.Literal) {
                     return ((J.Literal) e).getValue() instanceof String;
@@ -89,9 +98,39 @@ public class NoToStringOnStringType extends Recipe {
                     return ((J.Binary) e).getOperator() == J.Binary.Type.Addition && TypeUtils.isString(e.getType());
                 }
                 // These final String APIs return a nonnull String whenever they complete normally.
-                return e instanceof J.MethodInvocation && (TO_STRING.matches(e) ||
-                        TRIM.matches(e) ||
-                        VALUE_OF.matches(e));
+                if (!(e instanceof J.MethodInvocation)) {
+                    return false;
+                }
+                J.MethodInvocation call = (J.MethodInvocation) e;
+                if (TO_STRING.matches(call) || TRIM.matches(call)) {
+                    return true;
+                }
+                if (VALUE_OF.matches(call)) {
+                    // An arbitrary Object.toString override may itself return null.
+                    return !VALUE_OF_OBJECT.matches(call) || TypeUtils.isString(call.getArguments().get(0).getType()) ||
+                            J.Literal.isLiteralValue(call.getArguments().get(0), null);
+                }
+                JavaType.Method called = call.getMethodType();
+                J.CompilationUnit cu = getCursor().firstEnclosing(J.CompilationUnit.class);
+                if (!inspectVisibleMethod || called == null || cu == null ||
+                        !called.hasFlags(Flag.Static) && !called.hasFlags(Flag.Private) && !called.hasFlags(Flag.Final)) {
+                    return false;
+                }
+                AtomicReference<Expression> returned = new AtomicReference<>();
+                new JavaIsoVisitor<AtomicReference<Expression>>() {
+                    @Override
+                    public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration declaration,
+                                                                      AtomicReference<Expression> result) {
+                        if (called.equals(declaration.getMethodType()) && declaration.getBody() != null &&
+                                declaration.getBody().getStatements().size() == 1 &&
+                                declaration.getBody().getStatements().get(0) instanceof J.Return) {
+                            result.set(((J.Return) declaration.getBody().getStatements().get(0)).getExpression());
+                            return declaration;
+                        }
+                        return super.visitMethodDeclaration(declaration, result);
+                    }
+                }.visit(cu, returned);
+                return returned.get() != null && isNeverNull(returned.get(), false);
             }
         });
     }

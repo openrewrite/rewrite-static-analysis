@@ -140,6 +140,25 @@ class NoToStringOnStringTypeTest implements RewriteTest {
         );
     }
 
+    @Test
+    void retainValueOfWhenAnObjectReturnsNullFromToString() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String test(Object value) {
+                      try {
+                          return String.valueOf(value).toString();
+                      } catch (NullPointerException failure) {
+                          return "caught";
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @SuppressWarnings("StringOperationCanBeSimplified")
     @Test
@@ -253,6 +272,17 @@ class NoToStringOnStringTypeTest implements RewriteTest {
               class Test {
                   static void method1() {
                       String str = method2().toString();
+                  }
+
+                  static String method2() {
+                      return "";
+                  }
+              }
+              """,
+            """
+              class Test {
+                  static void method1() {
+                      String str = method2();
                   }
 
                   static String method2() {
