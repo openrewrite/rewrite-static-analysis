@@ -20,7 +20,9 @@ import org.openrewrite.Cursor;
 import org.openrewrite.Tree;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.Statement;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 
@@ -29,7 +31,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Repeated reads and conventional getters, with visible effectful getter bodies excluded. */
+/** Repeated reads, visible pure methods and conventional getters or record accessors. */
 final class RepeatableNullCheck {
     private RepeatableNullCheck() {
     }
@@ -38,7 +40,7 @@ final class RepeatableNullCheck {
         return isRepeatable(expression, cursor, new HashSet<>());
     }
 
-    private static boolean isRepeatable(Expression expression, Cursor cursor, Set<String> inspecting) {
+    private static boolean isRepeatable(Expression expression, Cursor cursor, Set<JavaType.Method> inspecting) {
         Expression e = expression.unwrap();
         if (e instanceof J.Literal || e instanceof J.Identifier) {
             return true;
@@ -80,23 +82,49 @@ final class RepeatableNullCheck {
         String name = call.getSimpleName();
         boolean getterName = name.length() > 3 && name.startsWith("get") && Character.isUpperCase(name.charAt(3)) ||
                 name.length() > 2 && name.startsWith("is") && Character.isUpperCase(name.charAt(2));
-        if (!getterName || call.getArguments().stream().anyMatch(argument -> !(argument instanceof J.Empty)) ||
+        boolean noArguments = call.getArguments().stream().allMatch(argument -> argument instanceof J.Empty);
+        if (call.getArguments().stream().anyMatch(argument -> !(argument instanceof J.Empty) &&
+                !isRepeatable(argument, cursor, inspecting)) ||
                 call.getSelect() != null && !isRepeatable(call.getSelect(), cursor, inspecting)) {
             return false;
         }
         JavaType.Method called = call.getMethodType();
         J.CompilationUnit cu = cursor.firstEnclosing(J.CompilationUnit.class);
         if (called == null || cu == null) {
-            return true;
+            return getterName && noArguments;
         }
         AtomicReference<J.MethodDeclaration> visible = new AtomicReference<>();
+        AtomicBoolean recordAccessor = new AtomicBoolean(noArguments && !called.hasFlags(Flag.Static) &&
+                called.getDeclaringType().getKind() == JavaType.FullyQualified.Kind.Record &&
+                called.getDeclaringType().getMembers().stream().anyMatch(member ->
+                        member.getName().equals(name) && !member.hasFlags(Flag.Static)));
         new JavaIsoVisitor<AtomicReference<J.MethodDeclaration>>() {
+            @Override
+            public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration declaration,
+                                                            AtomicReference<J.MethodDeclaration> found) {
+                if (noArguments && declaration.getKind() == J.ClassDeclaration.Kind.Type.Record &&
+                        declaration.getType() != null && declaration.getPrimaryConstructor() != null &&
+                        declaration.getType().getFullyQualifiedName().equals(
+                                called.getDeclaringType().getFullyQualifiedName())) {
+                    for (Statement component : declaration.getPrimaryConstructor()) {
+                        if (component instanceof J.VariableDeclarations) {
+                            for (J.VariableDeclarations.NamedVariable variable : ((J.VariableDeclarations) component).getVariables()) {
+                                if (variable.getSimpleName().equals(name)) {
+                                    recordAccessor.set(true);
+                                }
+                            }
+                        }
+                    }
+                }
+                return super.visitClassDeclaration(declaration, found);
+            }
+
             @Override
             public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method,
                                                               AtomicReference<J.MethodDeclaration> found) {
                 JavaType.Method declared = method.getMethodType();
                 if (declared != null && declared.getName().equals(called.getName()) &&
-                        declared.getParameterTypes().isEmpty() &&
+                        declared.getParameterTypes().equals(called.getParameterTypes()) &&
                         declared.getDeclaringType().getFullyQualifiedName().equals(
                                 called.getDeclaringType().getFullyQualifiedName())) {
                     found.set(method);
@@ -107,11 +135,10 @@ final class RepeatableNullCheck {
         }.visit(cu, visible);
         J.MethodDeclaration method = visible.get();
         if (method == null || method.getBody() == null) {
-            // Getter names retain their established convention when no implementation is visible.
-            return true;
+            // Unavailable bodies retain the getter convention and implicit record accessors.
+            return noArguments && (getterName || method == null && recordAccessor.get());
         }
-        String key = called.getDeclaringType().getFullyQualifiedName() + "." + name;
-        if (!inspecting.add(key)) {
+        if (!inspecting.add(called)) {
             return false;
         }
         try {
@@ -179,7 +206,7 @@ final class RepeatableNullCheck {
             }.visit(method.getBody(), effects);
             return !effects.get();
         } finally {
-            inspecting.remove(key);
+            inspecting.remove(called);
         }
     }
 }

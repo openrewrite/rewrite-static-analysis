@@ -17,6 +17,7 @@ package org.openrewrite.staticanalysis;
 
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -210,6 +211,141 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
 
                   boolean test() {
                       return "expected".equals(getValue());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preservePlainMethodsRegardlessOfTheirName() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String name;
+
+                  String name() {
+                      return name;
+                  }
+
+                  String name(int ignored) {
+                      return name;
+                  }
+
+                  boolean test() {
+                      return name() != null && "x".equals(name());
+                  }
+
+                  boolean withArgument() {
+                      return name(0) != null && "x".equals(name(0));
+                  }
+              }
+              """,
+            """
+              class A {
+                  String name;
+
+                  String name() {
+                      return name;
+                  }
+
+                  String name(int ignored) {
+                      return name;
+                  }
+
+                  boolean test() {
+                      return "x".equals(name());
+                  }
+
+                  boolean withArgument() {
+                      return "x".equals(name(0));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveImplicitRecordAccessors() {
+        rewriteRun(
+          java(
+            """
+              record R(String name) {
+                  boolean test() {
+                      return name() != null && "x".equals(name());
+                  }
+              }
+              """,
+            """
+              record R(String name) {
+                  boolean test() {
+                      return "x".equals(name());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveRecordAccessorsFromTheClassPath() {
+        rewriteRun(
+          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn("record R(String value) {}")),
+          java(
+            """
+              class A {
+                  boolean test(R record) {
+                      return record.value() != null && "x".equals(record.value());
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(R record) {
+                      return "x".equals(record.value());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainEffectfulExplicitRecordAccessors() {
+        rewriteRun(
+          java(
+            """
+              record R(String value) {
+                  static int calls;
+
+                  public String value() {
+                      calls++;
+                      return value;
+                  }
+
+                  boolean test() {
+                      return value() != null && "x".equals(value());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainUnknownNonGetterCalls() {
+        rewriteRun(
+          java(
+            """
+              interface Values {
+                  String next();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return values.next() != null && "x".equals(values.next());
                   }
               }
               """
