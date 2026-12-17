@@ -30,6 +30,91 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
         spec.recipe(new CompareEnumsWithEqualityOperator());
     }
 
+    @Test
+    void keepExplicitSuperReceivers() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              enum Example {
+                  ONE;
+
+                  boolean same(Object other) {
+                      return super.equals(other);
+                  }
+
+                  boolean different(Object other) {
+                      return !super.equals(other);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepQualifiedSuperReceivers() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              enum Example {
+                  ONE;
+
+                  class Nested {
+                      boolean same(Object other) {
+                          return Example.super.equals(other);
+                      }
+
+                      boolean different(Object other) {
+                          return !Example.super.equals(other);
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void compareExplicitThisReceivers() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              enum Example {
+                  ONE;
+
+                  boolean same(Object other) {
+                      return this.equals(other);
+                  }
+
+                  class Nested {
+                      boolean same(Object other) {
+                          return Example.this.equals(other);
+                      }
+                  }
+              }
+              """,
+            """
+              enum Example {
+                  ONE;
+
+                  boolean same(Object other) {
+                      return this == other;
+                  }
+
+                  class Nested {
+                      boolean same(Object other) {
+                          return Example.this == other;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     //language=java
     SourceSpecs enumA = java(
       """
