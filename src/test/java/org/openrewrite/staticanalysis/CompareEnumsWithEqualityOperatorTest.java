@@ -40,6 +40,71 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
         """
     );
 
+    @Test
+    void keepEqualsForIncomparableOperands() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  enum First { VALUE }
+                  enum Second { VALUE }
+
+                  boolean otherEnum() {
+                      return First.VALUE.equals(Second.VALUE);
+                  }
+
+                  boolean string() {
+                      return First.VALUE.equals("VALUE");
+                  }
+
+                  boolean primitive() {
+                      return First.VALUE.equals(1);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void compareAssignableReferenceOperands() {
+        rewriteRun(
+          enumA,
+          //language=java
+          java(
+            """
+              import a.A;
+              import java.io.Serializable;
+              class Test {
+                  boolean method(Object object, Enum<?> value, Serializable serializable, Comparable<?> comparable) {
+                      return A.FOO.equals(object) || A.FOO.equals(value) ||
+                             A.FOO.equals(serializable) || A.FOO.equals(comparable) || A.FOO.equals(null);
+                  }
+
+                  <E extends Enum<E>> boolean generic(E left, E right) {
+                      return left.equals(right);
+                  }
+              }
+              """,
+            """
+              import a.A;
+              import java.io.Serializable;
+              class Test {
+                  boolean method(Object object, Enum<?> value, Serializable serializable, Comparable<?> comparable) {
+                      return A.FOO == object || A.FOO == value ||
+                             A.FOO == serializable || A.FOO == comparable || A.FOO == null;
+                  }
+
+                  <E extends Enum<E>> boolean generic(E left, E right) {
+                      return left == right;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @SuppressWarnings("StatementWithEmptyBody")
     @Test
