@@ -125,6 +125,11 @@ public class InlineVariable extends Recipe {
                     return false;
                 }
                 if (last instanceof J.Return) {
+                    // A chained call infers its result from the lambda. Its attributed return type
+                    // already incorporates the local's target and cannot pin a fresh wildcard capture.
+                    if (capturesWildcard(value.unwrap()) && inferredLambdaResult()) {
+                        return false;
+                    }
                     JavaType targetType = returnTargetType();
                     if (TypeUtils.isOfType(variableType, targetType) ||
                             targetType instanceof JavaType.Primitive &&
@@ -187,16 +192,83 @@ public class InlineVariable extends Recipe {
                 return type;
             }
 
+            private boolean isDiamond(J.NewClass constructor) {
+                if (!(constructor.getClazz() instanceof J.ParameterizedType)) {
+                    return false;
+                }
+                List<Expression> parameters = ((J.ParameterizedType) constructor.getClazz()).getTypeParameters();
+                return parameters != null && parameters.stream().anyMatch(J.Empty.class::isInstance);
+            }
+
+            private boolean capturesWildcard(Expression value) {
+                if (!(value instanceof J.NewClass) || !isDiamond((J.NewClass) value) ||
+                        !(value.getType() instanceof JavaType.Parameterized)) {
+                    return false;
+                }
+                J.NewClass constructor = (J.NewClass) value;
+                JavaType.Method method = constructor.getConstructorType();
+                if (method == null) {
+                    return false;
+                }
+                List<JavaType> parameters = declaredMethod(method).getParameterTypes();
+                List<JavaType> declared = method.getDeclaringType().getTypeParameters();
+                List<JavaType> inferred = ((JavaType.Parameterized) value.getType()).getTypeParameters();
+                for (int i = 0; i < parameters.size() && i < constructor.getArguments().size(); i++) {
+                    // Only a direct T parameter can infer T as Constructor<CAP> from Constructor<?>.
+                    int index = declared.indexOf(parameters.get(i));
+                    JavaType argument = constructor.getArguments().get(i).getType();
+                    if (index >= 0 && index < inferred.size() && argument instanceof JavaType.Parameterized &&
+                            TypeUtils.isOfType(inferred.get(index), argument) &&
+                            ((JavaType.Parameterized) argument).getTypeParameters().stream().anyMatch(t ->
+                                    t instanceof JavaType.GenericTypeVariable && "?".equals(((JavaType.GenericTypeVariable) t).getName()))) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            private boolean inferredLambdaResult() {
+                Cursor cursor = getCursor().dropParentUntil(t -> t instanceof J.Lambda || t instanceof J.MethodDeclaration ||
+                        t instanceof J.ClassDeclaration || t == Cursor.ROOT_VALUE);
+                if (!(cursor.getValue() instanceof J.Lambda)) {
+                    return false;
+                }
+                Cursor parent = cursor.getParentTreeCursor();
+                if (!(parent.getValue() instanceof J.MethodInvocation)) {
+                    return false;
+                }
+                J.MethodInvocation call = parent.getValue();
+                JavaType.Method method = call.getMethodType();
+                Object next = parent.getParentTreeCursor().getValue();
+                if (!(next instanceof J.MethodInvocation) || ((J.MethodInvocation) next).getSelect() != call ||
+                        call.getTypeParameters() != null || method == null) {
+                    return false;
+                }
+                JavaType.Method declared = declaredMethod(method);
+                int index = call.getArguments().indexOf(cursor.<J.Lambda>getValue());
+                if (index < 0 || index >= declared.getParameterTypes().size() || declared.getDeclaredFormalTypeNames().isEmpty()) {
+                    return false;
+                }
+                JavaType.FullyQualified type = TypeUtils.asFullyQualified(declared.getParameterTypes().get(index));
+                JavaType.Method sam = type == null ? null : UseLambdaForFunctionalInterface.functionalInterfaceMethod(type);
+                if (sam == null) {
+                    return false;
+                }
+                JavaType result = lambdaReturnType(type, sam);
+                if (result instanceof JavaType.GenericTypeVariable && "?".equals(((JavaType.GenericTypeVariable) result).getName())) {
+                    List<JavaType> bounds = ((JavaType.GenericTypeVariable) result).getBounds();
+                    result = bounds.isEmpty() ? result : bounds.get(0);
+                }
+                return result instanceof JavaType.GenericTypeVariable &&
+                        declared.getDeclaredFormalTypeNames().contains(((JavaType.GenericTypeVariable) result).getName());
+            }
+
             private boolean needsDeclarationContext(Expression value, JavaType variableType) {
                 Expression unwrapped = value.unwrap();
                 if (unwrapped instanceof J.NewClass) {
                     J.NewClass constructor = (J.NewClass) unwrapped;
-                    if (constructor.getClazz() instanceof J.ParameterizedType) {
-                        List<Expression> parameters = ((J.ParameterizedType) constructor.getClazz()).getTypeParameters();
-                        if (parameters != null && parameters.stream().anyMatch(J.Empty.class::isInstance)) {
-                            return contextSensitiveArguments(constructor.getConstructorType(), constructor.getArguments());
-                        }
-                    }
+                    return isDiamond(constructor) &&
+                            contextSensitiveArguments(constructor.getConstructorType(), constructor.getArguments());
                 } else if (unwrapped instanceof J.MethodInvocation) {
                     J.MethodInvocation invocation = (J.MethodInvocation) unwrapped;
                     JavaType.Method method = invocation.getMethodType();
