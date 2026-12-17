@@ -414,4 +414,182 @@ class CollapsibleIfStatementsTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void wrapInnerTernaryBeforeAnd() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c, boolean d) {
+                      if (a) {
+                          if (b ? c : d) {
+                              System.out.println(a);
+                          }
+                      }
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c, boolean d) {
+                      if (a && (b ? c : d)) {
+                          System.out.println(a);
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void wrapOuterTernaryBeforeAnd() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c, boolean d) {
+                      if (a ? b : c) {
+                          if (d) {
+                              System.out.println(a);
+                          }
+                      }
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c, boolean d) {
+                      if ((a ? b : c) && d) {
+                          System.out.println(a);
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void wrapInnerAssignmentBeforeAnd() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c) {
+                      if (a) {
+                          if (b = c) {
+                              System.out.println(a);
+                          }
+                      }
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c) {
+                      if (a && (b = c)) {
+                          System.out.println(a);
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void wrapOuterAssignmentBeforeAnd() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c) {
+                      if (a = b) {
+                          if (c) {
+                              System.out.println(a);
+                          }
+                      }
+                      System.out.println(a);
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c) {
+                      if ((a = b) && c) {
+                          System.out.println(a);
+                      }
+                      System.out.println(a);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void wrapInnerCompoundAssignmentBeforeAnd() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c) {
+                      if (a) {
+                          if (b |= c) {
+                              System.out.println(a);
+                          }
+                      }
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c) {
+                      if (a && (b |= c)) {
+                          System.out.println(a);
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void wrapOuterCompoundAssignmentBeforeAnd() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c) {
+                      if (a &= b) {
+                          if (c) {
+                              System.out.println(a);
+                          }
+                      }
+                      System.out.println(a);
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void test(boolean a, boolean b, boolean c) {
+                      if ((a &= b) && c) {
+                          System.out.println(a);
+                      }
+                      System.out.println(a);
+                  }
+              }
+              """
+          )
+        );
+    }
 }
