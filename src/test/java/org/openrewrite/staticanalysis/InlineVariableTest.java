@@ -31,6 +31,122 @@ class InlineVariableTest implements RewriteTest {
     }
 
     @Test
+    void preserveDiamondTargetForWildcardCaptureInMap() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.lang.reflect.AnnotatedElement;
+              import java.lang.reflect.Constructor;
+              import java.util.List;
+              import java.util.stream.Collectors;
+              import java.util.stream.Stream;
+
+              class Test {
+                  interface Annotated<T> {}
+                  static class IncludesClassfile<T extends AnnotatedElement> implements Annotated<T> {
+                      IncludesClassfile(T element, List<String> annotations) {}
+                  }
+                  interface MethodInfo {
+                      Object get() throws ClassNotFoundException;
+                      List<String> annotations();
+                  }
+
+                  List<Annotated<Constructor<?>>> find(Stream<MethodInfo> methods) {
+                      return methods.map(methodInfo -> {
+                          try {
+                              final IncludesClassfile<Constructor<?>> annotated = new IncludesClassfile<>(
+                                  (Constructor<?>) methodInfo.get(), methodInfo.annotations());
+                              return annotated;
+                          } catch (ClassNotFoundException e) {
+                              return null;
+                          }
+                      }).filter(a -> a != null).collect(Collectors.toList());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void inlineConstructorsWithStableTypeArguments() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.lang.reflect.Constructor;
+              import java.util.stream.Stream;
+
+              class Test {
+                  static class Box<T> {
+                      Box(T value) {}
+                  }
+
+                  Stream<Box<String>> concrete(Stream<String> values) {
+                      return values.map(value -> {
+                          Box<String> box = new Box<>(value);
+                          return box;
+                      }).filter(box -> box != null);
+                  }
+
+                  Stream<Box<Constructor<?>>> explicit(Stream<Constructor<?>> values) {
+                      return values.map(value -> {
+                          Box<Constructor<?>> box = new Box<Constructor<?>>(value);
+                          return box;
+                      }).filter(box -> box != null);
+                  }
+
+                  Stream<Box<Constructor<?>>> witness(Stream<Constructor<?>> values) {
+                      return values.<Box<Constructor<?>>>map(value -> {
+                          Box<Constructor<?>> box = new Box<>(value);
+                          return box;
+                      }).filter(box -> box != null);
+                  }
+
+                  Box<Constructor<?>> fixed(Constructor<?> value) {
+                      Box<Constructor<?>> box = new Box<>(value);
+                      return box;
+                  }
+              }
+              """,
+            """
+              import java.lang.reflect.Constructor;
+              import java.util.stream.Stream;
+
+              class Test {
+                  static class Box<T> {
+                      Box(T value) {}
+                  }
+
+                  Stream<Box<String>> concrete(Stream<String> values) {
+                      return values.map(value -> {
+                          return new Box<>(value);
+                      }).filter(box -> box != null);
+                  }
+
+                  Stream<Box<Constructor<?>>> explicit(Stream<Constructor<?>> values) {
+                      return values.map(value -> {
+                          return new Box<Constructor<?>>(value);
+                      }).filter(box -> box != null);
+                  }
+
+                  Stream<Box<Constructor<?>>> witness(Stream<Constructor<?>> values) {
+                      return values.<Box<Constructor<?>>>map(value -> {
+                          return new Box<>(value);
+                      }).filter(box -> box != null);
+                  }
+
+                  Box<Constructor<?>> fixed(Constructor<?> value) {
+                      return new Box<>(value);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void inlineSafeGenericExpressionsWithWiderReturn() {
         rewriteRun(
           //language=java
