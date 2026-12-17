@@ -33,6 +33,385 @@ class NoToStringOnStringTypeTest implements RewriteTest {
         spec.recipe(new NoToStringOnStringType());
     }
 
+    @Test
+    void retainCallsThatWouldCreateConstantConcatenations() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String left() { return "x".toString() + "y"; }
+                  String right() { return "y" + "x".toString(); }
+                  String grouped() { return (("x".toString())) + "y"; }
+                  String conditional() { return (true ? "x".toString() : "x") + "y"; }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCallsThatWouldCreateConstantVariables() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  final String field = "x".toString();
+                  String fieldConcat() { return field + "y"; }
+                  String local() {
+                      final String value = "x".toString();
+                      return value + "y";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCallsInPotentiallyConstantLoopConditions() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int method() {
+                      while ("x".toString() == "x") {}
+                      return 1;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainPotentiallyNullReceiver() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String caught(String value) {
+                      try {
+                          return value.toString();
+                      } catch (NullPointerException e) {
+                          return "caught";
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCallsWhenBothConcatOperandsCanLoseTheirConversion() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String method() { return "x".toString() + "y".toString(); }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeCallsInContextsWithPreservedNullAndIdentityBehavior() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String literal() { return "x".toString(); }
+                  String concat(String prefix) { return (prefix + "x").toString(); }
+                  String allocated() { return new String("x").toString(); }
+              }
+              """,
+            """
+              class A {
+                  String literal() { return "x"; }
+                  String concat(String prefix) { return (prefix + "x"); }
+                  String allocated() { return new String("x"); }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainValueOfWhenAnObjectReturnsNullFromToString() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String test(Object value) {
+                      try {
+                          return String.valueOf(value).toString();
+                      } catch (NullPointerException failure) {
+                          return "caught";
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void rewriteUncaughtNullableReceivers() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String reference(String value) { return value.toString(); }
+                  String call() { return nullable().toString(); }
+                  String nullable() { return null; }
+              }
+              """,
+            """
+              class A {
+                  String reference(String value) { return value; }
+                  String call() { return nullable(); }
+                  String nullable() { return null; }
+              }
+              """
+          )
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"NullPointerException", "RuntimeException", "Exception", "Throwable"})
+    void retainNullableReceiversInsideAnApplicableCatch(String exception) {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String method(String value) {
+                      try {
+                          return value.toString();
+                      } catch (%s failure) {
+                          return "caught";
+                      }
+                  }
+              }
+              """.formatted(exception)
+          )
+        );
+    }
+
+    @Test
+    void retainNullableReceiverInsideAMultiCatch() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String method(String value) {
+                      try {
+                          return value.toString();
+                      } catch (NullPointerException | IllegalArgumentException failure) {
+                          return "caught";
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveRewritesOutsideTheProtectedBody() {
+        rewriteRun(
+          java(
+            """
+              import java.util.function.Supplier;
+
+              class A {
+                  String catchAndFinally(String value) {
+                      try {
+                          return "done";
+                      } catch (NullPointerException failure) {
+                          return value.toString();
+                      } finally {
+                          String copy = value.toString();
+                      }
+                  }
+
+                  Supplier<String> lambda(String value) {
+                      try {
+                          return () -> value.toString();
+                      } catch (NullPointerException failure) {
+                          return () -> "caught";
+                      }
+                  }
+
+                  Supplier<String> anonymousClass(String value) {
+                      try {
+                          return new Supplier<String>() {
+                              public String get() {
+                                  return value.toString();
+                              }
+                          };
+                      } catch (NullPointerException failure) {
+                          return () -> "caught";
+                      }
+                  }
+              }
+              """,
+            """
+              import java.util.function.Supplier;
+
+              class A {
+                  String catchAndFinally(String value) {
+                      try {
+                          return "done";
+                      } catch (NullPointerException failure) {
+                          return value;
+                      } finally {
+                          String copy = value;
+                      }
+                  }
+
+                  Supplier<String> lambda(String value) {
+                      try {
+                          return () -> value;
+                      } catch (NullPointerException failure) {
+                          return () -> "caught";
+                      }
+                  }
+
+                  Supplier<String> anonymousClass(String value) {
+                      try {
+                          return new Supplier<String>() {
+                              public String get() {
+                                  return value;
+                              }
+                          };
+                      } catch (NullPointerException failure) {
+                          return () -> "caught";
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"IllegalArgumentException", "Error"})
+    void preserveRewritesWhenTheCatchDoesNotHandleNpe(String exception) {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String method(String value) {
+                      try {
+                          return value.toString();
+                      } catch (%s failure) {
+                          return "caught";
+                      }
+                  }
+              }
+              """.formatted(exception),
+            """
+              class A {
+                  String method(String value) {
+                      try {
+                          return value;
+                      } catch (%s failure) {
+                          return "caught";
+                      }
+                  }
+              }
+              """.formatted(exception)
+          )
+        );
+    }
+
+    @Test
+    void preserveNonNullLiteralRewritesInsideACatchingTry() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String method() {
+                      try {
+                          return "value".toString();
+                      } catch (NullPointerException failure) {
+                          return "caught";
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  String method() {
+                      try {
+                          return "value";
+                      } catch (NullPointerException failure) {
+                          return "caught";
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCallsProtectedByOuterTriesAndResourceInitialization() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  static class Resource implements AutoCloseable {
+                      public void close() {}
+                  }
+
+                  Resource open(String value) { return new Resource(); }
+
+                  String resource(String value) {
+                      try (Resource resource = open(value.toString())) {
+                          return "ok";
+                      } catch (NullPointerException failure) {
+                          return "caught";
+                      }
+                  }
+
+                  String nested(String value) {
+                      try {
+                          try {
+                              throw new IllegalArgumentException();
+                          } catch (IllegalArgumentException inner) {
+                              return value.toString();
+                          }
+                      } catch (NullPointerException outer) {
+                          return "caught";
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainScalaCallsWhenTheSameBodyCatchesNpe() {
+        rewriteRun(
+          scala(
+            """
+              class A {
+                def method(value: String): String = {
+                  try {
+                    value.toString()
+                  } catch {
+                    case _: NullPointerException => "caught"
+                  }
+                }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @SuppressWarnings("StringOperationCanBeSimplified")
     @Test

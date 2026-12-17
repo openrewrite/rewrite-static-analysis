@@ -30,6 +30,140 @@ class NoValueOfOnStringTypeTest implements RewriteTest {
         spec.recipe(new NoValueOfOnStringType());
     }
 
+    @Test
+    void retainCallsThatWouldCreateConstantConcatenations() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String left() { return String.valueOf("x") + "y"; }
+                  String right() { return "y" + String.valueOf("x"); }
+                  String grouped() { return ((String.valueOf("x"))) + "y"; }
+                  String conditional() { return (true ? String.valueOf("x") : "x") + "y"; }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCallsThatWouldCreateConstantVariables() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  final String field = String.valueOf("x");
+                  String fieldConcat() { return field + "y"; }
+                  String local() {
+                      final String value = String.valueOf("x");
+                      return value + "y";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCallsInPotentiallyConstantLoopConditions() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int method() {
+                      while (String.valueOf("x") == "x") {}
+                      return 1;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainBooleanConversionsWhoseConcatMayReturnAnInternedString() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String left(boolean value) { return String.valueOf(value) + ""; }
+                  String right(boolean value) { return "" + String.valueOf(value); }
+                  String chars() { return String.valueOf('a') + ""; }
+                  String ints() { return "" + String.valueOf(42); }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainCallsWhenBothConcatOperandsCanLoseTheirConversion() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String method() { return String.valueOf("x") + String.valueOf("y"); }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeCallsInContextsWithPreservedNullAndIdentityBehavior() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String literal() { return String.valueOf("x"); }
+                  String concat(int value) { return "value=" + String.valueOf(value); }
+                  String flag(boolean value) { return "value=" + String.valueOf(value); }
+              }
+              """,
+            """
+              class A {
+                  String literal() { return "x"; }
+                  String concat(int value) { return "value=" + value; }
+                  String flag(boolean value) { return "value=" + value; }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainConstantConversionsWhenTheOverwrittenValueCanBeRead() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String readByNextAssignment() {
+                      String value = "initial";
+                      value = "x" + String.valueOf(0);
+                      value = value == "x0" ? "interned" : "fresh";
+                      return value;
+                  }
+
+                  String readAfterAnException() {
+                      String value = "initial";
+                      try {
+                          value = "x" + String.valueOf(0);
+                          value = fail();
+                      } catch (IllegalStateException failure) {
+                          return value == "x0" ? "interned" : "fresh";
+                      }
+                      return value;
+                  }
+
+                  String fail() {
+                      throw new IllegalStateException();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @SuppressWarnings({
     "UnnecessaryCallToStringValueOf",
