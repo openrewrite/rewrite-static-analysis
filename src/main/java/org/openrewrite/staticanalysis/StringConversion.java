@@ -16,12 +16,17 @@
 package org.openrewrite.staticanalysis;
 
 import org.openrewrite.Cursor;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.Statement;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Removing a String conversion can introduce a constant expression. Constant concatenations are interned,
@@ -35,7 +40,7 @@ final class StringConversion {
     }
 
     static boolean createsConstantExpression(Cursor cursor, Expression replacement) {
-        if (!potentiallyConstant(replacement)) {
+        if (!potentiallyConstant(replacement) || isDiscardedLocalAssignment(cursor)) {
             return false;
         }
         Object child = cursor.getValue();
@@ -79,6 +84,62 @@ final class StringConversion {
             child = value;
         }
         return false;
+    }
+
+    private static boolean isDiscardedLocalAssignment(Cursor cursor) {
+        Cursor assignmentCursor = cursor;
+        while (!assignmentCursor.isRoot() && !(assignmentCursor.getValue() instanceof J.Assignment)) {
+            assignmentCursor = assignmentCursor.getParentTreeCursor();
+        }
+        if (assignmentCursor.isRoot() || !(assignmentCursor.getValue() instanceof J.Assignment)) {
+            return false;
+        }
+        J.Assignment assignment = assignmentCursor.getValue();
+        if (!(assignment.getVariable() instanceof J.Identifier) || !potentiallyConstant(assignment.getAssignment())) {
+            return false;
+        }
+        J.Identifier variable = (J.Identifier) assignment.getVariable();
+        JavaType.Variable type = variable.getFieldType();
+        if (type == null || !(type.getOwner() instanceof JavaType.Method)) {
+            return false;
+        }
+        Cursor parent = assignmentCursor.getParentTreeCursor();
+        if (!(parent.getValue() instanceof J.Block)) {
+            return false;
+        }
+        List<Statement> statements = ((J.Block) parent.getValue()).getStatements();
+        int index = statements.indexOf(assignment);
+        if (index < 0 || index + 1 >= statements.size() || !(statements.get(index + 1) instanceof J.Assignment)) {
+            return false;
+        }
+        J.Assignment next = (J.Assignment) statements.get(index + 1);
+        if (!(next.getVariable() instanceof J.Identifier) ||
+                !type.equals(((J.Identifier) next.getVariable()).getFieldType())) {
+            return false;
+        }
+        // A declaration in this block keeps the discarded value out of an enclosing catch or finally.
+        boolean declaredHere = false;
+        for (int i = 0; i < index && !declaredHere; i++) {
+            if (statements.get(i) instanceof J.VariableDeclarations) {
+                for (J.VariableDeclarations.NamedVariable declared : ((J.VariableDeclarations) statements.get(i)).getVariables()) {
+                    declaredHere |= type.equals(declared.getVariableType());
+                }
+            }
+        }
+        if (!declaredHere) {
+            return false;
+        }
+        AtomicBoolean read = new AtomicBoolean();
+        new JavaIsoVisitor<AtomicBoolean>() {
+            @Override
+            public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                if (type.equals(identifier.getFieldType())) {
+                    found.set(true);
+                }
+                return identifier;
+            }
+        }.visit(next.getAssignment(), read);
+        return !read.get();
     }
 
     private static boolean constantType(JavaType type) {

@@ -131,6 +131,39 @@ class NoValueOfOnStringTypeTest implements RewriteTest {
         );
     }
 
+    @Test
+    void retainConstantConversionsWhenTheOverwrittenValueCanBeRead() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String readByNextAssignment() {
+                      String value = "initial";
+                      value = "x" + String.valueOf(0);
+                      value = value == "x0" ? "interned" : "fresh";
+                      return value;
+                  }
+
+                  String readAfterAnException() {
+                      String value = "initial";
+                      try {
+                          value = "x" + String.valueOf(0);
+                          value = fail();
+                      } catch (IllegalStateException failure) {
+                          return value == "x0" ? "interned" : "fresh";
+                      }
+                      return value;
+                  }
+
+                  String fail() {
+                      throw new IllegalStateException();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @SuppressWarnings({
     "UnnecessaryCallToStringValueOf",
@@ -160,7 +193,7 @@ class NoValueOfOnStringTypeTest implements RewriteTest {
                   static void method(char[] data) {
                       String str = "changeMe";
                       str = String.valueOf(0);
-                      str = "changeMe" + String.valueOf(0);
+                      str = "changeMe" + 0;
                       str = String.valueOf(data);
                       str = "changeMe" + String.valueOf(data);
                       str = String.valueOf(data, 0, 0);
