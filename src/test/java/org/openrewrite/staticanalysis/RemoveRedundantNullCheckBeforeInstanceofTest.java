@@ -17,6 +17,7 @@ package org.openrewrite.staticanalysis;
 
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.java.JavaParser;
 import org.openrewrite.Issue;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
@@ -30,6 +31,328 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new RemoveRedundantNullCheckBeforeInstanceof());
+    }
+
+    @Test
+    void retainEffectfulRepeatedCalls() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+
+                  Object next() {
+                      return ++calls == 1 ? "expected" : null;
+                  }
+
+                  boolean direct() {
+                      return next() != null && next() instanceof String;
+                  }
+
+                  boolean reversed() {
+                      return null != next() && next() instanceof String;
+                  }
+
+                  boolean chained(boolean enabled) {
+                      return enabled && next() != null && next() instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainEffectfulFieldQualifiers() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+                  Object value;
+
+                  A next() {
+                      calls++;
+                      return this;
+                  }
+
+                  boolean test() {
+                      return next().value != null && next().value instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainImplicitToStringCalls() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  boolean test(Object value) {
+                      return (value + "") != null && (value + "") instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveExistingVolatileFieldRewrites() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  volatile Object value;
+
+                  boolean direct() {
+                      return value != null && value instanceof String;
+                  }
+
+                  boolean qualified() {
+                      return null != this.value && this.value instanceof String;
+                  }
+              }
+              """,
+            """
+              class A {
+                  volatile Object value;
+
+                  boolean direct() {
+                      return value instanceof String;
+                  }
+
+                  boolean qualified() {
+                      return this.value instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainGettersWhoseVisibleBodyHasEffects() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+
+                  String getValue() {
+                      calls++;
+                      return "expected";
+                  }
+
+                  boolean test() {
+                      return getValue() != null && getValue() instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void useThePlainGetterConventionWhenTheBodyIsNotVisible() {
+        rewriteRun(
+          java(
+            """
+              interface Values {
+                  String getValue();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return values.getValue() != null && values.getValue() instanceof String;
+                  }
+              }
+              """,
+            """
+              interface Values {
+                  String getValue();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return values.getValue() instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveAGetterWithALocalFieldRead() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String value;
+
+                  String getValue() {
+                      String result = value;
+                      return result;
+                  }
+
+                  boolean test() {
+                      return getValue() != null && getValue() instanceof String;
+                  }
+              }
+              """,
+            """
+              class A {
+                  String value;
+
+                  String getValue() {
+                      String result = value;
+                      return result;
+                  }
+
+                  boolean test() {
+                      return getValue() instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preservePlainMethodsRegardlessOfTheirName() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  Object value;
+
+                  Object value() {
+                      return value;
+                  }
+
+                  Object value(int ignored) {
+                      return value;
+                  }
+
+                  boolean test() {
+                      return value() != null && value() instanceof String;
+                  }
+
+                  boolean withArgument() {
+                      return value(0) != null && value(0) instanceof String;
+                  }
+              }
+              """,
+            """
+              class A {
+                  Object value;
+
+                  Object value() {
+                      return value;
+                  }
+
+                  Object value(int ignored) {
+                      return value;
+                  }
+
+                  boolean test() {
+                      return value() instanceof String;
+                  }
+
+                  boolean withArgument() {
+                      return value(0) instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveImplicitRecordAccessors() {
+        rewriteRun(
+          java(
+            """
+              record R(Object value) {
+                  boolean test() {
+                      return value() != null && value() instanceof String;
+                  }
+              }
+              """,
+            """
+              record R(Object value) {
+                  boolean test() {
+                      return value() instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveRecordAccessorsFromTheClassPath() {
+        rewriteRun(
+          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn("record R(Object value) {}")),
+          java(
+            """
+              class A {
+                  boolean test(R record) {
+                      return record.value() != null && record.value() instanceof String;
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(R record) {
+                      return record.value() instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainEffectfulExplicitRecordAccessors() {
+        rewriteRun(
+          java(
+            """
+              record R(Object value) {
+                  static int calls;
+
+                  public Object value() {
+                      calls++;
+                      return value;
+                  }
+
+                  boolean test() {
+                      return value() != null && value() instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainUnknownNonGetterCalls() {
+        rewriteRun(
+          java(
+            """
+              interface Values {
+                  Object next();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return values.next() != null && values.next() instanceof String;
+                  }
+              }
+              """
+          )
+        );
     }
 
     @DocumentExample

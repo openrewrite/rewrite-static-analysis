@@ -17,6 +17,7 @@ package org.openrewrite.staticanalysis;
 
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -28,6 +29,328 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new RemoveRedundantNullCheckBeforeLiteralEquals());
+    }
+
+    @Test
+    void retainEffectfulRepeatedCalls() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+
+                  String next() {
+                      return ++calls == 1 ? "expected" : null;
+                  }
+
+                  boolean direct() {
+                      return next() != null && "expected".equals(next());
+                  }
+
+                  boolean reversed() {
+                      return null != next() && "expected".equals(next());
+                  }
+
+                  boolean chained(boolean enabled) {
+                      return enabled && next() != null && "expected".equals(next());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainEffectfulFieldQualifiers() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+                  String value;
+
+                  A next() {
+                      calls++;
+                      return this;
+                  }
+
+                  boolean test() {
+                      return next().value != null && "expected".equals(next().value);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainImplicitToStringCalls() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  boolean test(Object value) {
+                      return (value + "") != null && "expected".equals(value + "");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveExistingVolatileFieldRewrites() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  volatile String value;
+
+                  boolean direct() {
+                      return value != null && "expected".equals(value);
+                  }
+
+                  boolean qualified() {
+                      return null != this.value && "expected".equals(this.value);
+                  }
+              }
+              """,
+            """
+              class A {
+                  volatile String value;
+
+                  boolean direct() {
+                      return "expected".equals(value);
+                  }
+
+                  boolean qualified() {
+                      return "expected".equals(this.value);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainGettersWhoseVisibleBodyHasEffects() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  int calls;
+
+                  String getValue() {
+                      calls++;
+                      return "expected";
+                  }
+
+                  boolean test() {
+                      return getValue() != null && "expected".equals(getValue());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void useThePlainGetterConventionWhenTheBodyIsNotVisible() {
+        rewriteRun(
+          java(
+            """
+              interface Values {
+                  String getValue();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return values.getValue() != null && "expected".equals(values.getValue());
+                  }
+              }
+              """,
+            """
+              interface Values {
+                  String getValue();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return "expected".equals(values.getValue());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveAGetterWithALocalFieldRead() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String value;
+
+                  String getValue() {
+                      String result = value;
+                      return result;
+                  }
+
+                  boolean test() {
+                      return getValue() != null && "expected".equals(getValue());
+                  }
+              }
+              """,
+            """
+              class A {
+                  String value;
+
+                  String getValue() {
+                      String result = value;
+                      return result;
+                  }
+
+                  boolean test() {
+                      return "expected".equals(getValue());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preservePlainMethodsRegardlessOfTheirName() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  String name;
+
+                  String name() {
+                      return name;
+                  }
+
+                  String name(int ignored) {
+                      return name;
+                  }
+
+                  boolean test() {
+                      return name() != null && "x".equals(name());
+                  }
+
+                  boolean withArgument() {
+                      return name(0) != null && "x".equals(name(0));
+                  }
+              }
+              """,
+            """
+              class A {
+                  String name;
+
+                  String name() {
+                      return name;
+                  }
+
+                  String name(int ignored) {
+                      return name;
+                  }
+
+                  boolean test() {
+                      return "x".equals(name());
+                  }
+
+                  boolean withArgument() {
+                      return "x".equals(name(0));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveImplicitRecordAccessors() {
+        rewriteRun(
+          java(
+            """
+              record R(String name) {
+                  boolean test() {
+                      return name() != null && "x".equals(name());
+                  }
+              }
+              """,
+            """
+              record R(String name) {
+                  boolean test() {
+                      return "x".equals(name());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveRecordAccessorsFromTheClassPath() {
+        rewriteRun(
+          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn("record R(String value) {}")),
+          java(
+            """
+              class A {
+                  boolean test(R record) {
+                      return record.value() != null && "x".equals(record.value());
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean test(R record) {
+                      return "x".equals(record.value());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainEffectfulExplicitRecordAccessors() {
+        rewriteRun(
+          java(
+            """
+              record R(String value) {
+                  static int calls;
+
+                  public String value() {
+                      calls++;
+                      return value;
+                  }
+
+                  boolean test() {
+                      return value() != null && "x".equals(value());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainUnknownNonGetterCalls() {
+        rewriteRun(
+          java(
+            """
+              interface Values {
+                  String next();
+              }
+              class A {
+                  boolean test(Values values) {
+                      return values.next() != null && "x".equals(values.next());
+                  }
+              }
+              """
+          )
+        );
     }
 
     @DocumentExample
