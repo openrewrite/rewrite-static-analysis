@@ -84,6 +84,68 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
     }
 
     @Test
+    void retainEffectfulQualifiersOfStaticMembers() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  static String value;
+                  int calls;
+
+                  static String getValue() {
+                      return value;
+                  }
+
+                  A next() {
+                      calls++;
+                      return this;
+                  }
+
+                  boolean field() {
+                      return next().value != null && "expected".equals(value);
+                  }
+
+                  boolean method() {
+                      return null != next().getValue() && "expected".equals(getValue());
+                  }
+
+                  boolean qualifiedByType() {
+                      return A.value != null && "expected".equals(value);
+                  }
+              }
+              """,
+            """
+              class A {
+                  static String value;
+                  int calls;
+
+                  static String getValue() {
+                      return value;
+                  }
+
+                  A next() {
+                      calls++;
+                      return this;
+                  }
+
+                  boolean field() {
+                      return next().value != null && "expected".equals(value);
+                  }
+
+                  boolean method() {
+                      return null != next().getValue() && "expected".equals(getValue());
+                  }
+
+                  boolean qualifiedByType() {
+                      return "expected".equals(value);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void retainImplicitToStringCalls() {
         rewriteRun(
           java(
