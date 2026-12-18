@@ -86,6 +86,68 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
     }
 
     @Test
+    void retainEffectfulQualifiersOfStaticMembers() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  static Object value;
+                  int calls;
+
+                  static Object getValue() {
+                      return value;
+                  }
+
+                  A next() {
+                      calls++;
+                      return this;
+                  }
+
+                  boolean field() {
+                      return next().value != null && value instanceof String;
+                  }
+
+                  boolean method() {
+                      return null != next().getValue() && getValue() instanceof String;
+                  }
+
+                  boolean qualifiedByType() {
+                      return A.value != null && value instanceof String;
+                  }
+              }
+              """,
+            """
+              class A {
+                  static Object value;
+                  int calls;
+
+                  static Object getValue() {
+                      return value;
+                  }
+
+                  A next() {
+                      calls++;
+                      return this;
+                  }
+
+                  boolean field() {
+                      return next().value != null && value instanceof String;
+                  }
+
+                  boolean method() {
+                      return null != next().getValue() && getValue() instanceof String;
+                  }
+
+                  boolean qualifiedByType() {
+                      return value instanceof String;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void retainImplicitToStringCalls() {
         rewriteRun(
           java(
