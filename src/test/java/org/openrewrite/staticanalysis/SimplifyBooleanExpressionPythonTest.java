@@ -18,11 +18,7 @@ package org.openrewrite.staticanalysis;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.InMemoryExecutionContext;
-import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JLeftPadded;
-import org.openrewrite.java.tree.JRightPadded;
-import org.openrewrite.java.tree.JavaType;
-import org.openrewrite.java.tree.Space;
+import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.python.tree.Py;
 
@@ -30,8 +26,8 @@ import java.nio.file.Path;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
-
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.Tree.randomId;
 
 class SimplifyBooleanExpressionPythonTest {
