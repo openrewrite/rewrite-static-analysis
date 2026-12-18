@@ -86,10 +86,12 @@ public class RemoveRedundantNullCheckBeforeInstanceof extends Recipe {
                 if (nullCheck.getOperator() == J.Binary.Type.NotEqual &&
                         RepeatableNullCheck.isRepeatable(instanceOf.getExpression(), getCursor())) {
                     if (J.Literal.isLiteralValue(nullCheck.getLeft(), null)) {
-                        return SemanticallyEqual.areEqual(nullCheck.getRight(), instanceOf.getExpression());
+                        return SemanticallyEqual.areEqual(nullCheck.getRight(), instanceOf.getExpression()) &&
+                                RepeatableNullCheck.isRepeatable(nullCheck.getRight(), getCursor());
                     }
                     if (J.Literal.isLiteralValue(nullCheck.getRight(), null)) {
-                        return SemanticallyEqual.areEqual(nullCheck.getLeft(), instanceOf.getExpression());
+                        return SemanticallyEqual.areEqual(nullCheck.getLeft(), instanceOf.getExpression()) &&
+                                RepeatableNullCheck.isRepeatable(nullCheck.getLeft(), getCursor());
                     }
                 }
                 return false;
