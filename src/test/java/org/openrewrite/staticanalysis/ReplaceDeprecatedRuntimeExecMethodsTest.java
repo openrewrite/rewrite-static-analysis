@@ -84,6 +84,7 @@ class ReplaceDeprecatedRuntimeExecMethodsTest implements RewriteTest {
                 class A {
                     void method(Runtime runtime) throws IOException {
                         runtime.exec("cmd \\"quoted\\" path\\\\name alpha\\013beta");
+                        runtime.exec("sed -e s/#{a}/b/ f.txt");
                         runtime.exec("");
                     }
                 }
@@ -94,7 +95,27 @@ class ReplaceDeprecatedRuntimeExecMethodsTest implements RewriteTest {
                 class A {
                     void method(Runtime runtime) throws IOException {
                         runtime.exec(new String[]{"cmd", "\\"quoted\\"", "path\\\\name", "alpha\\u000Bbeta"});
+                        runtime.exec(new String[]{"sed", "-e", "s/\\u0023{a}/b/", "f.txt"});
                         runtime.exec("");
+                    }
+                }
+                """
+            ), 18)
+        );
+    }
+
+    @Test
+    void preservesCommandsWithoutTokensOrWithUndecodedCharacters() {
+        rewriteRun(
+          version(
+            java(
+              """
+                import java.io.IOException;
+
+                class A {
+                    void method(Runtime runtime) throws IOException {
+                        runtime.exec(" \\t\\n\\r\\f");
+                        runtime.exec("echo \\ud83d\\ude00x");
                     }
                 }
                 """
