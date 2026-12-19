@@ -17,6 +17,7 @@ package org.openrewrite.staticanalysis;
 
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.Issue;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -530,6 +531,31 @@ class RemoveMethodsOnlyCallSuperTest implements RewriteTest {
                   @Override
                   public void foo() {
                       super.foo();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+    @Test
+    void doNotChangeMethodThatWidensVisibilityOfIndirectSupertype() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Base {
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              class Sub extends Base implements Cloneable {
+                  @Override
+                  public Object clone() throws CloneNotSupportedException {
+                      return super.clone();
                   }
               }
               """
