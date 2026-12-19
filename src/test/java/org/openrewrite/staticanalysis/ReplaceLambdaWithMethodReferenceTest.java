@@ -116,6 +116,59 @@ class ReplaceLambdaWithMethodReferenceTest implements RewriteTest {
         );
     }
 
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1257")
+    @Test
+    void retainExplicitLambdaParameterThatDrivesTypeInference() {
+        rewriteRun(
+          java(
+            """
+              import java.util.function.Function;
+
+              enum Kind { VALUE }
+
+              class Converter {
+                  <F, T> void register(Class<T> type, Function<F, T> converter) {}
+
+                  void configure() {
+                      register(Kind.class, (String s) -> Kind.valueOf(s));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1257")
+    @Test
+    void replaceExplicitLambdaParameterWithConcreteTarget() {
+        rewriteRun(
+          java(
+            """
+              import java.util.function.Function;
+
+              class Converter {
+                  void register(Function<String, String> converter) {}
+
+                  void configure() {
+                      register((String s) -> s.trim());
+                  }
+              }
+              """,
+            """
+              import java.util.function.Function;
+
+              class Converter {
+                  void register(Function<String, String> converter) {}
+
+                  void configure() {
+                      register(String::trim);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"@BeforeTemplate", "public @BeforeTemplate",
       "public @com.google.errorprone.refaster.annotation.BeforeTemplate"})
