@@ -244,6 +244,129 @@ class ExplicitInitializationTest implements RewriteTest {
         );
     }
 
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+    @Test
+    void ignoreLombokFieldDefaultsMakeFinal() {
+        rewriteRun(
+          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+          //language=java
+          java(
+            """
+              import lombok.AccessLevel;
+              import lombok.experimental.FieldDefaults;
+
+              @FieldDefaults(makeFinal = true)
+              class MakeFinalOnly {
+                  int a = 0;
+                  long b = 0L;
+                  boolean c = false;
+                  Object d = null;
+                  int[] e = null;
+              }
+
+              @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+              class LevelAndMakeFinal {
+                  int a = 0;
+                  String s = null;
+              }
+
+              @FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
+              class MakeFinalAndLevel {
+                  int a = 0;
+              }
+              """
+          )
+        );
+    }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+    @Test
+    void removeExplicitInitializationForNonFinalAndStaticFieldsWithLombokFieldDefaults() {
+        rewriteRun(
+          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+          //language=java
+          java(
+            """
+              import lombok.AccessLevel;
+              import lombok.experimental.FieldDefaults;
+              import lombok.experimental.NonFinal;
+
+              @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+              class Test {
+                  int kept = 0;
+                  static int staticField = 0;
+                  @NonFinal int nonFinalField = 0;
+                  private @NonFinal int modifierAnnotated = 0;
+                  Object anon = new Object() {
+                      int anonField = 0;
+                  };
+                  static class Nested {
+                      int nestedField = 0;
+                  }
+              }
+              """,
+            """
+              import lombok.AccessLevel;
+              import lombok.experimental.FieldDefaults;
+              import lombok.experimental.NonFinal;
+
+              @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+              class Test {
+                  int kept = 0;
+                  static int staticField;
+                  @NonFinal int nonFinalField;
+                  private @NonFinal int modifierAnnotated;
+                  Object anon = new Object() {
+                      int anonField;
+                  };
+                  static class Nested {
+                      int nestedField;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+    @Test
+    void removeExplicitInitializationWhenLombokFieldDefaultsMakeFinalIsNotTrue() {
+        rewriteRun(
+          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+          //language=java
+          java(
+            """
+              import lombok.AccessLevel;
+              import lombok.experimental.FieldDefaults;
+
+              @FieldDefaults(level = AccessLevel.PRIVATE)
+              class LevelOnly {
+                  int a = 0;
+              }
+
+              @FieldDefaults(makeFinal = false)
+              class MakeFinalFalse {
+                  int a = 0;
+              }
+              """,
+            """
+              import lombok.AccessLevel;
+              import lombok.experimental.FieldDefaults;
+
+              @FieldDefaults(level = AccessLevel.PRIVATE)
+              class LevelOnly {
+                  int a;
+              }
+
+              @FieldDefaults(makeFinal = false)
+              class MakeFinalFalse {
+                  int a;
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void ignoreVariablesInMethods() {
         rewriteRun(
