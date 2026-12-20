@@ -141,8 +141,7 @@ public class NoToStringOnStringType extends Recipe {
                         !called.hasFlags(Flag.Static) && !called.hasFlags(Flag.Private) && !called.hasFlags(Flag.Final)) {
                     return false;
                 }
-                AtomicReference<Expression> returned = new AtomicReference<>();
-                new JavaIsoVisitor<AtomicReference<Expression>>() {
+                AtomicReference<Expression> returned = new JavaIsoVisitor<AtomicReference<Expression>>() {
                     @Override
                     public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration declaration,
                                                                       AtomicReference<Expression> result) {
@@ -154,7 +153,7 @@ public class NoToStringOnStringType extends Recipe {
                         }
                         return super.visitMethodDeclaration(declaration, result);
                     }
-                }.visit(cu, returned);
+                }.reduce(cu, new AtomicReference<>());
                 return returned.get() != null && isKnownNonNullReceiver(returned.get(), false);
             }
         });

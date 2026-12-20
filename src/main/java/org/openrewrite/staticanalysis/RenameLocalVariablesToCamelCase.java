@@ -21,7 +21,6 @@ import org.openrewrite.*;
 import org.openrewrite.java.trait.Scope;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaSourceFile;
-import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.staticanalysis.csharp.CSharpFileChecker;
 import org.openrewrite.staticanalysis.ruby.RubyFileChecker;
 
