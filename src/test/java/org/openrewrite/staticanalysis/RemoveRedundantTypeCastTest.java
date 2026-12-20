@@ -18,9 +18,15 @@ package org.openrewrite.staticanalysis;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
+import org.openrewrite.SourceFile;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
+
+import java.util.List;
 
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.javaVersion;
@@ -1103,6 +1109,30 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
         );
     }
 
+    @Test
+    void doNotRemoveObjectCastOnGenericMethodCallWhenDeclaredParameterNamesAreMissing() {
+        rewriteRun(
+          spec -> spec
+            .parser(JavaParser.fromJavaVersion().classpath("assertj-core", "rewrite-core"))
+            .beforeRecipe(RemoveRedundantTypeCastTest::dropParameterNamesOfDeclaredMethods),
+          //language=java
+          java(
+            """
+              import org.openrewrite.Cursor;
+
+              import static org.assertj.core.api.Assertions.assertThat;
+
+              class Test {
+                  void check(Cursor cursor, Cursor other) {
+                      assertThat((Object) cursor.getParentTreeCursor().getValue()).isInstanceOf(String.class);
+                      assertThat((Object) cursor.getValue()).isSameAs(other.getValue());
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/934")
     @Test
     void doNotRemoveObjectCastOnPrimitiveArrayVarargs() {
@@ -1268,5 +1298,29 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
               """
           )
         );
+    }
+
+    /// Serialized LSTs can leave out the parameter names of methods a type declares, while the
+    /// method type at the call site keeps them.
+    private static void dropParameterNamesOfDeclaredMethods(List<SourceFile> sourceFiles) {
+        for (SourceFile sourceFile : sourceFiles) {
+            new JavaIsoVisitor<Integer>() {
+                @Override
+                public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Integer p) {
+                    if (method.getMethodType() != null) {
+                        for (JavaType.Method declared : method.getMethodType().getDeclaringType().getMethods()) {
+                            declared.unsafeSet(declared.getName(), declared.getFlagsBitMap(), declared.getDeclaringType(),
+                              declared.getReturnType(), new String[0],
+                              declared.getParameterTypes().toArray(new JavaType[0]),
+                              declared.getThrownExceptions().toArray(new JavaType[0]),
+                              declared.getAnnotations().toArray(new JavaType.FullyQualified[0]),
+                              declared.getDefaultValue(),
+                              declared.getDeclaredFormalTypeNames().toArray(new String[0]));
+                        }
+                    }
+                    return super.visitMethodInvocation(method, p);
+                }
+            }.visit(sourceFile, 0);
+        }
     }
 }

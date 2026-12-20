@@ -379,7 +379,7 @@ public class RemoveRedundantTypeCast extends Recipe {
         int overloads = 0;
         for (JavaType.Method method : methodType.getDeclaringType().getMethods()) {
             if (method.getName().equals(methodType.getName()) &&
-                method.getParameterNames().size() == methodType.getParameterNames().size() &&
+                method.getParameterTypes().size() == methodType.getParameterTypes().size() &&
                 ++overloads > 1) {
                 return true;
             }
