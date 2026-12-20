@@ -17,8 +17,15 @@ package org.openrewrite.staticanalysis;
 
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.SourceFile;
+import org.openrewrite.java.JavaIsoVisitor;
+import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.TypeUtils;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
+
+import java.util.List;
 
 import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
@@ -457,5 +464,59 @@ class ExternalizableHasNoArgsConstructorTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Test
+    void libraryParentWithoutNoArgsConstructorWhenDeclaredParameterNamesAreMissing() {
+        rewriteRun(
+          spec -> spec.beforeRecipe(ExternalizableHasNoArgsConstructorTest::dropParameterNamesOfParentMethods),
+          //language=java
+          java(
+            """
+              import java.io.Externalizable;
+              import java.io.ObjectInput;
+              import java.io.ObjectOutput;
+              import java.io.PrintWriter;
+              import java.io.Writer;
+
+              public class MyWriter extends PrintWriter implements Externalizable {
+                  public MyWriter(Writer out) {
+                      super(out);
+                  }
+
+                  @Override
+                  public void writeExternal(ObjectOutput out) {}
+
+                  @Override
+                  public void readExternal(ObjectInput in) {}
+              }
+              """
+          )
+        );
+    }
+
+    /// Serialized LSTs can leave out the parameter names of methods a library type declares.
+    private static void dropParameterNamesOfParentMethods(List<SourceFile> sourceFiles) {
+        for (SourceFile sourceFile : sourceFiles) {
+            new JavaIsoVisitor<Integer>() {
+                @Override
+                public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, Integer p) {
+                    JavaType.FullyQualified parent = classDecl.getExtends() == null ? null :
+                      TypeUtils.asFullyQualified(classDecl.getExtends().getType());
+                    if (parent != null) {
+                        for (JavaType.Method declared : parent.getMethods()) {
+                            declared.unsafeSet(declared.getName(), declared.getFlagsBitMap(), declared.getDeclaringType(),
+                              declared.getReturnType(), new String[0],
+                              declared.getParameterTypes().toArray(new JavaType[0]),
+                              declared.getThrownExceptions().toArray(new JavaType[0]),
+                              declared.getAnnotations().toArray(new JavaType.FullyQualified[0]),
+                              declared.getDefaultValue(),
+                              declared.getDeclaredFormalTypeNames().toArray(new String[0]));
+                        }
+                    }
+                    return super.visitClassDeclaration(classDecl, p);
+                }
+            }.visit(sourceFile, 0);
+        }
     }
 }

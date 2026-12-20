@@ -137,7 +137,7 @@ public class ExternalizableHasNoArgsConstructor extends Recipe {
 
                         for (JavaType.Method method : parentFq.getMethods()) {
                             if ("<constructor>".equals(method.getName())) {
-                                if (method.getParameterNames().isEmpty()) {
+                                if (method.getParameterTypes().isEmpty()) {
                                     hasNoArgsConstructor = true;
                                 } else {
                                     hasDefaultConstructor = false;
