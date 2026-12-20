@@ -352,7 +352,7 @@ public class ReferentialEqualityToObjectEquals extends Recipe {
                 return false;
             }
             List<Statement> statements = ((J.Block) block).getStatements();
-            int index = statements.indexOf((Statement) statement);
+            int index = statements.indexOf(statement);
             if (index < 1 || !(statements.get(index - 1) instanceof J.MethodInvocation)) {
                 return false;
             }

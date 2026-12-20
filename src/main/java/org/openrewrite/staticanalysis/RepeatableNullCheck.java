@@ -77,7 +77,7 @@ final class RepeatableNullCheck {
         String name = call.getSimpleName();
         boolean getterName = name.length() > 3 && name.startsWith("get") && Character.isUpperCase(name.charAt(3)) ||
                 name.length() > 2 && name.startsWith("is") && Character.isUpperCase(name.charAt(2));
-        boolean noArguments = call.getArguments().stream().allMatch(argument -> argument instanceof J.Empty);
+        boolean noArguments = call.getArguments().stream().allMatch(J.Empty.class::isInstance);
         if (call.getArguments().stream().anyMatch(argument -> !(argument instanceof J.Empty) &&
                 !isRepeatable(argument, cursor, inspecting)) ||
                 call.getSelect() != null && !isRepeatable(call.getSelect(), cursor, inspecting)) {

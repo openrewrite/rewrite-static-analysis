@@ -37,7 +37,7 @@ class VariableReferencesTest {
             }
             """
         );
-        J.Identifier x = ((J.VariableDeclarations) lambda.getParameters().getParameters().get(0)).getVariables().get(0).getName();
+        J.Identifier x = ((J.VariableDeclarations) lambda.getParameters().getParameters().getFirst()).getVariables().getFirst().getName();
 
         // when
         List<J> references = VariableReferences.findRhsReferences(lambda.getBody(), x);
@@ -57,7 +57,7 @@ class VariableReferencesTest {
             }
             """
         );
-        J.Identifier x = ((J.VariableDeclarations) lambda.getParameters().getParameters().get(0)).getVariables().get(0).getName();
+        J.Identifier x = ((J.VariableDeclarations) lambda.getParameters().getParameters().getFirst()).getVariables().getFirst().getName();
 
         // when
         List<J> references = VariableReferences.findRhsReferences(lambda.getBody(), x);
@@ -73,7 +73,7 @@ class VariableReferencesTest {
           }), source)
           .findFirst()
           .orElseThrow();
-        J.VariableDeclarations field = (J.VariableDeclarations) cu.getClasses().get(0).getBody().getStatements().get(0);
-        return (J.Lambda) field.getVariables().get(0).getInitializer();
+        J.VariableDeclarations field = (J.VariableDeclarations) cu.getClasses().getFirst().getBody().getStatements().getFirst();
+        return (J.Lambda) field.getVariables().getFirst().getInitializer();
     }
 }
