@@ -129,7 +129,7 @@ class EqualsToContentEqualsTest implements RewriteTest {
                   boolean foo(String str) {
                       return str.equals(getMessage().toString());
                   }
-                  
+
                   StringBuilder getMessage() {
                       return new StringBuilder("message");
                   }
@@ -140,7 +140,7 @@ class EqualsToContentEqualsTest implements RewriteTest {
                   boolean foo(String str) {
                       return str.contentEquals(getMessage());
                   }
-                  
+
                   StringBuilder getMessage() {
                       return new StringBuilder("message");
                   }

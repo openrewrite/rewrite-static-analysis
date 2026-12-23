@@ -63,11 +63,11 @@ class StringLiteralEqualityTest implements RewriteTest {
                       while ("test" == str) {
                       }
                   }
-                  
+
                   public void findPeter(List<Friend> friends) {
                       friends.stream().filter(e -> e.name == "peter");
                   }
-                  
+
                   class Friend {
                       String name;
                   }
@@ -90,11 +90,11 @@ class StringLiteralEqualityTest implements RewriteTest {
                       while ("test".equals(str)) {
                       }
                   }
-                  
+
                   public void findPeter(List<Friend> friends) {
                       friends.stream().filter(e -> "peter".equals(e.name));
                   }
-                  
+
                   class Friend {
                       String name;
                   }

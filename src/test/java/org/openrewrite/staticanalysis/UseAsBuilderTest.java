@@ -39,7 +39,7 @@ class UseAsBuilderTest implements RewriteTest {
                   public static Builder builder() {
                       return new Builder();
                   }
-              
+
                   public static class Builder {
                       public Builder option(String option) {
                           return this;

@@ -147,9 +147,9 @@ class RemoveEmptyJavaDocParametersTest implements RewriteTest {
               class Test {
                   /**
                    * @param arg0
-                   * 
-                   * 
-                   * 
+                   *
+                   *
+                   *
                    * @param arg1 description
                    */
                   void method(int arg0, int arg1) {

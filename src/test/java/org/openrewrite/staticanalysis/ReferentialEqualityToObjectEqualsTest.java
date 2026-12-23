@@ -116,7 +116,7 @@ class ReferentialEqualityToObjectEqualsTest implements RewriteTest {
                       B b = new B();
                       if(b == this) {}
                   }
-                  
+
                   class B {
                       @Override
                       public boolean equals(Object anObject) {return true;}
