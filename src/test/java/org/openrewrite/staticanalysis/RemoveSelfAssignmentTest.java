@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -86,55 +87,6 @@ class RemoveSelfAssignmentTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeFieldAssignedFromParameter() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int x;
-                  void test(int x) {
-                      this.x = x;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeDifferentVariables() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x, int y) {
-                      x = y;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeCompoundAssignment() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x) {
-                      x += x;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void removeSelfAssignmentPreservingSurroundingStatements() {
         rewriteRun(
           //language=java
@@ -198,50 +150,6 @@ class RemoveSelfAssignmentTest implements RewriteTest {
                   println("after")
               }
               """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
-    @Test
-    void doNotChangeFieldAssignedFromParameterGroovy() {
-        rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              class Test {
-                  private final boolean readOnly
-
-                  Test(boolean readOnly) {
-                      this.readOnly = readOnly
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
-    @Test
-    void doNotChangeFieldAssignedFromParameterWithoutTypeAttribution() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private final int x;
-
-                  Test(int x) {
-                      this.x = x;
-                  }
-              }
-              """,
-            spec -> spec.mapBeforeRecipe(cu -> (J.CompilationUnit) new JavaIsoVisitor<Integer>() {
-                @Override
-                public J.Identifier visitIdentifier(J.Identifier identifier, Integer p) {
-                    return identifier.withFieldType(null).withType(null);
-                }
-            }.visitNonNull(cu, 0))
           )
         );
     }
@@ -347,26 +255,123 @@ class RemoveSelfAssignmentTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotRemoveSelfAssignmentInExpressionPosition() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int x;
-                  int m(int n) {
-                      return switch (n) {
-                          case 1 -> x = x;
-                          default -> x;
-                      };
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeFieldAssignedFromParameter() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int x;
+                      void test(int x) {
+                          this.x = x;
+                      }
                   }
-                  int m() {
-                      return x = x;
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeDifferentVariables() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(int x, int y) {
+                          x = y;
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeCompoundAssignment() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(int x) {
+                          x += x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
+        @Test
+        void doNotChangeFieldAssignedFromParameterGroovy() {
+            rewriteRun(
+              //language=groovy
+              groovy(
+                """
+                  class Test {
+                      private final boolean readOnly
+
+                      Test(boolean readOnly) {
+                          this.readOnly = readOnly
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
+        @Test
+        void doNotChangeFieldAssignedFromParameterWithoutTypeAttribution() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      private final int x;
+
+                      Test(int x) {
+                          this.x = x;
+                      }
+                  }
+                  """,
+                spec -> spec.mapBeforeRecipe(cu -> (J.CompilationUnit) new JavaIsoVisitor<Integer>() {
+                    @Override
+                    public J.Identifier visitIdentifier(J.Identifier identifier, Integer p) {
+                        return identifier.withFieldType(null).withType(null);
+                    }
+                }.visitNonNull(cu, 0))
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveSelfAssignmentInExpressionPosition() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      int x;
+                      int m(int n) {
+                          return switch (n) {
+                              case 1 -> x = x;
+                              default -> x;
+                          };
+                      }
+                      int m() {
+                          return x = x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

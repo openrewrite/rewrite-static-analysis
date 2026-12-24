@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -124,49 +125,6 @@ class RemoveUnnecessaryBitwiseOperationTest implements RewriteTest {
                       long d = x;
                       long e = x;
                       long f = x & 0xFFFFFFFFL;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedWhenOperandIsPromoted() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(byte b, short s, char c, int i, Integer boxed) {
-                      int a = b | 0;
-                      int d = s & -1;
-                      int e = c ^ 0;
-                      long f = i | 0L;
-                      int g = boxed | 0;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedWhenNotAnIdentityOnLiterals() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static final int NO_FLAGS = 0;
-
-                  void test(int x) {
-                      int a = x & 0;
-                      int b = x | -1;
-                      int c = x ^ -1;
-                      int d = x | NO_FLAGS;
-                      x |= 1;
-                      x &= 0;
                   }
               }
               """
@@ -658,50 +616,97 @@ class RemoveUnnecessaryBitwiseOperationTest implements RewriteTest {
         );
     }
 
-    @Test
-    void unchangedNoOpCompoundAssignmentStatements() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  volatile int flags;
-                  int count;
-                  Test next;
+    @Nested
+    class NoChange {
 
-                  void test(int x, int i, int[] a, boolean c, Integer boxed) {
-                      a[i++] |= 0;
-                      next.count |= 0;
-                      flags |= 0;
-                      boxed |= 0;
-                      if (c) a[i++] |= 0;
-                      switch (x) {
-                          case 1:
-                              x |= 0;
+        @Test
+        void unchangedWhenOperandIsPromoted() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(byte b, short s, char c, int i, Integer boxed) {
+                          int a = b | 0;
+                          int d = s & -1;
+                          int e = c ^ 0;
+                          long f = i | 0L;
+                          int g = boxed | 0;
                       }
-                      x |= 0; // trailing
-                      // leading
-                      x |= 0;
-                      x |= /* inner */ 0;
-                      System.out.println(x);
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedInGroovy() {
-        rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              int test(int x) {
-                  x | 0
-              }
-              """
-          )
-        );
+        @Test
+        void unchangedWhenNotAnIdentityOnLiterals() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      static final int NO_FLAGS = 0;
+
+                      void test(int x) {
+                          int a = x & 0;
+                          int b = x | -1;
+                          int c = x ^ -1;
+                          int d = x | NO_FLAGS;
+                          x |= 1;
+                          x &= 0;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedNoOpCompoundAssignmentStatements() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      volatile int flags;
+                      int count;
+                      Test next;
+
+                      void test(int x, int i, int[] a, boolean c, Integer boxed) {
+                          a[i++] |= 0;
+                          next.count |= 0;
+                          flags |= 0;
+                          boxed |= 0;
+                          if (c) a[i++] |= 0;
+                          switch (x) {
+                              case 1:
+                                  x |= 0;
+                          }
+                          x |= 0; // trailing
+                          // leading
+                          x |= 0;
+                          x |= /* inner */ 0;
+                          System.out.println(x);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedInGroovy() {
+            rewriteRun(
+              //language=groovy
+              groovy(
+                """
+                  int test(int x) {
+                      x | 0
+                  }
+                  """
+              )
+            );
+        }
     }
 }

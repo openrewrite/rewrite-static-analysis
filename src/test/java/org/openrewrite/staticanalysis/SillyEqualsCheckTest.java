@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -290,118 +291,6 @@ class SillyEqualsCheckTest implements RewriteTest {
     }
 
     @Test
-    void unchangedWhenSameType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  boolean foo(String a, String b) {
-                      return a.equals(b);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedWhenRelatedTypes() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  boolean foo(Object obj, String s) {
-                      return s.equals(obj);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedWhenComparedToObject() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  boolean foo(String s, Object obj) {
-                      return s.equals(obj);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedWhenInterfaceRelated() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A implements Comparable<A> {
-                  boolean foo(Comparable<?> c) {
-                      return this.equals(c);
-                  }
-
-                  @Override
-                  public int compareTo(A o) {
-                      return 0;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    @Test
-    void doNotChangeExpressionStatement() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(Object o) {
-                      o.equals(null);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeEqualsNullInAssertion() {
-        rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api", "assertj-core")),
-          //language=java
-          java(
-            """
-              import static org.assertj.core.api.Assertions.assertThat;
-              import static org.junit.jupiter.api.Assertions.assertEquals;
-              import static org.junit.jupiter.api.Assertions.assertFalse;
-              import static org.junit.jupiter.api.Assertions.assertTrue;
-
-              class A {
-                  void test(Object o) {
-                      assertFalse(o.equals(null));
-                      assertTrue(!o.equals(null));
-                      assertEquals(false, (o.equals(null)));
-                      assertThat(o.equals(null)).isFalse();
-                      assert !o.equals(null);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void replaceEqualsNullOutsideAssertionInTest() {
         rewriteRun(
           spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
@@ -462,33 +351,6 @@ class SillyEqualsCheckTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeDifferentTypeArguments() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collections;
-              import java.util.List;
-
-              class A {
-                  <T> boolean isString(Class<T> type) {
-                      return type.equals(String.class);
-                  }
-
-                  boolean isNumber(Class<? super Integer> rawType) {
-                      return Number.class.equals(rawType);
-                  }
-
-                  boolean foo(List<Class<? extends Number>> classes) {
-                      return classes.equals(Collections.singletonList(Number.class));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void detectUnrelatedTypeOfStringGetter() {
         rewriteRun(
           //language=java
@@ -517,5 +379,148 @@ class SillyEqualsCheckTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void unchangedWhenSameType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      boolean foo(String a, String b) {
+                          return a.equals(b);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenRelatedTypes() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      boolean foo(Object obj, String s) {
+                          return s.equals(obj);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenComparedToObject() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      boolean foo(String s, Object obj) {
+                          return s.equals(obj);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenInterfaceRelated() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A implements Comparable<A> {
+                      boolean foo(Comparable<?> c) {
+                          return this.equals(c);
+                      }
+
+                      @Override
+                      public int compareTo(A o) {
+                          return 0;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @SuppressWarnings("ResultOfMethodCallIgnored")
+        @Test
+        void doNotChangeExpressionStatement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(Object o) {
+                          o.equals(null);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeEqualsNullInAssertion() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api", "assertj-core")),
+              //language=java
+              java(
+                """
+                  import static org.assertj.core.api.Assertions.assertThat;
+                  import static org.junit.jupiter.api.Assertions.assertEquals;
+                  import static org.junit.jupiter.api.Assertions.assertFalse;
+                  import static org.junit.jupiter.api.Assertions.assertTrue;
+
+                  class A {
+                      void test(Object o) {
+                          assertFalse(o.equals(null));
+                          assertTrue(!o.equals(null));
+                          assertEquals(false, (o.equals(null)));
+                          assertThat(o.equals(null)).isFalse();
+                          assert !o.equals(null);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeDifferentTypeArguments() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Collections;
+                  import java.util.List;
+
+                  class A {
+                      <T> boolean isString(Class<T> type) {
+                          return type.equals(String.class);
+                      }
+
+                      boolean isNumber(Class<? super Integer> rawType) {
+                          return Number.class.equals(rawType);
+                      }
+
+                      boolean foo(List<Class<? extends Number>> classes) {
+                          return classes.equals(Collections.singletonList(Number.class));
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

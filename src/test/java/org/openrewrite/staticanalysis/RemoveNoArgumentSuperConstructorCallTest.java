@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -168,96 +169,100 @@ class RemoveNoArgumentSuperConstructorCallTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeSuperCallWithArguments() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A extends Exception {
-                  A(String message) {
-                      super(message);
-                  }
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangeThisConstructorCall() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  A() {
-                      this("default");
+        @Test
+        void doNotChangeSuperCallWithArguments() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A extends Exception {
+                      A(String message) {
+                          super(message);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeThisConstructorCall() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      A() {
+                          this("default");
+                      }
+
+                      A(String name) {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeQualifiedSuperConstructorCall() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Outer {
+                      class Inner {
+                      }
                   }
 
-                  A(String name) {
+                  class Sub extends Outer.Inner {
+                      Sub(Outer outer) {
+                          outer.super();
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeQualifiedSuperConstructorCall() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Outer {
-                  class Inner {
+        @Test
+        void doNotChangeSuperCallWithExplicitTypeArgument() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class B {
+                      <T> B() {
+                      }
                   }
-              }
 
-              class Sub extends Outer.Inner {
-                  Sub(Outer outer) {
-                      outer.super();
+                  class A extends B {
+                      A() {
+                          <String>super();
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeSuperCallWithExplicitTypeArgument() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class B {
-                  <T> B() {
+        @Test
+        void doNotChangeSuperMethodCall() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      A() {
+                          super.hashCode();
+                      }
                   }
-              }
-
-              class A extends B {
-                  A() {
-                      <String>super();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeSuperMethodCall() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  A() {
-                      super.hashCode();
-                  }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -153,24 +154,6 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
-    @Test
-    void doNotChangeUnaryOutsideControlExpression() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(Boolean b) {
-                      boolean x = !b;
-                      return x;
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void negatedMethodResultInIfCondition() {
         rewriteRun(
@@ -230,28 +213,6 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeConditionalAndOperands() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int test(Boolean b) {
-                      if (b != null && !b) {
-                          return 0;
-                      }
-                      if (b != null && b) {
-                          return 1;
-                      }
-                      return 2;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void groovyNegationKeepsGroovyTruth() {
         rewriteRun(
           //language=groovy
@@ -286,22 +247,66 @@ class AvoidBoxedBooleanExpressionsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeScala() {
-        rewriteRun(
-          //language=scala
-          scala(
-            """
-              class Test {
-                def test(s: String): Int = {
-                  if (java.lang.Boolean.valueOf(s)) {
-                    return 1
+    @Nested
+    class NoChange {
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
+        @Test
+        void doNotChangeUnaryOutsideControlExpression() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      boolean test(Boolean b) {
+                          boolean x = !b;
+                          return x;
+                      }
                   }
-                  if (!java.lang.Boolean.valueOf(s)) 2 else 3
-                }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeConditionalAndOperands() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int test(Boolean b) {
+                          if (b != null && !b) {
+                              return 0;
+                          }
+                          if (b != null && b) {
+                              return 1;
+                          }
+                          return 2;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeScala() {
+            rewriteRun(
+              //language=scala
+              scala(
+                """
+                  class Test {
+                    def test(s: String): Int = {
+                      if (java.lang.Boolean.valueOf(s)) {
+                        return 1
+                      }
+                      if (!java.lang.Boolean.valueOf(s)) 2 else 3
+                    }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

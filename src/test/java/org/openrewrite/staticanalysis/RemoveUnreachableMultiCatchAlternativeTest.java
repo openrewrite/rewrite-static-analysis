@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -271,79 +272,6 @@ class RemoveUnreachableMultiCatchAlternativeTest implements RewriteTest {
     }
 
     @Test
-    void doNothingWhenOrderingMeansNothingIsShadowed() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
-
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (FileNotFoundException e) {
-                          System.out.println(e);
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNothingWhenSpecificCatchesPrecedeCatchAllException() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-
-              class A {
-                  void m() {
-                      try {
-                          throw new IOException();
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      } catch (IllegalStateException e) {
-                          System.out.println(e);
-                      } catch (Exception e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNothingWhenMultiCatchAlternativesAreAllNeeded() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-
-              class A {
-                  void m() {
-                      try {
-                          throw new IOException();
-                      } catch (IOException | IllegalStateException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void dropDuplicateAlternativeInSameMultiCatch() {
         rewriteRun(
           //language=java
@@ -413,5 +341,82 @@ class RemoveUnreachableMultiCatchAlternativeTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNothingWhenOrderingMeansNothingIsShadowed() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  import java.io.FileNotFoundException;
+
+                  class A {
+                      void m() {
+                          try {
+                              throw new FileNotFoundException();
+                          } catch (FileNotFoundException e) {
+                              System.out.println(e);
+                          } catch (IOException e) {
+                              System.out.println(e);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNothingWhenSpecificCatchesPrecedeCatchAllException() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+
+                  class A {
+                      void m() {
+                          try {
+                              throw new IOException();
+                          } catch (IOException e) {
+                              System.out.println(e);
+                          } catch (IllegalStateException e) {
+                              System.out.println(e);
+                          } catch (Exception e) {
+                              System.out.println(e);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNothingWhenMultiCatchAlternativesAreAllNeeded() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+
+                  class A {
+                      void m() {
+                          try {
+                              throw new IOException();
+                          } catch (IOException | IllegalStateException e) {
+                              System.out.println(e);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

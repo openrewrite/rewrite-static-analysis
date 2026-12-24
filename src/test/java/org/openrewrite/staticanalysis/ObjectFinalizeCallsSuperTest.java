@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -47,26 +48,6 @@ class ObjectFinalizeCallsSuperTest implements RewriteTest {
                   }
               }
               """,
-            """
-              class F {
-                  Object o = new Object();
-
-                  @Override
-                  protected void finalize() throws Throwable {
-                      o = null;
-                      super.finalize();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void hasSuperFinalizeInvocation() {
-        rewriteRun(
-          //language=java
-          java(
             """
               class F {
                   Object o = new Object();
@@ -264,22 +245,6 @@ class ObjectFinalizeCallsSuperTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenThrowsClauseDoesNotCoverThrowable() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class F {
-                  @Override
-                  protected void finalize() throws Exception {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void addsSuperFinalizeInvocationInGroovy() {
         rewriteRun(
           //language=groovy
@@ -309,21 +274,61 @@ class ObjectFinalizeCallsSuperTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeKotlin() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              class F {
-                  var o: Any? = Any()
+    @Nested
+    class NoChange {
 
-                  protected fun finalize() {
-                      o = null
+        @Test
+        void hasSuperFinalizeInvocation() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class F {
+                      Object o = new Object();
+
+                      @Override
+                      protected void finalize() throws Throwable {
+                          o = null;
+                          super.finalize();
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenThrowsClauseDoesNotCoverThrowable() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class F {
+                      @Override
+                      protected void finalize() throws Exception {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeKotlin() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  class F {
+                      var o: Any? = Any()
+
+                      protected fun finalize() {
+                          o = null
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

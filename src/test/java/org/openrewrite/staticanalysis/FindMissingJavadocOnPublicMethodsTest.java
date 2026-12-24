@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.staticanalysis.table.MissingJavadocOnPublicMethods;
@@ -66,45 +67,6 @@ class FindMissingJavadocOnPublicMethodsTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangePublicMethodWithJavadoc() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class A {
-                /**
-                 * Does something.
-                 */
-                public void foo() {
-                }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeNonPublicMethods() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class A {
-                void packagePrivate() {
-                }
-
-                protected void prot() {
-                }
-
-                private void priv() {
-                }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
     void interfaceMethodsAreImplicitlyPublic() {
         rewriteRun(
           //language=java
@@ -122,25 +84,6 @@ class FindMissingJavadocOnPublicMethodsTest implements RewriteTest {
                 void /*~~>*/foo();
 
                 private void bar() {
-                }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
-    void javadocPrecedingAnnotationIsRecognized() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class A {
-                /**
-                 * Documented.
-                 */
-                @Deprecated
-                public void foo() {
                 }
             }
             """
@@ -213,25 +156,87 @@ class FindMissingJavadocOnPublicMethodsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeKotlinNonPublicMethods() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-            class A {
-                internal fun internalFn() {
-                }
+    @Nested
+    class NoChange {
 
-                private fun privateFn() {
+        @Test
+        void doNotChangePublicMethodWithJavadoc() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class A {
+                    /**
+                     * Does something.
+                     */
+                    public void foo() {
+                    }
                 }
+                """
+              )
+            );
+        }
 
-                protected fun protectedFn() {
+        @Test
+        void doNotChangeNonPublicMethods() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class A {
+                    void packagePrivate() {
+                    }
+
+                    protected void prot() {
+                    }
+
+                    private void priv() {
+                    }
                 }
-            }
-            """
-          )
-        );
+                """
+              )
+            );
+        }
+
+        @Test
+        void javadocPrecedingAnnotationIsRecognized() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class A {
+                    /**
+                     * Documented.
+                     */
+                    @Deprecated
+                    public void foo() {
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeKotlinNonPublicMethods() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                class A {
+                    internal fun internalFn() {
+                    }
+
+                    private fun privateFn() {
+                    }
+
+                    protected fun protectedFn() {
+                    }
+                }
+                """
+              )
+            );
+        }
     }
 
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -73,27 +74,6 @@ class HiddenFieldTest implements RewriteTest {
             new NamedStyles(
               Tree.randomId(), "test", "test", "test", Set.of(),
               List.of(with.apply(Checkstyle.hiddenFieldStyle())))))
-        );
-    }
-
-    @Test
-    void ignoreUnaffectedVariables() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private String field;
-
-                  public Test(String someField) {
-                  }
-
-                  static void method(String someField) {
-                      String localVariable = someField;
-                  }
-              }
-              """
-          )
         );
     }
 
@@ -514,96 +494,6 @@ class HiddenFieldTest implements RewriteTest {
     }
 
     @Test
-    void ignoreEnums() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              enum ExampleEnum {
-                  A(0),
-                  B(1),
-                  C(2) {
-                      int hidden;
-
-                      public void method() {
-                          int hidden = 0;
-                      }
-                  };
-
-                  int hidden;
-                  static int hiddenStatic;
-
-                  ExampleEnum(int hidden) {
-                  }
-
-                  public void method() {
-                      int hidden = 0;
-                  }
-
-                  public static void methodStatic() {
-                      int hiddenStatic = 0;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @SuppressWarnings("UnusedAssignment")
-    @Test
-    void ignoreStaticMethodsAndInitializers() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class StaticMethods {
-                  private int notHidden;
-
-                  public static void method() {
-                      // local variables of static methods don't hide instance fields.
-                      int notHidden;
-                  }
-
-                  static {
-                      // local variables of static initializers don't hide instance fields.
-                      int notHidden;
-                  }
-
-                  private int x;
-                  private static int y;
-
-                  static class Inner {
-                      void useX(int x) {
-                          x++;
-                      }
-
-                      void useY(int y) {
-                          y++;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void ignoreInterfaces() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              interface A {
-                  int n = 0;
-
-                  void method(int n);
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void renamesSetters() {
         rewriteRun(
           hiddenFieldStyle(style -> style.withIgnoreSetter(false)),
@@ -834,5 +724,120 @@ class HiddenFieldTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void ignoreUnaffectedVariables() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      private String field;
+
+                      public Test(String someField) {
+                      }
+
+                      static void method(String someField) {
+                          String localVariable = someField;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void ignoreEnums() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  enum ExampleEnum {
+                      A(0),
+                      B(1),
+                      C(2) {
+                          int hidden;
+
+                          public void method() {
+                              int hidden = 0;
+                          }
+                      };
+
+                      int hidden;
+                      static int hiddenStatic;
+
+                      ExampleEnum(int hidden) {
+                      }
+
+                      public void method() {
+                          int hidden = 0;
+                      }
+
+                      public static void methodStatic() {
+                          int hiddenStatic = 0;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @SuppressWarnings("UnusedAssignment")
+        @Test
+        void ignoreStaticMethodsAndInitializers() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class StaticMethods {
+                      private int notHidden;
+
+                      public static void method() {
+                          // local variables of static methods don't hide instance fields.
+                          int notHidden;
+                      }
+
+                      static {
+                          // local variables of static initializers don't hide instance fields.
+                          int notHidden;
+                      }
+
+                      private int x;
+                      private static int y;
+
+                      static class Inner {
+                          void useX(int x) {
+                              x++;
+                          }
+
+                          void useY(int y) {
+                              y++;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void ignoreInterfaces() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  interface A {
+                      int n = 0;
+
+                      void method(int n);
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -16,6 +16,7 @@
 package org.openrewrite.staticanalysis;
 
 import org.intellij.lang.annotations.Language;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -366,42 +367,6 @@ class MissingOverrideAnnotationTest implements RewriteTest {
     }
 
     @Test
-    void whenTheMethodIsStatic() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package com.example;
-
-              import java.util.Collection;
-              import java.util.Collections;
-
-              class TestBase {
-                  protected static Collection<Object[]> parameters() {
-                      return Collections.emptyList();
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              package com.example;
-
-              import java.util.Collection;
-              import java.util.Collections;
-
-              class Test extends TestBase {
-                  protected static Collection<Object[]> parameters() {
-                      return Collections.emptyList();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void whenTheSuperclassHasAbstractAndNonAbstractMethods() {
         rewriteRun(
           //language=java
@@ -441,51 +406,6 @@ class MissingOverrideAnnotationTest implements RewriteTest {
     }
 
     @Test
-    void whenAMethodAlreadyHasAnAnnotation() {
-        rewriteRun(
-          //language=java
-          java(testParent),
-          //language=java
-          java(testParentParent),
-          //language=java
-          java(
-            """
-              package com.example;
-
-              class Test extends TestParent {
-                  @Override
-                  public void testParent() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void whenIgnoreAnonymousClassMethodsIsTrueAndAMethodOverridesWithinAnAnonymousClass() {
-        rewriteRun(
-          spec -> spec.recipe(new MissingOverrideAnnotation(true)),
-          //language=java
-          java(
-            """
-              package com.example;
-
-              class Test {
-                  public void method() {
-                      //noinspection all
-                      Runnable t = new Runnable() {
-                          public void run() {
-                          }
-                      };
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void whenAMethodOverridesFromTheBaseObjectClass() {
         rewriteRun(
           //language=java
@@ -513,32 +433,117 @@ class MissingOverrideAnnotationTest implements RewriteTest {
         );
     }
 
-    @Test
-    void cloneInInterface() {
-        rewriteRun(
-          java(
-            """
-            public interface Reproducer extends Cloneable {
-              Reproducer clone();
-            }
-            """
-          ));
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangePython() {
-        rewriteRun(
-          python(
-            """
-              class Scorer:
-                  def predict(self, query: str, snippet: str) -> float:
-                      return 0.0
+        @Test
+        void whenTheMethodIsStatic() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package com.example;
 
-              class LengthScorer(Scorer):
-                  def predict(self, query: str, snippet: str) -> float:
-                      return float(len(snippet))
-              """
-          )
-        );
+                  import java.util.Collection;
+                  import java.util.Collections;
+
+                  class TestBase {
+                      protected static Collection<Object[]> parameters() {
+                          return Collections.emptyList();
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  package com.example;
+
+                  import java.util.Collection;
+                  import java.util.Collections;
+
+                  class Test extends TestBase {
+                      protected static Collection<Object[]> parameters() {
+                          return Collections.emptyList();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void whenAMethodAlreadyHasAnAnnotation() {
+            rewriteRun(
+              //language=java
+              java(testParent),
+              //language=java
+              java(testParentParent),
+              //language=java
+              java(
+                """
+                  package com.example;
+
+                  class Test extends TestParent {
+                      @Override
+                      public void testParent() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void whenIgnoreAnonymousClassMethodsIsTrueAndAMethodOverridesWithinAnAnonymousClass() {
+            rewriteRun(
+              spec -> spec.recipe(new MissingOverrideAnnotation(true)),
+              //language=java
+              java(
+                """
+                  package com.example;
+
+                  class Test {
+                      public void method() {
+                          //noinspection all
+                          Runnable t = new Runnable() {
+                              public void run() {
+                              }
+                          };
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void cloneInInterface() {
+            rewriteRun(
+              java(
+                """
+                public interface Reproducer extends Cloneable {
+                  Reproducer clone();
+                }
+                """
+              ));
+        }
+
+        @Test
+        void doNotChangePython() {
+            rewriteRun(
+              python(
+                """
+                  class Scorer:
+                      def predict(self, query: str, snippet: str) -> float:
+                          return 0.0
+
+                  class LengthScorer(Scorer):
+                      def predict(self, query: str, snippet: str) -> float:
+                          return float(len(snippet))
+                  """
+              )
+            );
+        }
     }
 }

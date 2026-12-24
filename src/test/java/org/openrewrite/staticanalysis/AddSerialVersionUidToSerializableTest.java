@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -115,21 +116,6 @@ class AddSerialVersionUidToSerializableTest implements RewriteTest {
     }
 
     @Test
-    void doNothingNotSerializable() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class Example {
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void fixSerialVersionUIDModifiers() {
         rewriteRun(
           //language=java
@@ -211,43 +197,6 @@ class AddSerialVersionUidToSerializableTest implements RewriteTest {
     }
 
     @Test
-    void uidAlreadyPresent() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
-
-              public class Example implements Serializable {
-                  private static final long serialVersionUID = 1;
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void customUidKeepsUidAlreadyPresent() {
-        rewriteRun(
-          spec -> spec.recipe(new AddSerialVersionUidToSerializable("1L")),
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
-
-              public class Example implements Serializable {
-                  private static final long serialVersionUID = 1;
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void methodDeclarationsAreNotVisited() {
         rewriteRun(
           //language=java
@@ -280,51 +229,6 @@ class AddSerialVersionUidToSerializableTest implements RewriteTest {
     }
 
     @Test
-    void doNotAlterAnInterface() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
-
-              public interface Example extends Serializable {
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotAlterAnException() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
-
-              public class MyException extends Exception implements Serializable {
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotAlterARuntimeException() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
-
-              public class MyException extends RuntimeException implements Serializable {
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void serializableInnerClass() {
         rewriteRun(
           //language=java
@@ -347,5 +251,106 @@ class AddSerialVersionUidToSerializableTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNothingNotSerializable() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class Example {
+                      private String fred;
+                      private int numberOfFreds;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void uidAlreadyPresent() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Serializable;
+
+                  public class Example implements Serializable {
+                      private static final long serialVersionUID = 1;
+                      private String fred;
+                      private int numberOfFreds;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void customUidKeepsUidAlreadyPresent() {
+            rewriteRun(
+              spec -> spec.recipe(new AddSerialVersionUidToSerializable("1L")),
+              //language=java
+              java(
+                """
+                  import java.io.Serializable;
+
+                  public class Example implements Serializable {
+                      private static final long serialVersionUID = 1;
+                      private String fred;
+                      private int numberOfFreds;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotAlterAnInterface() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Serializable;
+
+                  public interface Example extends Serializable {
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotAlterAnException() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Serializable;
+
+                  public class MyException extends Exception implements Serializable {
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotAlterARuntimeException() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Serializable;
+
+                  public class MyException extends RuntimeException implements Serializable {
+                  }
+                  """
+              )
+            );
+        }
     }
 }

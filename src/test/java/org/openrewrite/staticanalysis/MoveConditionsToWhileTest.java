@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -164,110 +165,6 @@ class MoveConditionsToWhileTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenElsePresent() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void foo(int counter) {
-                      while (true) {
-                          if (counter >= 5) {
-                              break;
-                          } else {
-                              System.out.println("Not done");
-                          }
-                          counter++;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenNotFirstStatement() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void foo(int counter) {
-                      while (true) {
-                          System.out.println("Start");
-                          if (counter >= 5) {
-                              break;
-                          }
-                          counter++;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenMultipleStatementsInIf() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void foo(int counter) {
-                      while (true) {
-                          if (counter >= 5) {
-                              System.out.println("Breaking");
-                              break;
-                          }
-                          counter++;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenNotWhileTrue() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void foo(int counter, boolean condition) {
-                      while (condition) {
-                          if (counter >= 5) {
-                              break;
-                          }
-                          counter++;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenIfHasNoBreak() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void foo(int counter) {
-                      while (true) {
-                          if (counter >= 5) {
-                              return;
-                          }
-                          counter++;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void emptyBodyAfterTransformation() {
         rewriteRun(
           java(
@@ -286,26 +183,6 @@ class MoveConditionsToWhileTest implements RewriteTest {
               class Test {
                   void foo(boolean done) {
                       while (!(done)) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenBreakHasLabel() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void foo(int counter) {
-                      outer: while (true) {
-                          if (counter >= 5) {
-                              break outer;
-                          }
-                          counter++;
                       }
                   }
               }
@@ -397,21 +274,149 @@ class MoveConditionsToWhileTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangePythonWhileElse() {
-        rewriteRun(
-          //language=python
-          python(
-            """
-              def f(x: bool):
-                  while True:
-                      if x:
-                          break
-                      print(x)
-                  else:
-                      print("never")
-              """
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeWhenElsePresent() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void foo(int counter) {
+                          while (true) {
+                              if (counter >= 5) {
+                                  break;
+                              } else {
+                                  System.out.println("Not done");
+                              }
+                              counter++;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenNotFirstStatement() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void foo(int counter) {
+                          while (true) {
+                              System.out.println("Start");
+                              if (counter >= 5) {
+                                  break;
+                              }
+                              counter++;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenMultipleStatementsInIf() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void foo(int counter) {
+                          while (true) {
+                              if (counter >= 5) {
+                                  System.out.println("Breaking");
+                                  break;
+                              }
+                              counter++;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenNotWhileTrue() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void foo(int counter, boolean condition) {
+                          while (condition) {
+                              if (counter >= 5) {
+                                  break;
+                              }
+                              counter++;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenIfHasNoBreak() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void foo(int counter) {
+                          while (true) {
+                              if (counter >= 5) {
+                                  return;
+                              }
+                              counter++;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenBreakHasLabel() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void foo(int counter) {
+                          outer: while (true) {
+                              if (counter >= 5) {
+                                  break outer;
+                              }
+                              counter++;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangePythonWhileElse() {
+            rewriteRun(
+              //language=python
+              python(
+                """
+                  def f(x: bool):
+                      while True:
+                          if x:
+                              break
+                          print(x)
+                      else:
+                          print("never")
+                  """
+              )
+            );
+        }
     }
 }

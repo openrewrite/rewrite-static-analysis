@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -55,105 +56,109 @@ class SingleLineCommentSpacingTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotChangeAlreadyCorrectComment() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Test {
-                    void method() {
-                        // Hello
-                        int a = 1;
-                    }
-                }
-                """
-            )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doesNotChangeBlockComment() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Test {
-                    void method() {
-                        /*message*/
-                        int a = 1;
+        @Test
+        void doesNotChangeAlreadyCorrectComment() {
+            rewriteRun(
+                //language=java
+                java(
+                    """
+                    class Test {
+                        void method() {
+                            // Hello
+                            int a = 1;
+                        }
                     }
-                }
-                """
-            )
-        );
-    }
+                    """
+                )
+            );
+        }
 
-    @Test
-    void doesNotChangeBlockCommentDivider() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Test {
-                    /****divider****/
-                    void method() {
+        @Test
+        void doesNotChangeBlockComment() {
+            rewriteRun(
+                //language=java
+                java(
+                    """
+                    class Test {
+                        void method() {
+                            /*message*/
+                            int a = 1;
+                        }
                     }
-                }
-                """
-            )
-        );
-    }
+                    """
+                )
+            );
+        }
 
-    @Test
-    void skipsLanguageComment() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Test {
-                    void method() {
-                        //language=java
-                        int a = 1;
+        @Test
+        void doesNotChangeBlockCommentDivider() {
+            rewriteRun(
+                //language=java
+                java(
+                    """
+                    class Test {
+                        /****divider****/
+                        void method() {
+                        }
                     }
-                }
-                """
-            )
-        );
-    }
+                    """
+                )
+            );
+        }
 
-    @Test
-    void skipsNoinspectionComment() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Test {
-                    @SuppressWarnings("unchecked")
-                    void method() {
-                        //noinspection unchecked
-                        int a = 1;
+        @Test
+        void skipsLanguageComment() {
+            rewriteRun(
+                //language=java
+                java(
+                    """
+                    class Test {
+                        void method() {
+                            //language=java
+                            int a = 1;
+                        }
                     }
-                }
-                """
-            )
-        );
-    }
+                    """
+                )
+            );
+        }
 
-    @Test
-    void skipsRegionComments() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Test {
-                    //region MyRegion
-                    void method() {
+        @Test
+        void skipsNoinspectionComment() {
+            rewriteRun(
+                //language=java
+                java(
+                    """
+                    class Test {
+                        @SuppressWarnings("unchecked")
+                        void method() {
+                            //noinspection unchecked
+                            int a = 1;
+                        }
                     }
-                    //endregion
-                }
-                """
-            )
-        );
+                    """
+                )
+            );
+        }
+
+        @Test
+        void skipsRegionComments() {
+            rewriteRun(
+                //language=java
+                java(
+                    """
+                    class Test {
+                        //region MyRegion
+                        void method() {
+                        }
+                        //endregion
+                    }
+                    """
+                )
+            );
+        }
     }
 }

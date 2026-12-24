@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -175,86 +176,90 @@ class MemberNameCaseInsensitiveDuplicatesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeWhenParentMemberIsPrivate() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Parent {
-                    private int secret;
-                }
-                """
-            ),
-            //language=java
-            java(
-                """
-                class Child extends Parent {
-                    int Secret;
-                }
-                """
-            )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangeCompletelyDifferentNames() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class A {
-                    int foo;
-                    int bar;
-                    void baz() {}
-                }
-                """
-            )
-        );
-    }
+        @Test
+        void doNotChangeWhenParentMemberIsPrivate() {
+            rewriteRun(
+                //language=java
+                java(
+                    """
+                    class Parent {
+                        private int secret;
+                    }
+                    """
+                ),
+                //language=java
+                java(
+                    """
+                    class Child extends Parent {
+                        int Secret;
+                    }
+                    """
+                )
+            );
+        }
 
-    @Test
-    void doNotChangeIdenticalNames() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Parent {
-                    int name;
-                }
-                """
-            ),
-            //language=java
-            java(
-                """
-                class Child extends Parent {
-                    int name;
-                }
-                """
-            )
-        );
-    }
+        @Test
+        void doNotChangeCompletelyDifferentNames() {
+            rewriteRun(
+                //language=java
+                java(
+                    """
+                    class A {
+                        int foo;
+                        int bar;
+                        void baz() {}
+                    }
+                    """
+                )
+            );
+        }
 
-    @Test
-    void doNotChangeOverriddenMethod() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Parent {
-                    void process() {}
-                }
-                """
-            ),
-            //language=java
-            java(
-                """
-                class Child extends Parent {
-                    @Override
-                    void process() {}
-                }
-                """
-            )
-        );
+        @Test
+        void doNotChangeIdenticalNames() {
+            rewriteRun(
+                //language=java
+                java(
+                    """
+                    class Parent {
+                        int name;
+                    }
+                    """
+                ),
+                //language=java
+                java(
+                    """
+                    class Child extends Parent {
+                        int name;
+                    }
+                    """
+                )
+            );
+        }
+
+        @Test
+        void doNotChangeOverriddenMethod() {
+            rewriteRun(
+                //language=java
+                java(
+                    """
+                    class Parent {
+                        void process() {}
+                    }
+                    """
+                ),
+                //language=java
+                java(
+                    """
+                    class Child extends Parent {
+                        @Override
+                        void process() {}
+                    }
+                    """
+                )
+            );
+        }
     }
 }

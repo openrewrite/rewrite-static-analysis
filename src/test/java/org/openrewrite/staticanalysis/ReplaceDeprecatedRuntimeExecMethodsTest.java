@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -103,55 +104,6 @@ class ReplaceDeprecatedRuntimeExecMethodsTest implements RewriteTest {
     }
 
     @Test
-    void preservesDynamicCommandsAcrossAllOverloads() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                import java.io.File;
-                import java.io.IOException;
-
-                class B {
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        String command = "  ls  -a\\t-l\\n\\r\\f ";
-                        String[] envp = { "E1=1", "E2=2"};
-                        File dir = new File("/tmp");
-                        Process process1 = runtime.exec(command);
-                        Process process2 = runtime.exec(command, envp);
-                        Process process3 = runtime.exec(command, envp, dir);
-                    }
-                }
-                """
-            ), 18)
-        );
-    }
-
-    @Test
-    void preservesMethodInvocationAsInput() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                import java.io.IOException;
-
-                class B {
-                    String command() {
-                        return "ls -al";
-                    }
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        Process process = runtime.exec(command());
-                    }
-                }
-                """
-            ), 18)
-        );
-    }
-
-    @Test
     void concatenatedRawStringsAsInput() {
         rewriteRun(
           version(
@@ -174,27 +126,6 @@ class ReplaceDeprecatedRuntimeExecMethodsTest implements RewriteTest {
                     void method() throws IOException {
                         Runtime runtime = Runtime.getRuntime();
                         Process process = runtime.exec(new String[]{"ls", "-a", "-l"});
-                    }
-                }
-                """
-            ), 18)
-        );
-    }
-
-    @Test
-    void preservesConcatenationsWithDynamicParts() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                import java.io.IOException;
-
-                class B {
-                    String options = "-a -l";
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        Process process = runtime.exec("ls" + " " + options);
                     }
                 }
                 """
@@ -234,93 +165,6 @@ class ReplaceDeprecatedRuntimeExecMethodsTest implements RewriteTest {
         );
     }
 
-
-    @Test
-    void doNotChangeIfUsingNewMethods() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                import java.io.File;
-                import java.io.IOException;
-
-                class A {
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        String[] envp = { "E1=1", "E2=2"};
-                        File dir = new File("/tmp");
-
-                        Process process1 = runtime.exec(new String[]{"ls", "-al"});
-                        Process process2 = runtime.exec(new String[]{"ls", "-al"}, envp);
-                        Process process3 = runtime.exec(new String[]{"ls", "-a", "-l"}, envp, dir);
-                    }
-                }
-                """
-            ), 18)
-        );
-    }
-
-    @Test
-    void doNotChangeIfUnderJava18() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                import java.io.File;
-                import java.io.IOException;
-
-                class A {
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        String[] envp = { "E1=1", "E2=2"};
-                        File dir = new File("/tmp");
-
-                        Process process1 = runtime.exec("ls -al");
-                        Process process2 = runtime.exec("ls -al", envp);
-                        Process process3 = runtime.exec("ls -al", envp, dir);
-                    }
-                }
-                """
-            ), 17)
-        );
-    }
-
-    @Test
-    void doNotChangeKotlinFiles() {
-        rewriteRun(
-          version(
-            //language=kotlin
-            kotlin(
-              """
-                class A {
-                    fun method() {
-                        val process = Runtime.getRuntime().exec("ls -a")
-                    }
-                }
-                """
-            ), 18)
-        );
-    }
-
-    @Test
-    void javadoc() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                /**
-                 * @see java.lang.Runtime#exec(String, String[], java.io.File)
-                 */
-                class B {
-                }
-                """
-           ), 18)
-        );
-    }
-
     @Test
     void multipleInvocationsOfSameOverload() {
         rewriteRun(
@@ -351,5 +195,166 @@ class ReplaceDeprecatedRuntimeExecMethodsTest implements RewriteTest {
                 """
             ), 18)
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void preservesDynamicCommandsAcrossAllOverloads() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                    import java.io.File;
+                    import java.io.IOException;
+
+                    class B {
+                        void method() throws IOException {
+                            Runtime runtime = Runtime.getRuntime();
+                            String command = "  ls  -a\\t-l\\n\\r\\f ";
+                            String[] envp = { "E1=1", "E2=2"};
+                            File dir = new File("/tmp");
+                            Process process1 = runtime.exec(command);
+                            Process process2 = runtime.exec(command, envp);
+                            Process process3 = runtime.exec(command, envp, dir);
+                        }
+                    }
+                    """
+                ), 18)
+            );
+        }
+
+        @Test
+        void preservesMethodInvocationAsInput() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                    import java.io.IOException;
+
+                    class B {
+                        String command() {
+                            return "ls -al";
+                        }
+                        void method() throws IOException {
+                            Runtime runtime = Runtime.getRuntime();
+                            Process process = runtime.exec(command());
+                        }
+                    }
+                    """
+                ), 18)
+            );
+        }
+
+        @Test
+        void preservesConcatenationsWithDynamicParts() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                    import java.io.IOException;
+
+                    class B {
+                        String options = "-a -l";
+                        void method() throws IOException {
+                            Runtime runtime = Runtime.getRuntime();
+                            Process process = runtime.exec("ls" + " " + options);
+                        }
+                    }
+                    """
+                ), 18)
+            );
+        }
+
+
+        @Test
+        void doNotChangeIfUsingNewMethods() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                    import java.io.File;
+                    import java.io.IOException;
+
+                    class A {
+                        void method() throws IOException {
+                            Runtime runtime = Runtime.getRuntime();
+                            String[] envp = { "E1=1", "E2=2"};
+                            File dir = new File("/tmp");
+
+                            Process process1 = runtime.exec(new String[]{"ls", "-al"});
+                            Process process2 = runtime.exec(new String[]{"ls", "-al"}, envp);
+                            Process process3 = runtime.exec(new String[]{"ls", "-a", "-l"}, envp, dir);
+                        }
+                    }
+                    """
+                ), 18)
+            );
+        }
+
+        @Test
+        void doNotChangeIfUnderJava18() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                    import java.io.File;
+                    import java.io.IOException;
+
+                    class A {
+                        void method() throws IOException {
+                            Runtime runtime = Runtime.getRuntime();
+                            String[] envp = { "E1=1", "E2=2"};
+                            File dir = new File("/tmp");
+
+                            Process process1 = runtime.exec("ls -al");
+                            Process process2 = runtime.exec("ls -al", envp);
+                            Process process3 = runtime.exec("ls -al", envp, dir);
+                        }
+                    }
+                    """
+                ), 17)
+            );
+        }
+
+        @Test
+        void doNotChangeKotlinFiles() {
+            rewriteRun(
+              version(
+                //language=kotlin
+                kotlin(
+                  """
+                    class A {
+                        fun method() {
+                            val process = Runtime.getRuntime().exec("ls -a")
+                        }
+                    }
+                    """
+                ), 18)
+            );
+        }
+
+        @Test
+        void javadoc() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                    /**
+                     * @see java.lang.Runtime#exec(String, String[], java.io.File)
+                     */
+                    class B {
+                    }
+                    """
+               ), 18)
+            );
+        }
     }
 }

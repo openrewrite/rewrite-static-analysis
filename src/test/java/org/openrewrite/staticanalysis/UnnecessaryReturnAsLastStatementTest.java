@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -153,28 +154,6 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
     }
 
     @Test
-    void ifIsNotTheLast() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                        System.out.println("Positive");
-                        return;
-                      } else {
-                        System.out.println("Zero or negative");
-                      }
-                      System.out.println("Some extra logic");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void elseWithJustAReturnStatement() {
         //language=java
         rewriteRun(
@@ -224,56 +203,6 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
                         System.out.println("I don't like it");
                       }
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void notChangingNonVoidMethods() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class Hello {
-                  int world(int i) {
-                      return i + 436;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void notChangingLambdas() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class Hello {
-                java.util.function.Consumer<Integer> c = i -> {
-                    return;
-                };
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void notChangingLoops() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class Main {
-                public static void main(String[] argv) {
-                  while (true) {
-                      return;
-                  }
-                }
               }
               """
           )
@@ -434,5 +363,81 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void ifIsNotTheLast() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class Hello {
+                      void world(int i) {
+                          if (i > 0) {
+                            System.out.println("Positive");
+                            return;
+                          } else {
+                            System.out.println("Zero or negative");
+                          }
+                          System.out.println("Some extra logic");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void notChangingNonVoidMethods() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class Hello {
+                      int world(int i) {
+                          return i + 436;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void notChangingLambdas() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class Hello {
+                    java.util.function.Consumer<Integer> c = i -> {
+                        return;
+                    };
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void notChangingLoops() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class Main {
+                    public static void main(String[] argv) {
+                      while (true) {
+                          return;
+                      }
+                    }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

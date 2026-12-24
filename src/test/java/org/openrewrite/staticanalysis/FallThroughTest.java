@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -76,60 +77,6 @@ class FallThroughTest implements RewriteTest {
                   }
               }
               """
-          )
-        );
-    }
-
-    @Test
-    void switchHeaderDocumentsCountdownFallThrough() {
-        rewriteRun(
-          java(
-            """
-              class SmallMap {
-                  void copy(int size, java.util.Map<String, String> map) {
-                      switch (size) { // drop through
-                          case 3:
-                              map.put("three", "3");
-                          case 2:
-                              map.put("two", "2");
-                          case 1:
-                              map.put("one", "1");
-                      }
-                  }
-                  int hash(int size) {
-                      int hash = 0;
-                      switch (size) { // drop through
-                          case 3:
-                              hash += 3;
-                          case 2:
-                              hash += 2;
-                          case 1:
-                              hash += 1;
-                      }
-                      return hash;
-                  }
-                  String format(int size) {
-                      StringBuilder result = new StringBuilder();
-                      switch (size) { // drop through
-                          case 3:
-                              result.append("three,");
-                          case 2:
-                              result.append("two,");
-                          case 1:
-                              result.append("one");
-                      }
-                      return result.toString();
-                  }
-              }
-              """,
-            spec -> spec.beforeRecipe(cu -> {
-                var type = cu.getClasses().getFirst();
-                var method = (J.MethodDeclaration) type.getBody().getStatements().getFirst();
-                var sw = (J.Switch) method.getBody().getStatements().getFirst();
-                assertThat(sw.getCases().getStatements().getFirst().getComments())
-                  .singleElement().satisfies(comment -> assertThat(
-                    ((TextComment) comment).getText()).isEqualTo(" drop through"));
-            })
           )
         );
     }
@@ -244,34 +191,6 @@ class FallThroughTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/173")
-    @Test
-    void switchInSwitch() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(int day) {
-                      switch (day) {
-                          case 1:
-                              int month = 1;
-                              switch (month) {
-                                  case 1:
-                                      return "January";
-                                  default:
-                                      return "no valid month";
-                              }
-                          default:
-                              return "No valid day";
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/14")
     @Test
     void switchExpressionInsideSwitchStatement() {
@@ -328,47 +247,6 @@ class FallThroughTest implements RewriteTest {
     }
 
     @Test
-    void switchExpressions() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int test(int n) {
-                      return switch(n) {
-                         case 1 -> n+1;
-                         case 2 -> n+2;
-                         default -> n;
-                      };
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotAddBreakWhenPreviousCaseDoesNotContainCode() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  int i;
-                  {
-                      switch (i) {
-                      case 0:
-                      case 99:
-                          i++;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void checkLastCaseGroupAddsBreakToLastCase() {
         rewriteRun(
           spec -> spec.parser(JavaParser.fromJavaVersion().styles(
@@ -400,93 +278,6 @@ class FallThroughTest implements RewriteTest {
                       case 99:
                           i++;
                           break;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void acceptableStatementsAreBreakOrReturnOrThrowOrContinue() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  int i;
-                  {
-                      switch (i) {
-                      case 0:
-                          i++;
-                          break;
-                      case 1:
-                          i++;
-                          return;
-                      case 2:
-                          i++;
-                          throw new Exception();
-                      case 3:
-                          i++;
-                          continue;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void reliefPatternExpectedMatchesVariations() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  int i;
-                  {
-                      switch (i) {
-                      case 0:
-                          i++; // fall through
-                      case 1:
-                          i++; // falls through
-                      case 2:
-                          i++; // fallthrough
-                      case 3:
-                          i++; // fallthrough
-                      case 4:
-                          i++; // fall-through
-                      case 5:
-                          i++; // fallthrough
-                      case 99:
-                          i++;
-                          break;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void handlesSwitchesWithOneOrNoneCases() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public void noCase(int i) {
-                      switch (i) {
-                      }
-                  }
-
-                  public void oneCase(int i) {
-                      switch (i) {
-                          case 0:
-                              i++;
                       }
                   }
               }
@@ -581,113 +372,6 @@ class FallThroughTest implements RewriteTest {
         );
     }
 
-    @Test
-    void abortOnAbruptCompletion() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public void noCase(int i) {
-                      for (;;) {
-                          switch (i) {
-                              case 0:
-                                  if (true)
-                                      return;
-                                  else
-                                      break;
-                              case 1:
-                                  if (true)
-                                      return;
-                                  else {
-                                      {
-                                          continue;
-                                      }
-                                  }
-                              case 2:
-                                  try {
-                                      return;
-                                  } catch (Exception e) {
-                                      return;
-                                  }
-                              default:
-                                  System.out.println("default");
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/460")
-    @Test
-    void doNotAddBreakAfterGuardedEarlyExit() {
-        // Reduced from quarkus JavadocToAsciidocTransformer.appendEscapedAsciiDoc; the `]` case
-        // deliberately falls through to the shared escaping branch when not in inline macro mode.
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public void escape(String text, boolean inlineMacroMode) {
-                      StringBuilder sb = new StringBuilder();
-                      boolean escaping = false;
-                      for (int i = 0; i < text.length(); i++) {
-                          char ch = text.charAt(i);
-                          switch (ch) {
-                              case ']':
-                                  if (inlineMacroMode) {
-                                      sb.append("&#93;");
-                                      break;
-                                  }
-                              case '#':
-                              case '*':
-                                  if (!escaping) {
-                                      sb.append("++");
-                                      escaping = true;
-                                  }
-                                  sb.append(ch);
-                                  break;
-                              default:
-                                  sb.append(ch);
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/460")
-    @Test
-    void doNotAddBreakAfterGuardedEarlyExitInsideBlock() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public void n(int i, boolean b) {
-                      switch (i) {
-                          case 0: {
-                              if (b) {
-                                  System.out.println("zero");
-                                  break;
-                              }
-                          }
-                          case 1:
-                              System.out.println("one");
-                              break;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/460")
     @Test
     void addBreakWhenCodeFollowsGuardedEarlyExit() {
@@ -724,30 +408,6 @@ class FallThroughTest implements RewriteTest {
                               System.out.println("one");
                               break;
                       }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotAddBreakAfterSynchronizedReturn() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int n(int i, Object lock) {
-                      switch (i) {
-                          case 0:
-                              synchronized (lock) {
-                                  return 0;
-                              }
-                          case 1:
-                              return 1;
-                      }
-                      return 2;
                   }
               }
               """
@@ -1241,41 +901,386 @@ class FallThroughTest implements RewriteTest {
         );
     }
 
-    @Test
-    void returnNestedInFinalBooleanInfiniteLoop() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              enum Enum {
-                  A, B, C
-              }
-              public class Test {
+    @Nested
+    class NoChange {
 
-                  final boolean classBoolean = true;
-
-                  void foo(Enum a) {
-                      final boolean methodBoolean = true;
-                      switch(a) {
-                          case A:
-                              while (classBoolean) {
-                                  return;
-                              }
-                          case B:
-                              while (methodBoolean) {
-                                  return;
-                              }
-                          case C:
-                              final boolean caseBoolean = true;
-                              while (caseBoolean) {
-                                  return;
-                              }
-                          default:
+        @Test
+        void switchHeaderDocumentsCountdownFallThrough() {
+            rewriteRun(
+              java(
+                """
+                  class SmallMap {
+                      void copy(int size, java.util.Map<String, String> map) {
+                          switch (size) { // drop through
+                              case 3:
+                                  map.put("three", "3");
+                              case 2:
+                                  map.put("two", "2");
+                              case 1:
+                                  map.put("one", "1");
+                          }
+                      }
+                      int hash(int size) {
+                          int hash = 0;
+                          switch (size) { // drop through
+                              case 3:
+                                  hash += 3;
+                              case 2:
+                                  hash += 2;
+                              case 1:
+                                  hash += 1;
+                          }
+                          return hash;
+                      }
+                      String format(int size) {
+                          StringBuilder result = new StringBuilder();
+                          switch (size) { // drop through
+                              case 3:
+                                  result.append("three,");
+                              case 2:
+                                  result.append("two,");
+                              case 1:
+                                  result.append("one");
+                          }
+                          return result.toString();
                       }
                   }
-              }
-              """
-          )
-        );
+                  """,
+                spec -> spec.beforeRecipe(cu -> {
+                    var type = cu.getClasses().getFirst();
+                    var method = (J.MethodDeclaration) type.getBody().getStatements().getFirst();
+                    var sw = (J.Switch) method.getBody().getStatements().getFirst();
+                    assertThat(sw.getCases().getStatements().getFirst().getComments())
+                      .singleElement().satisfies(comment -> assertThat(
+                        ((TextComment) comment).getText()).isEqualTo(" drop through"));
+                })
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/173")
+        @Test
+        void switchInSwitch() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test(int day) {
+                          switch (day) {
+                              case 1:
+                                  int month = 1;
+                                  switch (month) {
+                                      case 1:
+                                          return "January";
+                                      default:
+                                          return "no valid month";
+                                  }
+                              default:
+                                  return "No valid day";
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void switchExpressions() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int test(int n) {
+                          return switch(n) {
+                             case 1 -> n+1;
+                             case 2 -> n+2;
+                             default -> n;
+                          };
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotAddBreakWhenPreviousCaseDoesNotContainCode() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      int i;
+                      {
+                          switch (i) {
+                          case 0:
+                          case 99:
+                              i++;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void acceptableStatementsAreBreakOrReturnOrThrowOrContinue() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      int i;
+                      {
+                          switch (i) {
+                          case 0:
+                              i++;
+                              break;
+                          case 1:
+                              i++;
+                              return;
+                          case 2:
+                              i++;
+                              throw new Exception();
+                          case 3:
+                              i++;
+                              continue;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void reliefPatternExpectedMatchesVariations() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      int i;
+                      {
+                          switch (i) {
+                          case 0:
+                              i++; // fall through
+                          case 1:
+                              i++; // falls through
+                          case 2:
+                              i++; // fallthrough
+                          case 3:
+                              i++; // fallthrough
+                          case 4:
+                              i++; // fall-through
+                          case 5:
+                              i++; // fallthrough
+                          case 99:
+                              i++;
+                              break;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void handlesSwitchesWithOneOrNoneCases() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public void noCase(int i) {
+                          switch (i) {
+                          }
+                      }
+
+                      public void oneCase(int i) {
+                          switch (i) {
+                              case 0:
+                                  i++;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void abortOnAbruptCompletion() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public void noCase(int i) {
+                          for (;;) {
+                              switch (i) {
+                                  case 0:
+                                      if (true)
+                                          return;
+                                      else
+                                          break;
+                                  case 1:
+                                      if (true)
+                                          return;
+                                      else {
+                                          {
+                                              continue;
+                                          }
+                                      }
+                                  case 2:
+                                      try {
+                                          return;
+                                      } catch (Exception e) {
+                                          return;
+                                      }
+                                  default:
+                                      System.out.println("default");
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/460")
+        @Test
+        void doNotAddBreakAfterGuardedEarlyExit() {
+            // Reduced from quarkus JavadocToAsciidocTransformer.appendEscapedAsciiDoc; the `]` case
+            // deliberately falls through to the shared escaping branch when not in inline macro mode.
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public void escape(String text, boolean inlineMacroMode) {
+                          StringBuilder sb = new StringBuilder();
+                          boolean escaping = false;
+                          for (int i = 0; i < text.length(); i++) {
+                              char ch = text.charAt(i);
+                              switch (ch) {
+                                  case ']':
+                                      if (inlineMacroMode) {
+                                          sb.append("&#93;");
+                                          break;
+                                      }
+                                  case '#':
+                                  case '*':
+                                      if (!escaping) {
+                                          sb.append("++");
+                                          escaping = true;
+                                      }
+                                      sb.append(ch);
+                                      break;
+                                  default:
+                                      sb.append(ch);
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/460")
+        @Test
+        void doNotAddBreakAfterGuardedEarlyExitInsideBlock() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public void n(int i, boolean b) {
+                          switch (i) {
+                              case 0: {
+                                  if (b) {
+                                      System.out.println("zero");
+                                      break;
+                                  }
+                              }
+                              case 1:
+                                  System.out.println("one");
+                                  break;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotAddBreakAfterSynchronizedReturn() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      int n(int i, Object lock) {
+                          switch (i) {
+                              case 0:
+                                  synchronized (lock) {
+                                      return 0;
+                                  }
+                              case 1:
+                                  return 1;
+                          }
+                          return 2;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void returnNestedInFinalBooleanInfiniteLoop() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  enum Enum {
+                      A, B, C
+                  }
+                  public class Test {
+
+                      final boolean classBoolean = true;
+
+                      void foo(Enum a) {
+                          final boolean methodBoolean = true;
+                          switch(a) {
+                              case A:
+                                  while (classBoolean) {
+                                      return;
+                                  }
+                              case B:
+                                  while (methodBoolean) {
+                                      return;
+                                  }
+                              case C:
+                                  final boolean caseBoolean = true;
+                                  while (caseBoolean) {
+                                      return;
+                                  }
+                              default:
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

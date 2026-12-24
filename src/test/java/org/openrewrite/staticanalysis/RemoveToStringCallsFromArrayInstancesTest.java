@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -50,23 +51,6 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
               class SomeClass {
                 public static void main(String[] args) {
                   String argStr = Arrays.toString(args);
-                }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotRunOnNonArrayInstances() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  Integer number = 5;
-                  System.out.println(number.toString());
                 }
               }
               """
@@ -189,41 +173,6 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
                 public static void main(String[] args) {
                   String[] arr = new String[]{"string ", "array"};
                   System.out.print("Array: " + Arrays.toString(arr));
-                }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotRunOnNormalStringConcat() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  String strOne = "hello, ";
-                  String strTwo = "world!";
-                  System.out.print(strOne + strTwo);
-                }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void stringFormatEdgeCase() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  int[] s = new int[]{1, 2, 3};
-                  System.out.println(String.format("s=%s", s));
                 }
               }
               """
@@ -418,28 +367,6 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     }
 
     @Test
-    void doesNotRunOnPrintStreamFormat() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              import java.io.PrintStream;
-
-              class SomeClass {
-                public static void main(String[] args) {
-                  PrintStream ps = new PrintStream(System.out);
-                  String[] arr = new String[]{"test", "array"};
-
-                  ps.format("formatting array: %s", arr);
-                  ps.flush();
-                }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void printStreamPrintWorks() {
         //language=java
         rewriteRun(
@@ -476,22 +403,6 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     }
 
     @Test
-    void varargs() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class SomeClass {
-                String foo(Object[] strings) {
-                    return String.format("%s %s", strings);
-                }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void varargsButTwoArrays() {
         //language=java
         rewriteRun(
@@ -514,5 +425,99 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doesNotRunOnNonArrayInstances() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class SomeClass {
+                    public static void main(String[] args) {
+                      Integer number = 5;
+                      System.out.println(number.toString());
+                    }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotRunOnNormalStringConcat() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class SomeClass {
+                    public static void main(String[] args) {
+                      String strOne = "hello, ";
+                      String strTwo = "world!";
+                      System.out.print(strOne + strTwo);
+                    }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void stringFormatEdgeCase() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class SomeClass {
+                    public static void main(String[] args) {
+                      int[] s = new int[]{1, 2, 3};
+                      System.out.println(String.format("s=%s", s));
+                    }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotRunOnPrintStreamFormat() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  import java.io.PrintStream;
+
+                  class SomeClass {
+                    public static void main(String[] args) {
+                      PrintStream ps = new PrintStream(System.out);
+                      String[] arr = new String[]{"test", "array"};
+
+                      ps.format("formatting array: %s", arr);
+                      ps.flush();
+                    }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void varargs() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class SomeClass {
+                    String foo(Object[] strings) {
+                        return String.format("%s %s", strings);
+                    }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

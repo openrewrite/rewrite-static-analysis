@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -72,126 +73,6 @@ class ReferentialEqualityToObjectEqualsTest implements RewriteTest {
     }
 
     @Test
-    void doesNotModifyBoxedTypes() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class C {
-                  char c = 'c';
-                  boolean isC(Integer value){
-                      return value == c || value == 99;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotModifyEnumComparison() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class B {
-                private void method() {
-                  if(Foo.FOO == Foo.BAR) {}
-                }
-                enum Foo {FOO, BAR}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotModifyClassComparisons() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void check() {
-                      B b = new B();
-                      if(b == this) {}
-                  }
-
-                  class B {
-                      @Override
-                      public boolean equals(Object anObject) {return true;}
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void typeDoesNotOverrideEquals() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class T {
-                  void doSomething() {
-                      A a1 = new A();
-                      B b1 = new B();
-                      if (a1 == b1) {}
-                  }
-                  class A {}
-                  class B {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void onlyOneSideOverridesEquals() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class T {
-                  void doSomething() {
-                      A a1 = new A();
-                      B b1 = new B();
-                      if (a1 == b1) {}
-                  }
-                  class A {
-                      @Override
-                      public boolean equals(Object anObject) {return true;}
-                  }
-                  class B {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotModifyWithinEqualsMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class T {
-                  String s1;
-                  String s2;
-                  @Override
-                  public boolean equals(Object obj) {
-                      if (s1 != s2) {}
-                      if (s1 == s2) {}
-                      return super.equals(obj);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void notEquals() {
         rewriteRun(
           //language=java
@@ -227,62 +108,6 @@ class ReferentialEqualityToObjectEqualsTest implements RewriteTest {
     }
 
     @Test
-    void doesNotModifyComparisonWithConstant() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.HashMap;
-              import java.util.Map;
-
-              class T {
-                  private static final Map<String, Object> DONE = new HashMap<>();
-
-                  Map<String, Object> skip() {
-                      return DONE;
-                  }
-
-                  boolean isDone(Map<String, Object> next) {
-                      return next == DONE || T.DONE != next;
-                  }
-
-                  class Inner {
-                      boolean isDone(Map<String, Object> next) {
-                          return next == DONE;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotModifyComparisonWithConstantOfGenericClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.ArrayList;
-              import java.util.List;
-
-              class T<K> {
-                  private static final List<String> NONE = new ArrayList<>();
-
-                  List<String> none() {
-                      return NONE;
-                  }
-
-                  boolean isNone(List<String> next) {
-                      return next == NONE;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void comparedWithConstantOfAnotherClass() {
         rewriteRun(
           //language=java
@@ -303,36 +128,6 @@ class ReferentialEqualityToObjectEqualsTest implements RewriteTest {
                   boolean isZero(BigDecimal amount) {
                       return amount.equals(BigDecimal.ZERO);
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotModifyKotlin() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              import java.math.BigDecimal
-
-              fun same(a: BigDecimal, b: BigDecimal): Boolean {
-                  return a == b
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotModifyGroovy() {
-        rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              boolean same(BigDecimal a, BigDecimal b) {
-                  return a == b
               }
               """
           )
@@ -380,30 +175,6 @@ class ReferentialEqualityToObjectEqualsTest implements RewriteTest {
                   boolean matches(String s, BigDecimal amount, LocalDate date, UUID id, List<String> header) {
                       return s.equals(NAME) || amount.equals(LIMIT) || !EPOCH.equals(date) || id.equals(NIL) || header.equals(HEADER);
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotModifyAssertionOfDifferentInstances() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class T {
-                  void test(String out, String to) {
-                      assertEquals(out, to);
-                      assertFalse(out == to);
-                      assertEquals(to, out);
-                      assertTrue((out != to));
-                      assertEquals(out, to);
-                      assert out != to;
-                  }
-                  static void assertEquals(Object expected, Object actual) {}
-                  static void assertFalse(boolean condition) {}
-                  static void assertTrue(boolean condition) {}
               }
               """
           )
@@ -758,69 +529,6 @@ class ReferentialEqualityToObjectEqualsTest implements RewriteTest {
     }
 
     @Test
-    void doesNotModifySentinelOfNestedClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.HashMap;
-              import java.util.Map;
-
-              class T {
-                  static class Holder {
-                      private static final Map<String, String> NONE = new HashMap<>();
-
-                      Map<String, String> none() {
-                          return NONE;
-                      }
-
-                      boolean isNone(Map<String, String> m) {
-                          return m == NONE;
-                      }
-                  }
-
-                  boolean isNone(Map<String, String> m) {
-                      return m == Holder.NONE;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotModifyElementsOfSameCollection() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Map;
-
-              class T {
-                  void compare(Map<String, String> buckets) {
-                      for (String bucket : buckets.values()) {
-                          for (String otherBucket : buckets.values()) {
-                              if (bucket != otherBucket) {
-                                  System.out.println(bucket + " vs " + otherBucket);
-                              }
-                          }
-                      }
-                      for (String key : buckets.keySet()) {
-                          for (String otherKey : buckets.keySet()) {
-                              if (key == otherKey) {
-                                  continue;
-                              }
-                              System.out.println(key + otherKey);
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void elementsOfDifferentCollections() {
         rewriteRun(
           //language=java
@@ -1127,5 +835,302 @@ class ReferentialEqualityToObjectEqualsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doesNotModifyBoxedTypes() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class C {
+                      char c = 'c';
+                      boolean isC(Integer value){
+                          return value == c || value == 99;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotModifyEnumComparison() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class B {
+                    private void method() {
+                      if(Foo.FOO == Foo.BAR) {}
+                    }
+                    enum Foo {FOO, BAR}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotModifyClassComparisons() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void check() {
+                          B b = new B();
+                          if(b == this) {}
+                      }
+
+                      class B {
+                          @Override
+                          public boolean equals(Object anObject) {return true;}
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void typeDoesNotOverrideEquals() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class T {
+                      void doSomething() {
+                          A a1 = new A();
+                          B b1 = new B();
+                          if (a1 == b1) {}
+                      }
+                      class A {}
+                      class B {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void onlyOneSideOverridesEquals() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class T {
+                      void doSomething() {
+                          A a1 = new A();
+                          B b1 = new B();
+                          if (a1 == b1) {}
+                      }
+                      class A {
+                          @Override
+                          public boolean equals(Object anObject) {return true;}
+                      }
+                      class B {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotModifyWithinEqualsMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class T {
+                      String s1;
+                      String s2;
+                      @Override
+                      public boolean equals(Object obj) {
+                          if (s1 != s2) {}
+                          if (s1 == s2) {}
+                          return super.equals(obj);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotModifyComparisonWithConstant() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.HashMap;
+                  import java.util.Map;
+
+                  class T {
+                      private static final Map<String, Object> DONE = new HashMap<>();
+
+                      Map<String, Object> skip() {
+                          return DONE;
+                      }
+
+                      boolean isDone(Map<String, Object> next) {
+                          return next == DONE || T.DONE != next;
+                      }
+
+                      class Inner {
+                          boolean isDone(Map<String, Object> next) {
+                              return next == DONE;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotModifyComparisonWithConstantOfGenericClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.ArrayList;
+                  import java.util.List;
+
+                  class T<K> {
+                      private static final List<String> NONE = new ArrayList<>();
+
+                      List<String> none() {
+                          return NONE;
+                      }
+
+                      boolean isNone(List<String> next) {
+                          return next == NONE;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotModifyKotlin() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  import java.math.BigDecimal
+
+                  fun same(a: BigDecimal, b: BigDecimal): Boolean {
+                      return a == b
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotModifyGroovy() {
+            rewriteRun(
+              //language=groovy
+              groovy(
+                """
+                  boolean same(BigDecimal a, BigDecimal b) {
+                      return a == b
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotModifyAssertionOfDifferentInstances() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class T {
+                      void test(String out, String to) {
+                          assertEquals(out, to);
+                          assertFalse(out == to);
+                          assertEquals(to, out);
+                          assertTrue((out != to));
+                          assertEquals(out, to);
+                          assert out != to;
+                      }
+                      static void assertEquals(Object expected, Object actual) {}
+                      static void assertFalse(boolean condition) {}
+                      static void assertTrue(boolean condition) {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotModifySentinelOfNestedClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.HashMap;
+                  import java.util.Map;
+
+                  class T {
+                      static class Holder {
+                          private static final Map<String, String> NONE = new HashMap<>();
+
+                          Map<String, String> none() {
+                              return NONE;
+                          }
+
+                          boolean isNone(Map<String, String> m) {
+                              return m == NONE;
+                          }
+                      }
+
+                      boolean isNone(Map<String, String> m) {
+                          return m == Holder.NONE;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotModifyElementsOfSameCollection() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Map;
+
+                  class T {
+                      void compare(Map<String, String> buckets) {
+                          for (String bucket : buckets.values()) {
+                              for (String otherBucket : buckets.values()) {
+                                  if (bucket != otherBucket) {
+                                      System.out.println(bucket + " vs " + otherBucket);
+                                  }
+                              }
+                          }
+                          for (String key : buckets.keySet()) {
+                              for (String otherKey : buckets.keySet()) {
+                                  if (key == otherKey) {
+                                      continue;
+                                  }
+                                  System.out.println(key + otherKey);
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

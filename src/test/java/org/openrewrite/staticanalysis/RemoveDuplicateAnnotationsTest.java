@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -166,60 +167,6 @@ class RemoveDuplicateAnnotationsTest implements RewriteTest {
     }
 
     @Test
-    void retainSingleAnnotation() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.jspecify.annotations.NonNull;
-              import org.jspecify.annotations.Nullable;
-
-              class Foo {
-                  public @Nullable String bar(@NonNull String baz) {
-                      return null;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainDistinctAnnotations() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.jspecify.annotations.NonNull;
-              import org.jspecify.annotations.Nullable;
-
-              class Foo {
-                  public void bar(@Nullable @NonNull String baz) {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainAnnotationsOfOtherTypes() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Foo {
-                  @SuppressWarnings("all")
-                  @SuppressWarnings("all")
-                  public void bar() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void removeDuplicateAnnotationOfAnyTypeByDefault() {
         rewriteRun(
           spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
@@ -244,52 +191,110 @@ class RemoveDuplicateAnnotationsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void retainAnnotationsWithDifferentArguments() {
-        rewriteRun(
-          spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
-          //language=java
-          java(
-            """
-              @interface Tag {
-                  String value();
-              }
+    @Nested
+    class NoChange {
 
-              class Foo {
-                  @Tag("a")
-                  @Tag("b")
-                  private String bar;
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void retainSingleAnnotation() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.jspecify.annotations.NonNull;
+                  import org.jspecify.annotations.Nullable;
 
-    @Test
-    void retainRepeatableAnnotations() {
-        rewriteRun(
-          spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
-          //language=java
-          java(
-            """
-              import java.lang.annotation.Repeatable;
+                  class Foo {
+                      public @Nullable String bar(@NonNull String baz) {
+                          return null;
+                      }
+                  }
+                  """
+              )
+            );
+        }
 
-              @Repeatable(Tags.class)
-              @interface Tag {
-                  String value();
-              }
+        @Test
+        void retainDistinctAnnotations() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.jspecify.annotations.NonNull;
+                  import org.jspecify.annotations.Nullable;
 
-              @interface Tags {
-                  Tag[] value();
-              }
+                  class Foo {
+                      public void bar(@Nullable @NonNull String baz) {
+                      }
+                  }
+                  """
+              )
+            );
+        }
 
-              class Foo {
-                  @Tag("a")
-                  @Tag("a")
-                  private String bar;
-              }
-              """
-          )
-        );
+        @Test
+        void retainAnnotationsOfOtherTypes() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Foo {
+                      @SuppressWarnings("all")
+                      @SuppressWarnings("all")
+                      public void bar() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainAnnotationsWithDifferentArguments() {
+            rewriteRun(
+              spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
+              //language=java
+              java(
+                """
+                  @interface Tag {
+                      String value();
+                  }
+
+                  class Foo {
+                      @Tag("a")
+                      @Tag("b")
+                      private String bar;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainRepeatableAnnotations() {
+            rewriteRun(
+              spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
+              //language=java
+              java(
+                """
+                  import java.lang.annotation.Repeatable;
+
+                  @Repeatable(Tags.class)
+                  @interface Tag {
+                      String value();
+                  }
+
+                  @interface Tags {
+                      Tag[] value();
+                  }
+
+                  class Foo {
+                      @Tag("a")
+                      @Tag("a")
+                      private String bar;
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -129,23 +130,6 @@ class SimplifyRedundantLogicalExpressionTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeMethodInvocationsWithHiddenState() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Iterator;
-              class Test {
-                  boolean test(Iterator<Boolean> it) {
-                      return it.next() && it.next();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void simplifyWithParenthesesOnOneSide() {
         rewriteRun(
           //language=java
@@ -207,55 +191,6 @@ class SimplifyRedundantLogicalExpressionTest implements RewriteTest {
               class Test {
                   boolean test(boolean a) {
                       return a;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeDifferentOperands() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(boolean a, boolean b) {
-                      return a && b;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeArithmeticOperators() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int test(int x) {
-                      return x + x;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeComparisonOperators() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  @SuppressWarnings("all")
-                  boolean test(int x) {
-                      return x == x;
                   }
               }
               """
@@ -430,5 +365,75 @@ class SimplifyRedundantLogicalExpressionTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeMethodInvocationsWithHiddenState() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Iterator;
+                  class Test {
+                      boolean test(Iterator<Boolean> it) {
+                          return it.next() && it.next();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeDifferentOperands() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      boolean test(boolean a, boolean b) {
+                          return a && b;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeArithmeticOperators() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int test(int x) {
+                          return x + x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeComparisonOperators() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      @SuppressWarnings("all")
+                      boolean test(int x) {
+                          return x == x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

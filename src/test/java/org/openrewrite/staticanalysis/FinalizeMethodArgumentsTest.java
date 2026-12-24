@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -78,51 +79,6 @@ class FinalizeMethodArgumentsTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/3135")
-    @Test
-    void ignoreAbstractMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Foo {
-              abstract void bar(String a);
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotAddFinalIfAssigned() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void SubeventUtils(String a) {
-                      a = "abc";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotAddFinalIfInterface() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public interface MarketDeleteService {
-                   void deleteMarket(Long marketId, String deletionTimestamp);
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void replaceWithFinalModifierWhenAnnotated() {
         rewriteRun(
@@ -136,30 +92,6 @@ class FinalizeMethodArgumentsTest implements RewriteTest {
             """
               class Test {
                   public void test(@Deprecated final Integer test) {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotReplaceWithFinalModifier() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-
-              class Test {
-                  private final List<Integer> ids;
-
-                  Test(@SuppressWarnings("unused") final List<Integer> ids) {
-                      this.ids = ids;
-                  }
-
-                  static boolean anyMatch(final List<String> names, final String name) {
-                      return names.stream().anyMatch(n -> n.equalsIgnoreCase(name));
-                  }
               }
               """
           )
@@ -258,38 +190,6 @@ class FinalizeMethodArgumentsTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeGo() {
-        rewriteRun(
-          //language=go
-          go(
-            """
-              package main
-
-              func RandomString(n int) string {
-                  return ""
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotFinalizeParameterIncrementedThroughParentheses() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void f(int a) {
-                      (a)++;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void assignmentInAnotherMethodDoesNotCount() {
         rewriteRun(
           //language=java
@@ -318,5 +218,110 @@ class FinalizeMethodArgumentsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/3135")
+        @Test
+        void ignoreAbstractMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Foo {
+                  abstract void bar(String a);
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotAddFinalIfAssigned() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void SubeventUtils(String a) {
+                          a = "abc";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotAddFinalIfInterface() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public interface MarketDeleteService {
+                       void deleteMarket(Long marketId, String deletionTimestamp);
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotReplaceWithFinalModifier() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+
+                  class Test {
+                      private final List<Integer> ids;
+
+                      Test(@SuppressWarnings("unused") final List<Integer> ids) {
+                          this.ids = ids;
+                      }
+
+                      static boolean anyMatch(final List<String> names, final String name) {
+                          return names.stream().anyMatch(n -> n.equalsIgnoreCase(name));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeGo() {
+            rewriteRun(
+              //language=go
+              go(
+                """
+                  package main
+
+                  func RandomString(n int) string {
+                      return ""
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotFinalizeParameterIncrementedThroughParentheses() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void f(int a) {
+                          (a)++;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

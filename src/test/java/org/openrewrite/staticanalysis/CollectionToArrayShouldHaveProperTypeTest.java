@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -206,65 +207,6 @@ class CollectionToArrayShouldHaveProperTypeTest implements RewriteTest {
     }
 
     @Test
-    void doesNotChangeToArrayWithArguments() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-
-              class Test {
-                  void test(List<String> list) {
-                      String[] array = list.toArray(new String[0]);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotChangeNonCollectionToArray() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      MyObject obj = new MyObject();
-                      String[] array = (String[]) obj.toArray();
-                  }
-
-                  class MyObject {
-                      Object[] toArray() {
-                          return new Object[0];
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotChangeCastToNonArrayType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-
-              class Test {
-                  void test(List<String> list) {
-                      Object obj = (Object) list.toArray();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void worksWithSets() {
         rewriteRun(
           //language=java
@@ -430,5 +372,68 @@ class CollectionToArrayShouldHaveProperTypeTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doesNotChangeToArrayWithArguments() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+
+                  class Test {
+                      void test(List<String> list) {
+                          String[] array = list.toArray(new String[0]);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeNonCollectionToArray() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test() {
+                          MyObject obj = new MyObject();
+                          String[] array = (String[]) obj.toArray();
+                      }
+
+                      class MyObject {
+                          Object[] toArray() {
+                              return new Object[0];
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeCastToNonArrayType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+
+                  class Test {
+                      void test(List<String> list) {
+                          Object obj = (Object) list.toArray();
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

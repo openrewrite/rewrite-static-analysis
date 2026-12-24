@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -76,41 +77,11 @@ class ReplaceStringBuilderWithStringTest implements RewriteTest {
     }
 
     @Test
-    void preservePossiblyEmptyIdentity() {
-        rewriteRun(java("class A { boolean f(String a, String b) { return new StringBuilder().append(a).append(b).toString() == \"\"; } }"));
-    }
-
-    @Test
-    void preserveGroovyBuilderDispatch() {
-        rewriteRun(groovy("class A { String f() { new StringBuilder().append('a').append('b').toString() } }"));
-    }
-
-    @Test
     void preserveConstantVariableIdentity() {
         rewriteRun(java(
           "class A { static final String PREFIX = \"tr\"; String f() { return new StringBuilder().append(PREFIX).append(\"ue\").toString(); } }",
           "class A { static final String PREFIX = \"tr\"; String f() { return new String(PREFIX + \"ue\"); } }"
         ));
-    }
-
-    @Test
-    void preserveNullableConstructor() {
-        rewriteRun(java("class A { String f(String prefix) { return new StringBuilder(prefix).append(\"suffix\").toString(); } }"));
-    }
-
-    @Test
-    void preserveCapacityEvaluation() {
-        rewriteRun(java("class A { String f(int capacity) { return new StringBuilder(capacity).append(\"value\").toString(); } }"));
-    }
-
-    @Test
-    void preserveSingleNullableAppend() {
-        rewriteRun(java("class A { String f(String value) { return new StringBuilder().append(value).toString(); } }"));
-    }
-
-    @Test
-    void preserveCharSequenceAppend() {
-        rewriteRun(java("class A { String f(CharSequence value) { return new StringBuilder().append(value).append(\"suffix\").toString(); } }"));
     }
 
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/88")
@@ -184,30 +155,6 @@ class ReplaceStringBuilderWithStringTest implements RewriteTest {
               class A {
                   String foo() {
                       return new String("A" + "B");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preservePossiblyEmptyCombinedConcatenation() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  String bar() {
-                      String str1 = "Hello";
-                      String str2 = name();
-                      return new StringBuilder().append(str1).append(str2).append(getSuffix()).toString();
-                  }
-                  String name() {
-                      return "world";
-                  }
-                  String getSuffix() {
-                      return "!";
                   }
               }
               """
@@ -415,27 +362,6 @@ class ReplaceStringBuilderWithStringTest implements RewriteTest {
     }
 
     @Test
-    void builderToString() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void method1() {
-                      CharSequence foo = "foo";
-                      print("foo", new StringBuilder(foo).toString());
-                  }
-
-                  void print(String str, String str2) {
-                      new StringBuilder(str).append(str2);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void characterLiterals() {
         rewriteRun(
           //language=java
@@ -627,22 +553,6 @@ class ReplaceStringBuilderWithStringTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeCharArrayRangeAppend() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  String render(char[] chars) {
-                      return new StringBuilder().append("a").append(chars, 0, 2).toString();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void escapeCharLiteralsThatAreNotValidInStringLiterals() {
         rewriteRun(
           //language=java
@@ -731,22 +641,6 @@ class ReplaceStringBuilderWithStringTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenSeededWithCharSequence() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  String m(CharSequence prefix) {
-                      return new StringBuilder(prefix).append("x").toString();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void kotlinUsesToStringInsteadOfStringValueOf() {
         rewriteRun(
           //language=kotlin
@@ -781,36 +675,147 @@ class ReplaceStringBuilderWithStringTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeKotlinCharArrayAppend() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              class A {
-                  fun m(chars: CharArray): String {
-                      return StringBuilder().append("a").append(chars).toString()
-                  }
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    @Test
-    void doNotChangeExpressionStatement() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s) {
-                      new StringBuilder().append("a").append(s).toString();
+        @Test
+        void preservePossiblyEmptyIdentity() {
+            rewriteRun(java("class A { boolean f(String a, String b) { return new StringBuilder().append(a).append(b).toString() == \"\"; } }"));
+        }
+
+        @Test
+        void preserveGroovyBuilderDispatch() {
+            rewriteRun(groovy("class A { String f() { new StringBuilder().append('a').append('b').toString() } }"));
+        }
+
+        @Test
+        void preserveNullableConstructor() {
+            rewriteRun(java("class A { String f(String prefix) { return new StringBuilder(prefix).append(\"suffix\").toString(); } }"));
+        }
+
+        @Test
+        void preserveCapacityEvaluation() {
+            rewriteRun(java("class A { String f(int capacity) { return new StringBuilder(capacity).append(\"value\").toString(); } }"));
+        }
+
+        @Test
+        void preserveSingleNullableAppend() {
+            rewriteRun(java("class A { String f(String value) { return new StringBuilder().append(value).toString(); } }"));
+        }
+
+        @Test
+        void preserveCharSequenceAppend() {
+            rewriteRun(java("class A { String f(CharSequence value) { return new StringBuilder().append(value).append(\"suffix\").toString(); } }"));
+        }
+
+        @Test
+        void preservePossiblyEmptyCombinedConcatenation() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      String bar() {
+                          String str1 = "Hello";
+                          String str2 = name();
+                          return new StringBuilder().append(str1).append(str2).append(getSuffix()).toString();
+                      }
+                      String name() {
+                          return "world";
+                      }
+                      String getSuffix() {
+                          return "!";
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void builderToString() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void method1() {
+                          CharSequence foo = "foo";
+                          print("foo", new StringBuilder(foo).toString());
+                      }
+
+                      void print(String str, String str2) {
+                          new StringBuilder(str).append(str2);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeCharArrayRangeAppend() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      String render(char[] chars) {
+                          return new StringBuilder().append("a").append(chars, 0, 2).toString();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenSeededWithCharSequence() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      String m(CharSequence prefix) {
+                          return new StringBuilder(prefix).append("x").toString();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeKotlinCharArrayAppend() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  class A {
+                      fun m(chars: CharArray): String {
+                          return StringBuilder().append("a").append(chars).toString()
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @SuppressWarnings("ResultOfMethodCallIgnored")
+        @Test
+        void doNotChangeExpressionStatement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(String s) {
+                          new StringBuilder().append("a").append(s).toString();
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

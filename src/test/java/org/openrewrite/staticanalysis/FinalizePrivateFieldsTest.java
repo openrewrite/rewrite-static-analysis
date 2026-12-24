@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junitpioneer.jupiter.ExpectedToFail;
 import org.openrewrite.DocumentExample;
@@ -124,44 +125,6 @@ class FinalizePrivateFieldsTest implements RewriteTest {
     }
 
     @Test
-    void retainFinalDefaultInitializerWithConstructorReturn() {
-        rewriteRun(
-          spec -> spec.recipes(new ExplicitInitialization(), new FinalizePrivateFields()),
-          java(
-            """
-              class Login {
-                  private final Object token = null;
-                  Login(boolean ticket) {
-                      if (!ticket) {
-                          return;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveBlankFieldWhenConstructorReturnsBeforeAssignment() {
-        rewriteRun(
-          java(
-            """
-              class Login {
-                  private Thread t;
-                  Login(boolean ticket) {
-                      if (!ticket) {
-                          return;
-                      }
-                      t = new Thread();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void explicitInitializationBeforeFinalizationPreservesEarlyReturn() {
         rewriteRun(
           spec -> spec.recipes(new ExplicitInitialization(), new FinalizePrivateFields()),
@@ -216,37 +179,6 @@ class FinalizePrivateFieldsTest implements RewriteTest {
                           return;
                       }
                       t = new Thread();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void assignmentsInNestedClassInitializersDoNotFinalizeOuterFields() {
-        rewriteRun(
-          java(
-            """
-              class Outer {
-                  private static boolean classInitializerRan;
-                  private boolean instanceInitializerRan;
-                  private boolean constructorRan;
-
-                  static class Plugin {
-                      static {
-                          classInitializerRan = true;
-                      }
-                  }
-
-                  class Inner {
-                      {
-                          instanceInitializerRan = true;
-                      }
-
-                      Inner() {
-                          constructorRan = true;
-                      }
                   }
               }
               """
@@ -377,36 +309,6 @@ class FinalizePrivateFieldsTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/2807")
-    @Test
-    void fieldAssignedInConstructorMightHaveBeenNotInitializedIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private int a;
-                  private int b;
-
-                  A(boolean condition, int type) {
-                      if (condition) {
-                          a = 1;
-                      }
-
-                      switch (type) {
-                          case 0:
-                              b = 2;
-                              break;
-                          default:
-                              break;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void multiVariablesMadeFinal() {
         rewriteRun(
@@ -445,98 +347,6 @@ class FinalizePrivateFieldsTest implements RewriteTest {
     }
 
     @Test
-    void multiVariablesReassigned() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private int a, b;
-
-                  A() {
-                      a = 0;
-                      b = 1;
-                  }
-
-                  int func(int c) {
-                      b += c;
-                      return a + b;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void fieldReassignedByAMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name = "ABC";
-
-                  void func() {
-                      name = "XYZ";
-                  }
-
-                  String getName() {
-                      return name;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void fieldReassignedByAMethodUsingThis() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name = "ABC";
-                  private int a = 0;
-
-                  void func() {
-                      this.name = "XYZ";
-                      this.a += 1;
-                  }
-
-                  String getName() {
-                      return name;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void fieldReassignedByAMethodUsingClassAndThis() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name = "ABC";
-
-                  void func() {
-                      A.this.name = "XYZ";
-                  }
-
-                  String getName() {
-                      return name;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void fieldOfAFieldReassignedByAMethodUsingThis() {
         rewriteRun(
           //language=java
@@ -565,24 +375,6 @@ class FinalizePrivateFieldsTest implements RewriteTest {
             """
               class B {
                   public int num = 0;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void fieldReassignedInConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name = "ABC";
-
-                  A() {
-                      name = "XYZ";
-                  }
               }
               """
           )
@@ -667,110 +459,6 @@ class FinalizePrivateFieldsTest implements RewriteTest {
                           name = "XYZ";
                       }
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void fieldReassignedInAlternateConstructors() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name;
-
-                  A() {
-                    this("ABC");
-                    name = "XYZ";
-                  }
-                  A(String name) {
-                    this.name = name;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void fieldReassignedInConstructorMultipleTimes() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name;
-
-                  A() {
-                      name = "ABC";
-                      name = "XYZ";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void fieldsReassignedInLoops() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private int a;
-                  private int b;
-                  private int c;
-
-                  A() {
-                      for (int i = 0; i< 10; i++) {
-                          a = i;
-                      }
-
-                      int k = 0;
-                      while (k < 10) {
-                          b = k;
-                          k++;
-                      }
-
-                      do {
-                          k--;
-                          c = k;
-                      } while(k > 5);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void nonPrivateFieldsIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int a = 0;
-                  public int b = 1;
-                  protected int c = 2;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void finalFieldsIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private final int a = 0;
               }
               """
           )
@@ -873,242 +561,6 @@ class FinalizePrivateFieldsTest implements RewriteTest {
 
                   int func() {
                       return num;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-
-    @Test
-    void ignoreInnerClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class OuterClass {
-                  void method() {
-                      new InnerStaticClass().innerPrivate = 2;
-                  }
-
-                  static class InnerStaticClass {
-                      private int innerPrivate = 1;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void notInitializedByClassIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private int a;
-                  void func() {
-                      a = 1;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void fieldAssignedInLambdaInsideConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-
-              class A {
-                  private int x;
-                  private int y;
-                  A() {
-                      List.of(1,2,3).forEach(n -> x = n);
-                      Runnable r = () -> y = 2;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void anyFieldAnnotationAppliedIgnored() {
-        rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-          //language=java
-          java(
-            """
-              import lombok.Setter;
-
-              public class A {
-                  @Setter
-                  private int num = 1;
-                  private @Setter String name = "ABC";
-
-                  static void test() {
-                      A a = new A();
-                      // a.setNum(2);
-                      // a.setName("XYZ");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void anyAnnotationAppliedClassIgnored() {
-        rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-          //language=java
-          java(
-            """
-              import lombok.Data;
-
-              @Data
-              public class B {
-                  private int num = 0;
-
-                  void func() {
-                      B b = new B();
-                      // b.setNum(1);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/2865")
-    @Test
-    void additionalConstructorIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Reproducer {
-                  private String potentiallyFinal;
-
-                  Reproducer(String potentiallyFinal) {
-                      this.potentiallyFinal = potentiallyFinal;
-                  }
-
-                  Reproducer() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/121")
-    @Test
-    void mustNotChangeVolatileFields() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              public final class Reproducer {
-
-                  private Reproducer() {
-                  }
-
-                  private static volatile String foo = "this becomes final volatile, which is invalid";
-
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/177")
-    @Test
-    void staticFieldAssignedInConstructorNotMadeFinal() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              public class Reproducer {
-                  private static Reproducer instance;
-                  public Reproducer() {
-                      instance = this;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/177")
-    @Test
-    void staticFieldAssignedInBlockNotMadeFinal() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              public class Reproducer {
-                  private static Reproducer instance;
-                  {
-                      instance = new Reproducer();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/861")
-    @Test
-    void fieldReadByLambdaInInstanceFieldInitializer() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              public class Foo {
-                  private String name;
-                  protected Function<Throwable, Void> logAndAccept =
-                      throwable -> {
-                          System.out.println(name);
-                          return null;
-                      };
-
-                  public Foo(String name) {
-                      this.name = name;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/861")
-    @Test
-    void fieldReadByAnonymousClassInInstanceFieldInitializer() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class Foo {
-                  private String name;
-                  protected Runnable runner = new Runnable() {
-                      @Override
-                      public void run() {
-                          System.out.println(name);
-                      }
-                  };
-
-                  public Foo(String name) {
-                      this.name = name;
                   }
               }
               """
@@ -1233,54 +685,6 @@ class FinalizePrivateFieldsTest implements RewriteTest {
     }
 
     @Test
-    void kotlinReassignedVarUnchanged() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              class A {
-                  private var count = 0
-                  fun inc() {
-                      count = count + 1
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void kotlinLateinitVarUnchanged() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              class A {
-                  private lateinit var name: String
-                  init {
-                      name = "A"
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotFinalizeGroovyPrivateFields() {
-        rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              class A {
-                  private int count = 0
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void keepIndentation() {
         rewriteRun(
           //language=java
@@ -1334,5 +738,606 @@ class FinalizePrivateFieldsTest implements RewriteTest {
             }.visit(cu, 0))
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void retainFinalDefaultInitializerWithConstructorReturn() {
+            rewriteRun(
+              spec -> spec.recipes(new ExplicitInitialization(), new FinalizePrivateFields()),
+              java(
+                """
+                  class Login {
+                      private final Object token = null;
+                      Login(boolean ticket) {
+                          if (!ticket) {
+                              return;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveBlankFieldWhenConstructorReturnsBeforeAssignment() {
+            rewriteRun(
+              java(
+                """
+                  class Login {
+                      private Thread t;
+                      Login(boolean ticket) {
+                          if (!ticket) {
+                              return;
+                          }
+                          t = new Thread();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void assignmentsInNestedClassInitializersDoNotFinalizeOuterFields() {
+            rewriteRun(
+              java(
+                """
+                  class Outer {
+                      private static boolean classInitializerRan;
+                      private boolean instanceInitializerRan;
+                      private boolean constructorRan;
+
+                      static class Plugin {
+                          static {
+                              classInitializerRan = true;
+                          }
+                      }
+
+                      class Inner {
+                          {
+                              instanceInitializerRan = true;
+                          }
+
+                          Inner() {
+                              constructorRan = true;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/2807")
+        @Test
+        void fieldAssignedInConstructorMightHaveBeenNotInitializedIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private int a;
+                      private int b;
+
+                      A(boolean condition, int type) {
+                          if (condition) {
+                              a = 1;
+                          }
+
+                          switch (type) {
+                              case 0:
+                                  b = 2;
+                                  break;
+                              default:
+                                  break;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void multiVariablesReassigned() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private int a, b;
+
+                      A() {
+                          a = 0;
+                          b = 1;
+                      }
+
+                      int func(int c) {
+                          b += c;
+                          return a + b;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void fieldReassignedByAMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private String name = "ABC";
+
+                      void func() {
+                          name = "XYZ";
+                      }
+
+                      String getName() {
+                          return name;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void fieldReassignedByAMethodUsingThis() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private String name = "ABC";
+                      private int a = 0;
+
+                      void func() {
+                          this.name = "XYZ";
+                          this.a += 1;
+                      }
+
+                      String getName() {
+                          return name;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void fieldReassignedByAMethodUsingClassAndThis() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private String name = "ABC";
+
+                      void func() {
+                          A.this.name = "XYZ";
+                      }
+
+                      String getName() {
+                          return name;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void fieldReassignedInConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private String name = "ABC";
+
+                      A() {
+                          name = "XYZ";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void fieldReassignedInAlternateConstructors() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private String name;
+
+                      A() {
+                        this("ABC");
+                        name = "XYZ";
+                      }
+                      A(String name) {
+                        this.name = name;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void fieldReassignedInConstructorMultipleTimes() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private String name;
+
+                      A() {
+                          name = "ABC";
+                          name = "XYZ";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void fieldsReassignedInLoops() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private int a;
+                      private int b;
+                      private int c;
+
+                      A() {
+                          for (int i = 0; i< 10; i++) {
+                              a = i;
+                          }
+
+                          int k = 0;
+                          while (k < 10) {
+                              b = k;
+                              k++;
+                          }
+
+                          do {
+                              k--;
+                              c = k;
+                          } while(k > 5);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nonPrivateFieldsIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      int a = 0;
+                      public int b = 1;
+                      protected int c = 2;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void finalFieldsIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private final int a = 0;
+                  }
+                  """
+              )
+            );
+        }
+
+
+        @Test
+        void ignoreInnerClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class OuterClass {
+                      void method() {
+                          new InnerStaticClass().innerPrivate = 2;
+                      }
+
+                      static class InnerStaticClass {
+                          private int innerPrivate = 1;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void notInitializedByClassIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private int a;
+                      void func() {
+                          a = 1;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void fieldAssignedInLambdaInsideConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+
+                  class A {
+                      private int x;
+                      private int y;
+                      A() {
+                          List.of(1,2,3).forEach(n -> x = n);
+                          Runnable r = () -> y = 2;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void anyFieldAnnotationAppliedIgnored() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+              //language=java
+              java(
+                """
+                  import lombok.Setter;
+
+                  public class A {
+                      @Setter
+                      private int num = 1;
+                      private @Setter String name = "ABC";
+
+                      static void test() {
+                          A a = new A();
+                          // a.setNum(2);
+                          // a.setName("XYZ");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void anyAnnotationAppliedClassIgnored() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+              //language=java
+              java(
+                """
+                  import lombok.Data;
+
+                  @Data
+                  public class B {
+                      private int num = 0;
+
+                      void func() {
+                          B b = new B();
+                          // b.setNum(1);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/2865")
+        @Test
+        void additionalConstructorIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Reproducer {
+                      private String potentiallyFinal;
+
+                      Reproducer(String potentiallyFinal) {
+                          this.potentiallyFinal = potentiallyFinal;
+                      }
+
+                      Reproducer() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/121")
+        @Test
+        void mustNotChangeVolatileFields() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  public final class Reproducer {
+
+                      private Reproducer() {
+                      }
+
+                      private static volatile String foo = "this becomes final volatile, which is invalid";
+
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/177")
+        @Test
+        void staticFieldAssignedInConstructorNotMadeFinal() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  public class Reproducer {
+                      private static Reproducer instance;
+                      public Reproducer() {
+                          instance = this;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/177")
+        @Test
+        void staticFieldAssignedInBlockNotMadeFinal() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  public class Reproducer {
+                      private static Reproducer instance;
+                      {
+                          instance = new Reproducer();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/861")
+        @Test
+        void fieldReadByLambdaInInstanceFieldInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  public class Foo {
+                      private String name;
+                      protected Function<Throwable, Void> logAndAccept =
+                          throwable -> {
+                              System.out.println(name);
+                              return null;
+                          };
+
+                      public Foo(String name) {
+                          this.name = name;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/861")
+        @Test
+        void fieldReadByAnonymousClassInInstanceFieldInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class Foo {
+                      private String name;
+                      protected Runnable runner = new Runnable() {
+                          @Override
+                          public void run() {
+                              System.out.println(name);
+                          }
+                      };
+
+                      public Foo(String name) {
+                          this.name = name;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void kotlinReassignedVarUnchanged() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  class A {
+                      private var count = 0
+                      fun inc() {
+                          count = count + 1
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void kotlinLateinitVarUnchanged() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  class A {
+                      private lateinit var name: String
+                      init {
+                          name = "A"
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotFinalizeGroovyPrivateFields() {
+            rewriteRun(
+              //language=groovy
+              groovy(
+                """
+                  class A {
+                      private int count = 0
+                  }
+                  """
+              )
+            );
+        }
     }
 }

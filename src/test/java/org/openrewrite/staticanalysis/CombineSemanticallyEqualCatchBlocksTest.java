@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junitpioneer.jupiter.ExpectedToFail;
 import org.openrewrite.DocumentExample;
@@ -60,83 +61,6 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
                       try {
                       } catch (A | B ex) {
                           // Same
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotCombineDifferentCatchBlocks() {
-        rewriteRun(
-          //language=java
-          java("class A extends RuntimeException {}"),
-          //language=java
-          java("class B extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A ex) {
-                          String s = "foo";
-                      } catch (B ex) {
-                          String s = "bar";
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void childClassIsCaughtBeforeParentClass() {
-        rewriteRun(
-          //language=java
-          java("class A extends RuntimeException {}"),
-          //language=java
-          java("class B extends BaseException {}"),
-          //language=java
-          java("class BaseException extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A ex) {
-                      } catch (B ex) { // Is subtype of BaseException with a unique block.
-                          String diff;
-                      } catch (BaseException ex) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void blocksContainDifferentComments() {
-        rewriteRun(
-          //language=java
-          java("class A extends RuntimeException {}"),
-          //language=java
-          java("class B extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A ex) {
-                          // Comment 1
-                      } catch (B ex) {
-                          // Comment 2
                       }
                   }
               }
@@ -468,28 +392,6 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
     }
 
     @Test
-    void dontCombineCatchBlocksWithDifferentMethodInvocationParameters() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      try {
-                      } catch (IllegalStateException e) {
-                          log("ise" + e.getMessage());
-                      } catch (RuntimeException e) {
-                          log(e.getMessage());
-                      }
-                  }
-                  void log(String msg) {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void combineSameCatchBlocksWithVariableDeclaration() {
         rewriteRun(
           //language=java
@@ -600,5 +502,108 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotCombineDifferentCatchBlocks() {
+            rewriteRun(
+              //language=java
+              java("class A extends RuntimeException {}"),
+              //language=java
+              java("class B extends RuntimeException {}"),
+              //language=java
+              java(
+                """
+                  class Test {
+                      void method() {
+                          try {
+                          } catch (A ex) {
+                              String s = "foo";
+                          } catch (B ex) {
+                              String s = "bar";
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void childClassIsCaughtBeforeParentClass() {
+            rewriteRun(
+              //language=java
+              java("class A extends RuntimeException {}"),
+              //language=java
+              java("class B extends BaseException {}"),
+              //language=java
+              java("class BaseException extends RuntimeException {}"),
+              //language=java
+              java(
+                """
+                  class Test {
+                      void method() {
+                          try {
+                          } catch (A ex) {
+                          } catch (B ex) { // Is subtype of BaseException with a unique block.
+                              String diff;
+                          } catch (BaseException ex) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void blocksContainDifferentComments() {
+            rewriteRun(
+              //language=java
+              java("class A extends RuntimeException {}"),
+              //language=java
+              java("class B extends RuntimeException {}"),
+              //language=java
+              java(
+                """
+                  class Test {
+                      void method() {
+                          try {
+                          } catch (A ex) {
+                              // Comment 1
+                          } catch (B ex) {
+                              // Comment 2
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void dontCombineCatchBlocksWithDifferentMethodInvocationParameters() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test() {
+                          try {
+                          } catch (IllegalStateException e) {
+                              log("ise" + e.getMessage());
+                          } catch (RuntimeException e) {
+                              log(e.getMessage());
+                          }
+                      }
+                      void log(String msg) {}
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -157,77 +158,6 @@ class FindNonCaseLabelsInSwitchTest implements RewriteTest {
                           default:
                               yield 0;
                       };
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedLabelNestedInCase() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int s, int x) {
-                      switch (s) {
-                          case 1:
-                              if (x > 0) {
-                                  foo: for (int i = 0; i < x; i++) {
-                                      break foo;
-                                  }
-                              }
-                              break;
-                          case 2: {
-                              bar: for (int i = 0; i < x; i++) {
-                                  break bar;
-                              }
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedLabelInArrowCase() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int s, int x) {
-                      switch (s) {
-                          case 1 -> {
-                              foo: for (int i = 0; i < x; i++) {
-                                  break foo;
-                              }
-                          }
-                          default -> {
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedLabelOutsideSwitch() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x) {
-                      foo: for (int i = 0; i < x; i++) {
-                          break foo;
-                      }
                   }
               }
               """
@@ -493,5 +423,80 @@ class FindNonCaseLabelsInSwitchTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void unchangedLabelNestedInCase() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(int s, int x) {
+                          switch (s) {
+                              case 1:
+                                  if (x > 0) {
+                                      foo: for (int i = 0; i < x; i++) {
+                                          break foo;
+                                      }
+                                  }
+                                  break;
+                              case 2: {
+                                  bar: for (int i = 0; i < x; i++) {
+                                      break bar;
+                                  }
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedLabelInArrowCase() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(int s, int x) {
+                          switch (s) {
+                              case 1 -> {
+                                  foo: for (int i = 0; i < x; i++) {
+                                      break foo;
+                                  }
+                              }
+                              default -> {
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedLabelOutsideSwitch() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(int x) {
+                          foo: for (int i = 0; i < x; i++) {
+                              break foo;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
