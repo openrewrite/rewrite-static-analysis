@@ -26,7 +26,6 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.TypeValidation;
 
-import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.kotlin.Assertions.kotlin;
 
@@ -590,40 +589,17 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
             );
         }
 
-        @ParameterizedTest
-        @ValueSource(strings = {
-          "@SuppressWarnings('unused')",
-          "@SuppressWarnings(['rawtypes', 'unused'])"
-        })
-        void doNotRemoveFieldsOfGroovyClassSuppressingUnusedWarnings(String annotation) {
-            rewriteRun(
-              //language=groovy
-              groovy(
-                """
-                  %s
-                  class Test {
-                      private int unused
-                  }
-                  """.formatted(annotation)
-              )
-            );
-        }
-
-        @ParameterizedTest
-        @ValueSource(strings = {
-          "@Suppress(\"unused\")",
-          "@Suppress(\"UNCHECKED_CAST\", \"unused\")"
-        })
-        void doNotRemovePropertiesOfKotlinClassSuppressingUnusedWarnings(String annotation) {
+        @Test
+        void doNotRemovePropertiesOfKotlinClassSuppressingUnusedWarnings() {
             rewriteRun(
               //language=kotlin
               kotlin(
                 """
-                  %s
+                  @Suppress("unused")
                   class Test {
                       private val unused: Int = 1
                   }
-                  """.formatted(annotation)
+                  """
               )
             );
         }

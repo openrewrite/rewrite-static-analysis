@@ -35,8 +35,9 @@ import static java.util.Collections.singleton;
 @Value
 public class RemoveUnusedPrivateFields extends Recipe {
     private static final AnnotationMatcher LOMBOK_ANNOTATION = new AnnotationMatcher("@lombok.*");
-    private static final AnnotationMatcher SUPPRESS_WARNINGS = new AnnotationMatcher("@java.lang.SuppressWarnings");
-    private static final AnnotationMatcher KOTLIN_SUPPRESS = new AnnotationMatcher("@kotlin.Suppress");
+    private static final AnnotationMatcher SUPPRESS_ALL = new AnnotationMatcher("@java.lang.SuppressWarnings(\"all\")");
+    private static final AnnotationMatcher SUPPRESS_UNUSED = new AnnotationMatcher("@java.lang.SuppressWarnings(\"unused\")");
+    private static final AnnotationMatcher KOTLIN_SUPPRESS_UNUSED = new AnnotationMatcher("@kotlin.Suppress(\"unused\")");
 
     String displayName = "Remove unused private fields";
 
@@ -128,21 +129,10 @@ public class RemoveUnusedPrivateFields extends Recipe {
             }
 
             private boolean unusedWarningsSuppressed() {
-                for (J.Annotation annotation : service(AnnotationService.class).getAllAnnotations(getCursor())) {
-                    if ((SUPPRESS_WARNINGS.matches(annotation) || KOTLIN_SUPPRESS.matches(annotation)) &&
-                            new JavaIsoVisitor<AtomicBoolean>() {
-                                @Override
-                                public J.Literal visitLiteral(J.Literal literal, AtomicBoolean found) {
-                                    if (J.Literal.isLiteralValue(literal, "all") || J.Literal.isLiteralValue(literal, "unused")) {
-                                        found.set(true);
-                                    }
-                                    return literal;
-                                }
-                            }.reduce(annotation, new AtomicBoolean(), getCursor()).get()) {
-                        return true;
-                    }
-                }
-                return false;
+                AnnotationService annotationService = service(AnnotationService.class);
+                return annotationService.matches(getCursor(), SUPPRESS_ALL) ||
+                        annotationService.matches(getCursor(), SUPPRESS_UNUSED) ||
+                        annotationService.matches(getCursor(), KOTLIN_SUPPRESS_UNUSED);
             }
 
             private boolean isSerialVersionUid(J.VariableDeclarations vd) {
