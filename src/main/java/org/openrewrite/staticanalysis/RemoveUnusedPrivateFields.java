@@ -35,6 +35,7 @@ import static java.util.Collections.singleton;
 @Value
 public class RemoveUnusedPrivateFields extends Recipe {
     private static final AnnotationMatcher LOMBOK_ANNOTATION = new AnnotationMatcher("@lombok.*");
+    private static final AnnotationMatcher SUPPRESS_WARNINGS = new AnnotationMatcher("@java.lang.SuppressWarnings");
 
     String displayName = "Remove unused private fields";
 
@@ -57,6 +58,9 @@ public class RemoveUnusedPrivateFields extends Recipe {
 
             @Override
             public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                if (unusedWarningsSuppressed()) {
+                    return classDecl;
+                }
                 J.ClassDeclaration cd = super.visitClassDeclaration(classDecl, ctx);
 
                 Iterator<Cursor> clz = getCursor().getPathAsCursors(c -> c.getValue() instanceof J.ClassDeclaration);
@@ -120,6 +124,24 @@ public class RemoveUnusedPrivateFields extends Recipe {
                 }
 
                 return cd;
+            }
+
+            private boolean unusedWarningsSuppressed() {
+                return service(AnnotationService.class).getAllAnnotations(getCursor()).stream()
+                        .filter(SUPPRESS_WARNINGS::matches)
+                        .map(J.Annotation::getArguments)
+                        .anyMatch(arguments -> arguments != null && arguments.stream().anyMatch(this::namesUnusedWarnings));
+            }
+
+            private boolean namesUnusedWarnings(Expression argument) {
+                if (argument instanceof J.Assignment) {
+                    return namesUnusedWarnings(((J.Assignment) argument).getAssignment());
+                }
+                if (argument instanceof J.NewArray) {
+                    List<Expression> names = ((J.NewArray) argument).getInitializer();
+                    return names != null && names.stream().anyMatch(this::namesUnusedWarnings);
+                }
+                return J.Literal.isLiteralValue(argument, "all") || J.Literal.isLiteralValue(argument, "unused");
             }
 
             private boolean isSerialVersionUid(J.VariableDeclarations vd) {

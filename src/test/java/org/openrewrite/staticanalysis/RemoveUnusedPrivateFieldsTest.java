@@ -562,4 +562,50 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
             );
         }
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+      "@SuppressWarnings(\"all\")",
+      "@SuppressWarnings(\"unused\")",
+      "@SuppressWarnings({\"rawtypes\", \"unused\"})",
+      "@SuppressWarnings(value = \"unused\")"
+    })
+    void keepFieldsOfClassSuppressingUnusedWarnings(String annotation) {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              %s
+              class Layout {
+                  boolean first;
+                  private volatile Object second;
+
+                  static class Nested {
+                      private int third;
+                  }
+              }
+              """.formatted(annotation)
+          )
+        );
+    }
+
+    @Test
+    void removeFieldsOfClassSuppressingOtherWarnings() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              @SuppressWarnings("rawtypes")
+              class Test {
+                  private int unused;
+              }
+              """,
+            """
+              @SuppressWarnings("rawtypes")
+              class Test {
+              }
+              """
+          )
+        );
+    }
 }
