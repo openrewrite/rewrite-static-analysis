@@ -75,13 +75,6 @@ public class RemoveUnusedLocalVariables extends Recipe {
         this.withSideEffects = withSideEffects;
     }
 
-    @Deprecated
-    public RemoveUnusedLocalVariables(
-            String @Nullable [] ignoreVariablesNamed,
-            @Nullable Boolean withSideEffects) {
-        this(ignoreVariablesNamed, null, withSideEffects);
-    }
-
     String displayName = "Remove unused local variables";
 
     String description = "If a local variable is declared but not used, it is dead code and should be removed. " +
