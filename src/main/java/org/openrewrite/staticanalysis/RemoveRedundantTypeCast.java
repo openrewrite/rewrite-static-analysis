@@ -335,28 +335,14 @@ public class RemoveRedundantTypeCast extends Recipe {
                             declared.getParameterTypes().size() == invokedMethod.getParameterTypes().size()) {
                         found = true;
                         if (declared.getReturnType() instanceof JavaType.GenericTypeVariable &&
-                                isDeclaredByMethod(((JavaType.GenericTypeVariable) declared.getReturnType()).getName(), declared)) {
+                                declared.getDeclaredFormalTypeNames().contains(
+                                        ((JavaType.GenericTypeVariable) declared.getReturnType()).getName())) {
                             return true;
                         }
                     }
                 }
                 // Without its declaration, the method may well be generic
                 return !found;
-            }
-
-            /// Serialized LSTs can leave out the type parameter names of the methods a type declares. Then a type
-            /// variable is the method's own when the declaring type has none of that name.
-            private boolean isDeclaredByMethod(String typeVariable, JavaType.Method declared) {
-                if (!declared.getDeclaredFormalTypeNames().isEmpty()) {
-                    return declared.getDeclaredFormalTypeNames().contains(typeVariable);
-                }
-                for (JavaType typeParameter : declared.getDeclaringType().getTypeParameters()) {
-                    if (typeParameter instanceof JavaType.GenericTypeVariable &&
-                            ((JavaType.GenericTypeVariable) typeParameter).getName().equals(typeVariable)) {
-                        return false;
-                    }
-                }
-                return true;
             }
 
             private JavaType getParameterType(JavaType.Method method, int arg, JavaType argType) {
@@ -381,7 +367,7 @@ public class RemoveRedundantTypeCast extends Recipe {
         return fq != null && BOXED_TYPES.contains(fq.getFullyQualifiedName());
     }
 
-    /// Serialized LSTs can leave out the methods a type declares. A method that isn't there itself may have overloads.
+    /// A dependency's types can lack their methods in a serialized LST. A method that isn't listed may have overloads.
     private static boolean hasMethodOverloading(MethodCall call) {
         JavaType.Method methodType = call.getMethodType();
         if (methodType == null) {
