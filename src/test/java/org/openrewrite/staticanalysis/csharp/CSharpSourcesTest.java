@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.openrewrite.staticanalysis;
+package org.openrewrite.staticanalysis.csharp;
 
 import org.junit.jupiter.api.Test;
 import org.openrewrite.InMemoryExecutionContext;
@@ -21,13 +21,11 @@ import org.openrewrite.Recipe;
 import org.openrewrite.csharp.tree.Cs;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JRightPadded;
-import org.openrewrite.java.tree.Statement;
-
-import static java.util.Collections.emptyList;
-import static java.util.Collections.singletonList;
+import org.openrewrite.staticanalysis.AnnotateNullableMethods;
+import org.openrewrite.staticanalysis.RemoveUnusedLocalVariables;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.openrewrite.staticanalysis.csharp.JavaToCsharp.compilationUnit;
 
 class CSharpSourcesTest {
     @Test
@@ -60,9 +58,7 @@ class CSharpSourcesTest {
           .parse(ctx, java).findFirst().orElseThrow();
         assertThat(recipe.getVisitor().visit(cu, ctx)).isNotSameAs(cu);
 
-        Cs.CompilationUnit cs = new Cs.CompilationUnit(cu.getId(), cu.getPrefix(), cu.getMarkers(), cu.getSourcePath(),
-          cu.getFileAttributes(), cu.getCharset().name(), cu.isCharsetBomMarked(), cu.getChecksum(),
-          emptyList(), emptyList(), emptyList(), singletonList(JRightPadded.build((Statement) cu.getClasses().getFirst())), cu.getEof());
+        Cs.CompilationUnit cs = compilationUnit(cu);
         assertThat(recipe.getVisitor().visit(cs, ctx)).isSameAs(cs);
     }
 }
