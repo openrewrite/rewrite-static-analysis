@@ -341,15 +341,19 @@ public class RemoveRedundantTypeCast extends Recipe {
                 if (invokedMethod == null || invokedMethod.getDeclaringType() == null) {
                     return false;
                 }
+                boolean found = false;
                 for (JavaType.Method declared : invokedMethod.getDeclaringType().getMethods()) {
                     if (declared.getName().equals(invokedMethod.getName()) &&
-                            declared.getParameterTypes().size() == invokedMethod.getParameterTypes().size() &&
-                            declared.getReturnType() instanceof JavaType.GenericTypeVariable &&
-                            isDeclaredByMethod(((JavaType.GenericTypeVariable) declared.getReturnType()).getName(), declared)) {
-                        return true;
+                            declared.getParameterTypes().size() == invokedMethod.getParameterTypes().size()) {
+                        found = true;
+                        if (declared.getReturnType() instanceof JavaType.GenericTypeVariable &&
+                                isDeclaredByMethod(((JavaType.GenericTypeVariable) declared.getReturnType()).getName(), declared)) {
+                            return true;
+                        }
                     }
                 }
-                return false;
+                // Without its declaration, the method may well be generic
+                return !found;
             }
 
             /// Serialized LSTs can leave out the type parameter names of the methods a type declares. Then a type
@@ -389,15 +393,15 @@ public class RemoveRedundantTypeCast extends Recipe {
         return fq != null && BOXED_TYPES.contains(fq.getFullyQualifiedName());
     }
 
+    /// Serialized LSTs can leave out the methods a type declares. A method that isn't there itself may have overloads.
     private static boolean hasMethodOverloading(JavaType.Method methodType) {
         int overloads = 0;
         for (JavaType.Method method : methodType.getDeclaringType().getMethods()) {
             if (method.getName().equals(methodType.getName()) &&
-                method.getParameterTypes().size() == methodType.getParameterTypes().size() &&
-                ++overloads > 1) {
-                return true;
+                method.getParameterTypes().size() == methodType.getParameterTypes().size()) {
+                overloads++;
             }
         }
-        return false;
+        return overloads != 1;
     }
 }
