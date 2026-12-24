@@ -1133,6 +1133,98 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
         );
     }
 
+    @Test
+    void doNotRemoveCastsWhenDeclaredMethodsAreMissing() {
+        rewriteRun(
+          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("rewrite-core")),
+          //language=java
+          java(
+            """
+              import org.openrewrite.SourceFile;
+
+              import java.nio.file.Path;
+              import java.util.List;
+              import java.util.stream.Stream;
+
+              class Test {
+                  void add(Stream<SourceFile> sources, Path path, List<SourceFile> generated) {
+                      sources
+                              .map(source -> (SourceFile) source.withSourcePath(path))
+                              .forEach(generated::add);
+                  }
+
+                  void append(StringBuilder builder) {
+                      builder.append((String) null);
+                  }
+              }
+              """,
+            spec -> spec.mapBeforeRecipe(cu -> (J.CompilationUnit) new JavaIsoVisitor<Integer>() {
+                @Override
+                public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Integer p) {
+                    J.MethodInvocation m = super.visitMethodInvocation(method, p);
+                    JavaType.Method type = m.getMethodType();
+                    return type == null ? m : m.withMethodType(type.withDeclaringType(
+                      JavaType.ShallowClass.build(type.getDeclaringType().getFullyQualifiedName())));
+                }
+            }.visitNonNull(cu, 0))
+          )
+        );
+    }
+
+    @Test
+    void removeCastInAnonymousClassConstructorArgument() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  Test(String s) {
+                  }
+
+                  Test create(String s) {
+                      return new Test((String) s) {
+                      };
+                  }
+              }
+              """,
+            """
+              class Test {
+                  Test(String s) {
+                  }
+
+                  Test create(String s) {
+                      return new Test(s) {
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotRemoveCastInOverloadedAnonymousClassConstructorArgument() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  Test(Object o) {
+                  }
+
+                  Test(String s) {
+                  }
+
+                  Test create(String s) {
+                      return new Test((Object) s) {
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/934")
     @Test
     void doNotRemoveObjectCastOnPrimitiveArrayVarargs() {
