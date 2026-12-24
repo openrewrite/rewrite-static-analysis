@@ -104,8 +104,7 @@ public class RemoveRedundantTypeCast extends Recipe {
                 // A cast on a generic method invocation pins the inferred return type so
                 // an overloaded outer call (e.g. `StringBuilder.append`) resolves unambiguously.
                 if (parentValue instanceof MethodCall) {
-                    JavaType.Method parentMethodType = ((MethodCall) parentValue).getMethodType();
-                    if ((parentMethodType == null || hasMethodOverloading(parentMethodType)) &&
+                    if (hasMethodOverloading((MethodCall) parentValue) &&
                             returnsDeclaredTypeParameter(typeCast.getExpression())) {
                         return visited;
                     }
@@ -118,7 +117,7 @@ public class RemoveRedundantTypeCast extends Recipe {
                 if (parentValue instanceof MethodCall) {
                     MethodCall methodCall = (MethodCall) parentValue;
                     JavaType.Method methodType = methodCall.getMethodType();
-                    if (methodType == null || hasMethodOverloading(methodType)) {
+                    if (methodType == null || hasMethodOverloading(methodCall)) {
                         return visited;
                     }
                     // `null` is applicable to every reference parameter, so a cast on `null` is what picks
@@ -394,9 +393,21 @@ public class RemoveRedundantTypeCast extends Recipe {
     }
 
     /// Serialized LSTs can leave out the methods a type declares. A method that isn't there itself may have overloads.
-    private static boolean hasMethodOverloading(JavaType.Method methodType) {
+    private static boolean hasMethodOverloading(MethodCall call) {
+        JavaType.Method methodType = call.getMethodType();
+        if (methodType == null) {
+            return true;
+        }
+        JavaType.FullyQualified type = methodType.getDeclaringType();
+        if (call instanceof J.NewClass && ((J.NewClass) call).getBody() != null && ((J.NewClass) call).getClazz() != null) {
+            // An anonymous class doesn't list its constructor, which delegates to one of the type it extends
+            type = TypeUtils.asFullyQualified(((J.NewClass) call).getClazz().getType());
+        }
+        if (type == null) {
+            return true;
+        }
         int overloads = 0;
-        for (JavaType.Method method : methodType.getDeclaringType().getMethods()) {
+        for (JavaType.Method method : type.getMethods()) {
             if (method.getName().equals(methodType.getName()) &&
                 method.getParameterTypes().size() == methodType.getParameterTypes().size()) {
                 overloads++;

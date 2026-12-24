@@ -1198,6 +1198,60 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
         );
     }
 
+    @Test
+    void removeCastInAnonymousClassConstructorArgument() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  Test(String s) {
+                  }
+
+                  Test create(String s) {
+                      return new Test((String) s) {
+                      };
+                  }
+              }
+              """,
+            """
+              class Test {
+                  Test(String s) {
+                  }
+
+                  Test create(String s) {
+                      return new Test(s) {
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotRemoveCastInOverloadedAnonymousClassConstructorArgument() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  Test(Object o) {
+                  }
+
+                  Test(String s) {
+                  }
+
+                  Test create(String s) {
+                      return new Test((Object) s) {
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/934")
     @Test
     void doNotRemoveObjectCastOnPrimitiveArrayVarargs() {
