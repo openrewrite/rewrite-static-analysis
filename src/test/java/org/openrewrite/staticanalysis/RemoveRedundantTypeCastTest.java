@@ -1133,6 +1133,33 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
         );
     }
 
+    @Test
+    void doNotRemoveCastInLambdaWhenDeclaredTypeParameterNamesAreMissing() {
+        rewriteRun(
+          spec -> spec
+            .parser(JavaParser.fromJavaVersion().classpath("rewrite-core"))
+            .beforeRecipe(RemoveRedundantTypeCastTest::dropTypeParameterNamesOfDeclaredMethods),
+          //language=java
+          java(
+            """
+              import org.openrewrite.SourceFile;
+
+              import java.nio.file.Path;
+              import java.util.List;
+              import java.util.stream.Stream;
+
+              class Test {
+                  void add(Stream<SourceFile> sources, Path path, List<SourceFile> generated) {
+                      sources
+                              .map(source -> (SourceFile) source.withSourcePath(path))
+                              .forEach(generated::add);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/934")
     @Test
     void doNotRemoveObjectCastOnPrimitiveArrayVarargs() {
@@ -1298,6 +1325,27 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
               """
           )
         );
+    }
+
+    private static void dropTypeParameterNamesOfDeclaredMethods(List<SourceFile> sourceFiles) {
+        for (SourceFile sourceFile : sourceFiles) {
+            new JavaIsoVisitor<Integer>() {
+                @Override
+                public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Integer p) {
+                    if (method.getMethodType() != null) {
+                        for (JavaType.Method declared : method.getMethodType().getDeclaringType().getMethods()) {
+                            declared.unsafeSet(declared.getName(), declared.getFlagsBitMap(), declared.getDeclaringType(),
+                              declared.getReturnType(), declared.getParameterNames().toArray(new String[0]),
+                              declared.getParameterTypes().toArray(new JavaType[0]),
+                              declared.getThrownExceptions().toArray(new JavaType[0]),
+                              declared.getAnnotations().toArray(new JavaType.FullyQualified[0]),
+                              declared.getDefaultValue(), new String[0]);
+                        }
+                    }
+                    return super.visitMethodInvocation(method, p);
+                }
+            }.visit(sourceFile, 0);
+        }
     }
 
     /// Serialized LSTs can leave out the parameter names of methods a type declares, while the

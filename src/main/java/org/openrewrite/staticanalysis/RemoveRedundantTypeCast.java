@@ -345,12 +345,26 @@ public class RemoveRedundantTypeCast extends Recipe {
                     if (declared.getName().equals(invokedMethod.getName()) &&
                             declared.getParameterTypes().size() == invokedMethod.getParameterTypes().size() &&
                             declared.getReturnType() instanceof JavaType.GenericTypeVariable &&
-                            declared.getDeclaredFormalTypeNames().contains(
-                                    ((JavaType.GenericTypeVariable) declared.getReturnType()).getName())) {
+                            isDeclaredByMethod(((JavaType.GenericTypeVariable) declared.getReturnType()).getName(), declared)) {
                         return true;
                     }
                 }
                 return false;
+            }
+
+            /// Serialized LSTs can leave out the type parameter names of the methods a type declares. Then a type
+            /// variable is the method's own when the declaring type has none of that name.
+            private boolean isDeclaredByMethod(String typeVariable, JavaType.Method declared) {
+                if (!declared.getDeclaredFormalTypeNames().isEmpty()) {
+                    return declared.getDeclaredFormalTypeNames().contains(typeVariable);
+                }
+                for (JavaType typeParameter : declared.getDeclaringType().getTypeParameters()) {
+                    if (typeParameter instanceof JavaType.GenericTypeVariable &&
+                            ((JavaType.GenericTypeVariable) typeParameter).getName().equals(typeVariable)) {
+                        return false;
+                    }
+                }
+                return true;
             }
 
             private JavaType getParameterType(JavaType.Method method, int arg, JavaType argType) {
