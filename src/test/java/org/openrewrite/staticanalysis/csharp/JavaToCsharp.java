@@ -41,7 +41,7 @@ public class JavaToCsharp {
         });
     }
 
-    static Cs.CompilationUnit compilationUnit(J.CompilationUnit cu) {
+    private static Cs.CompilationUnit compilationUnit(J.CompilationUnit cu) {
         return new Cs.CompilationUnit(
           cu.getId(),
           cu.getPrefix(),
