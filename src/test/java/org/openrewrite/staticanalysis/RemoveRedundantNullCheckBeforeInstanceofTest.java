@@ -18,8 +18,8 @@ package org.openrewrite.staticanalysis;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
-import org.openrewrite.java.JavaParser;
 import org.openrewrite.Issue;
+import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -32,6 +32,34 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new RemoveRedundantNullCheckBeforeInstanceof());
+    }
+
+    @DocumentExample
+    @Test
+    void removeRedundantNullCheck() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void foo(String s) {
+                      if (s != null && s instanceof String) {
+                          System.out.println("String value: " + s);
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  void foo(String s) {
+                      if (s instanceof String) {
+                          System.out.println("String value: " + s);
+                      }
+                  }
+              }
+              """
+          )
+        );
     }
 
     @Test
@@ -220,34 +248,6 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
               class A {
                   boolean test(R record) {
                       return record.value() instanceof String;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @DocumentExample
-    @Test
-    void removeRedundantNullCheck() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s) {
-                      if (s != null && s instanceof String) {
-                          System.out.println("String value: " + s);
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo(String s) {
-                      if (s instanceof String) {
-                          System.out.println("String value: " + s);
-                      }
                   }
               }
               """

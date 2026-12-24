@@ -34,6 +34,31 @@ class NoToStringOnStringTypeTest implements RewriteTest {
         spec.recipe(new NoToStringOnStringType());
     }
 
+    @DocumentExample
+    @SuppressWarnings("StringOperationCanBeSimplified")
+    @Test
+    void toStringOnString() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  static String method() {
+                      return "hello".toString();
+                  }
+              }
+              """,
+            """
+              class Test {
+                  static String method() {
+                      return "hello";
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void removeConversionBesideFinalStringParameter() {
         rewriteRun(
@@ -248,31 +273,6 @@ class NoToStringOnStringTypeTest implements RewriteTest {
                       } catch (NullPointerException failure) {
                           return "caught";
                       }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @DocumentExample
-    @SuppressWarnings("StringOperationCanBeSimplified")
-    @Test
-    void toStringOnString() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static String method() {
-                      return "hello".toString();
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static String method() {
-                      return "hello";
                   }
               }
               """

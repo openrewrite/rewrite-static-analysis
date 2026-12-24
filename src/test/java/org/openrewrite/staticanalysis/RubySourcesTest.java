@@ -24,6 +24,7 @@ import org.openrewrite.test.RewriteTest;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.params.provider.Arguments.arguments;
+
 import static org.openrewrite.ruby.Assertions.ruby;
 
 class RubySourcesTest implements RewriteTest {
@@ -133,8 +134,8 @@ class RubySourcesTest implements RewriteTest {
         );
     }
 
-    @ParameterizedTest
     @MethodSource("recipes")
+    @ParameterizedTest
     void doNotChangeRuby(Recipe recipe, String source) {
         rewriteRun(
           spec -> spec.recipe(recipe),

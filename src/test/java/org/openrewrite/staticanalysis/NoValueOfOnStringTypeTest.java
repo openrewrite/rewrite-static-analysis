@@ -31,6 +31,47 @@ class NoValueOfOnStringTypeTest implements RewriteTest {
         spec.recipe(new NoValueOfOnStringType());
     }
 
+    @DocumentExample
+    @SuppressWarnings({
+    "UnnecessaryCallToStringValueOf",
+    "UnusedAssignment",
+    "StringConcatenationMissingWhitespace",
+    })
+    @Test
+    void valueOfOnLiterals() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  static void method(char[] data) {
+                      String str = String.valueOf("changeMe");
+                      str = String.valueOf(0);
+                      str = "changeMe" + String.valueOf(0);
+                      str = String.valueOf(data);
+                      str = "changeMe" + String.valueOf(data);
+                      str = String.valueOf(data, 0, 0);
+                      str = "doNotChangeMe" + String.valueOf(data, 0, 0);
+                  }
+              }
+              """,
+              """
+              class Test {
+                  static void method(char[] data) {
+                      String str = "changeMe";
+                      str = String.valueOf(0);
+                      str = "changeMe" + 0;
+                      str = String.valueOf(data);
+                      str = "changeMe" + String.valueOf(data);
+                      str = String.valueOf(data, 0, 0);
+                      str = "doNotChangeMe" + String.valueOf(data, 0, 0);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void removeConversionsBesideFinalParameters() {
         rewriteRun(
@@ -85,47 +126,6 @@ class NoValueOfOnStringTypeTest implements RewriteTest {
                   String literal() { return "x"; }
                   String concat(int value) { return "value=" + value; }
                   String flag(boolean value) { return "value=" + value; }
-              }
-              """
-          )
-        );
-    }
-
-    @DocumentExample
-    @SuppressWarnings({
-    "UnnecessaryCallToStringValueOf",
-    "UnusedAssignment",
-    "StringConcatenationMissingWhitespace",
-    })
-    @Test
-    void valueOfOnLiterals() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method(char[] data) {
-                      String str = String.valueOf("changeMe");
-                      str = String.valueOf(0);
-                      str = "changeMe" + String.valueOf(0);
-                      str = String.valueOf(data);
-                      str = "changeMe" + String.valueOf(data);
-                      str = String.valueOf(data, 0, 0);
-                      str = "doNotChangeMe" + String.valueOf(data, 0, 0);
-                  }
-              }
-              """,
-              """
-              class Test {
-                  static void method(char[] data) {
-                      String str = "changeMe";
-                      str = String.valueOf(0);
-                      str = "changeMe" + 0;
-                      str = String.valueOf(data);
-                      str = "changeMe" + String.valueOf(data);
-                      str = String.valueOf(data, 0, 0);
-                      str = "doNotChangeMe" + String.valueOf(data, 0, 0);
-                  }
               }
               """
           )

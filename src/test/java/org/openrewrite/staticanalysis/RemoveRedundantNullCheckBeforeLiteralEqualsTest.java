@@ -32,6 +32,34 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
         spec.recipe(new RemoveRedundantNullCheckBeforeLiteralEquals());
     }
 
+    @DocumentExample
+    @Test
+    void removeRedundantNullCheck() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void foo(String s) {
+                      if (s != null && "test".equals(s)) {
+                          System.out.println("String matches");
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  void foo(String s) {
+                      if ("test".equals(s)) {
+                          System.out.println("String matches");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void preserveExistingVolatileFieldRewrites() {
         rewriteRun(
@@ -218,34 +246,6 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
               class A {
                   boolean test(R record) {
                       return "x".equals(record.value());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @DocumentExample
-    @Test
-    void removeRedundantNullCheck() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s) {
-                      if (s != null && "test".equals(s)) {
-                          System.out.println("String matches");
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo(String s) {
-                      if ("test".equals(s)) {
-                          System.out.println("String matches");
-                      }
                   }
               }
               """

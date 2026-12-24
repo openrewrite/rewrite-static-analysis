@@ -31,6 +31,40 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
         spec.recipe(new CompareEnumsWithEqualityOperator());
     }
 
+    @DocumentExample
+    @SuppressWarnings("StatementWithEmptyBody")
+    @Test
+    void changeEnumEquals() {
+        rewriteRun(
+          enumA,
+          //language=java
+          java(
+            """
+              import a.A;
+              class Test {
+                  void method(A arg0) {
+                      if (A.FOO.equals(arg0)) {
+                      }
+                      if (arg0.equals(A.FOO)) {
+                      }
+                  }
+              }
+              """,
+            """
+              import a.A;
+              class Test {
+                  void method(A arg0) {
+                      if (A.FOO == arg0) {
+                      }
+                      if (arg0 == A.FOO) {
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void compareExplicitThisReceivers() {
         rewriteRun(
@@ -111,40 +145,6 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
 
                   <E extends Enum<E>> boolean generic(E left, E right) {
                       return left == right;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @DocumentExample
-    @SuppressWarnings("StatementWithEmptyBody")
-    @Test
-    void changeEnumEquals() {
-        rewriteRun(
-          enumA,
-          //language=java
-          java(
-            """
-              import a.A;
-              class Test {
-                  void method(A arg0) {
-                      if (A.FOO.equals(arg0)) {
-                      }
-                      if (arg0.equals(A.FOO)) {
-                      }
-                  }
-              }
-              """,
-            """
-              import a.A;
-              class Test {
-                  void method(A arg0) {
-                      if (A.FOO == arg0) {
-                      }
-                      if (arg0 == A.FOO) {
-                      }
                   }
               }
               """

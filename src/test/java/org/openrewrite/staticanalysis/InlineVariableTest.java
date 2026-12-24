@@ -31,6 +31,80 @@ class InlineVariableTest implements RewriteTest {
         spec.recipe(new InlineVariable());
     }
 
+    @DocumentExample
+    @SuppressWarnings({"UnnecessaryLocalVariable", "CodeBlock2Expr", "Convert2MethodRef"})
+    @Test
+    void inlineVariable() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.List;
+              import java.util.stream.Collectors;
+
+              class Test {
+                  int test() {
+                      int n = 0;
+                      return n;
+                  }
+
+                  int test2() {
+                      int n = 0;
+                      System.out.println(n);
+                      return n;
+                  }
+
+                  void test3() {}
+
+                  void test4(String arg) throws IllegalArgumentException {
+                      if (arg == null || arg.isEmpty()) {
+                          IllegalArgumentException e = new IllegalArgumentException("arg should not be empty or null");
+                          throw e;
+                      }
+                  }
+
+                  List<String> testLambda(List<String> names) {
+                      return names.stream().map(n -> {
+                          String un = n.toLowerCase();
+                          return un;
+                      }).collect(Collectors.toList());
+                  }
+              }
+              """,
+            """
+              import java.util.List;
+              import java.util.stream.Collectors;
+
+              class Test {
+                  int test() {
+                      return 0;
+                  }
+
+                  int test2() {
+                      int n = 0;
+                      System.out.println(n);
+                      return n;
+                  }
+
+                  void test3() {}
+
+                  void test4(String arg) throws IllegalArgumentException {
+                      if (arg == null || arg.isEmpty()) {
+                          throw new IllegalArgumentException("arg should not be empty or null");
+                      }
+                  }
+
+                  List<String> testLambda(List<String> names) {
+                      return names.stream().map(n -> {
+                          return n.toLowerCase();
+                      }).collect(Collectors.toList());
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void inlineConstructorsWithStableTypeArguments() {
         rewriteRun(
@@ -514,80 +588,6 @@ class InlineVariableTest implements RewriteTest {
 
                   Object explicitConstructor() {
                       return new Box<String>();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @DocumentExample
-    @SuppressWarnings({"UnnecessaryLocalVariable", "CodeBlock2Expr", "Convert2MethodRef"})
-    @Test
-    void inlineVariable() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.stream.Collectors;
-
-              class Test {
-                  int test() {
-                      int n = 0;
-                      return n;
-                  }
-
-                  int test2() {
-                      int n = 0;
-                      System.out.println(n);
-                      return n;
-                  }
-
-                  void test3() {}
-
-                  void test4(String arg) throws IllegalArgumentException {
-                      if (arg == null || arg.isEmpty()) {
-                          IllegalArgumentException e = new IllegalArgumentException("arg should not be empty or null");
-                          throw e;
-                      }
-                  }
-
-                  List<String> testLambda(List<String> names) {
-                      return names.stream().map(n -> {
-                          String un = n.toLowerCase();
-                          return un;
-                      }).collect(Collectors.toList());
-                  }
-              }
-              """,
-            """
-              import java.util.List;
-              import java.util.stream.Collectors;
-
-              class Test {
-                  int test() {
-                      return 0;
-                  }
-
-                  int test2() {
-                      int n = 0;
-                      System.out.println(n);
-                      return n;
-                  }
-
-                  void test3() {}
-
-                  void test4(String arg) throws IllegalArgumentException {
-                      if (arg == null || arg.isEmpty()) {
-                          throw new IllegalArgumentException("arg should not be empty or null");
-                      }
-                  }
-
-                  List<String> testLambda(List<String> names) {
-                      return names.stream().map(n -> {
-                          return n.toLowerCase();
-                      }).collect(Collectors.toList());
                   }
               }
               """

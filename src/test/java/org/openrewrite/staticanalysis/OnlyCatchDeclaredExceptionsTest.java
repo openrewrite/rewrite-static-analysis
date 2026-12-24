@@ -30,9 +30,10 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
 import java.util.List;
+import java.util.Map;
 
-import static java.util.Collections.emptyMap;
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.kotlin.Assertions.kotlin;
 
@@ -1029,7 +1030,7 @@ class OnlyCatchDeclaredExceptionsTest implements RewriteTest {
               }
               """,
             spec -> spec.markers(new JavaSourceSet(Tree.randomId(), "main",
-              List.of(JavaType.ShallowClass.build("lib.Base.ClassNotFoundException")), emptyMap()))
+              List.of(JavaType.ShallowClass.build("lib.Base.ClassNotFoundException")), Map.of()))
           )
         );
     }

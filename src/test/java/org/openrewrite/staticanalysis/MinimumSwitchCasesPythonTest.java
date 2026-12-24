@@ -28,8 +28,8 @@ import java.nio.file.Path;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
-
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.Tree.randomId;
 
 class MinimumSwitchCasesPythonTest {

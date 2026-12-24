@@ -29,6 +29,7 @@ import org.openrewrite.test.RewriteTest;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.kotlin.Assertions.kotlin;
 

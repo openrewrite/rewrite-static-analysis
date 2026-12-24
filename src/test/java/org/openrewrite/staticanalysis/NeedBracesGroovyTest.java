@@ -32,6 +32,7 @@ import org.openrewrite.test.RewriteTest;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.Tree.randomId;
 import static org.openrewrite.groovy.Assertions.groovy;
 

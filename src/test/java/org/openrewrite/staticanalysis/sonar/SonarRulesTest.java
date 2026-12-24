@@ -21,8 +21,10 @@ import org.openrewrite.Validated;
 import org.openrewrite.config.Environment;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
+import org.openrewrite.test.SourceSpec;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.kotlin.Assertions.kotlin;
 
@@ -31,15 +33,6 @@ class SonarRulesTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipeFromResources("org.openrewrite.staticanalysis.sonar.SonarRules");
-    }
-
-    @Test
-    void compositesResolve() {
-        assertThat(Environment.builder().scanRuntimeClasspath().build()
-          .activateRecipes("org.openrewrite.staticanalysis.sonar.SonarRules")
-          .validateAll())
-          .filteredOn(Validated::isInvalid)
-          .isEmpty();
     }
 
     @DocumentExample
@@ -75,9 +68,18 @@ class SonarRulesTest implements RewriteTest {
               }
               """,
             // keep the trailing newline, which EmptyNewlineAtEndOfFile would otherwise add
-            spec -> spec.noTrim()
+            SourceSpec::noTrim
           )
         );
+    }
+
+    @Test
+    void compositesResolve() {
+        assertThat(Environment.builder().scanRuntimeClasspath().build()
+          .activateRecipes("org.openrewrite.staticanalysis.sonar.SonarRules")
+          .validateAll())
+          .filteredOn(Validated::isInvalid)
+          .isEmpty();
     }
 
     @Test
