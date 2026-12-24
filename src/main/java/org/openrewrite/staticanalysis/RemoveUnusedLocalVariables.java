@@ -28,6 +28,7 @@ import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.service.AnnotationService;
 import org.openrewrite.java.trait.Scope;
 import org.openrewrite.java.tree.*;
+import org.openrewrite.staticanalysis.csharp.CSharpFileChecker;
 import org.openrewrite.staticanalysis.go.GoFileChecker;
 import org.openrewrite.staticanalysis.javascript.JavascriptFileChecker;
 import org.openrewrite.staticanalysis.kotlin.KotlinFileChecker;
@@ -97,7 +98,7 @@ public class RemoveUnusedLocalVariables extends Recipe {
 
         Set<String> ignoreVariableNames = ignoreVariablesNamed == null ? null : new HashSet<>(asList(ignoreVariablesNamed));
 
-        TreeVisitor<?, ExecutionContext> unsupportedLanguage = or(new JavascriptFileChecker<>(), new KotlinFileChecker<>(), new GoFileChecker<>(), new RubyFileChecker<>());
+        TreeVisitor<?, ExecutionContext> unsupportedLanguage = or(new JavascriptFileChecker<>(), new KotlinFileChecker<>(), new GoFileChecker<>(), new RubyFileChecker<>(), new CSharpFileChecker<>());
         return Preconditions.check(not(unsupportedLanguage), new JavaIsoVisitor<ExecutionContext>() {
             private Cursor getCursorToParentScope(Cursor cursor) {
                 return cursor.dropParentUntil(is ->

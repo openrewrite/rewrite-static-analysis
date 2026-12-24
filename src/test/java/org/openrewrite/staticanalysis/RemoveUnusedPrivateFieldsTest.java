@@ -27,6 +27,7 @@ import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.TypeValidation;
 
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.kotlin.Assertions.kotlin;
 
 class RemoveUnusedPrivateFieldsTest implements RewriteTest {
     @Override
@@ -561,5 +562,66 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
               )
             );
         }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+          "@SuppressWarnings(\"all\")",
+          "@SuppressWarnings(\"unused\")",
+          "@SuppressWarnings({\"rawtypes\", \"unused\"})",
+          "@SuppressWarnings(value = \"unused\")"
+        })
+        void doNotRemoveFieldsOfClassSuppressingUnusedWarnings(String annotation) {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  %s
+                  class Layout {
+                      boolean first;
+                      private volatile Object second;
+
+                      static class Nested {
+                          private int third;
+                      }
+                  }
+                  """.formatted(annotation)
+              )
+            );
+        }
+
+        @Test
+        void doNotRemovePropertiesOfKotlinClassSuppressingUnusedWarnings() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  @Suppress("unused")
+                  class Test {
+                      private val unused: Int = 1
+                  }
+                  """
+              )
+            );
+        }
+    }
+
+    @Test
+    void removeFieldsOfClassSuppressingOtherWarnings() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              @SuppressWarnings("rawtypes")
+              class Test {
+                  private int unused;
+              }
+              """,
+            """
+              @SuppressWarnings("rawtypes")
+              class Test {
+              }
+              """
+          )
+        );
     }
 }
