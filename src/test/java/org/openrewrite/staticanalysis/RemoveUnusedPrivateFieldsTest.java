@@ -26,7 +26,9 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.TypeValidation;
 
+import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.kotlin.Assertions.kotlin;
 
 class RemoveUnusedPrivateFieldsTest implements RewriteTest {
     @Override
@@ -561,32 +563,70 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
               )
             );
         }
-    }
 
-    @ParameterizedTest
-    @ValueSource(strings = {
-      "@SuppressWarnings(\"all\")",
-      "@SuppressWarnings(\"unused\")",
-      "@SuppressWarnings({\"rawtypes\", \"unused\"})",
-      "@SuppressWarnings(value = \"unused\")"
-    })
-    void keepFieldsOfClassSuppressingUnusedWarnings(String annotation) {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              %s
-              class Layout {
-                  boolean first;
-                  private volatile Object second;
+        @ParameterizedTest
+        @ValueSource(strings = {
+          "@SuppressWarnings(\"all\")",
+          "@SuppressWarnings(\"unused\")",
+          "@SuppressWarnings({\"rawtypes\", \"unused\"})",
+          "@SuppressWarnings(value = \"unused\")"
+        })
+        void doNotRemoveFieldsOfClassSuppressingUnusedWarnings(String annotation) {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  %s
+                  class Layout {
+                      boolean first;
+                      private volatile Object second;
 
-                  static class Nested {
-                      private int third;
+                      static class Nested {
+                          private int third;
+                      }
                   }
-              }
-              """.formatted(annotation)
-          )
-        );
+                  """.formatted(annotation)
+              )
+            );
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+          "@SuppressWarnings('unused')",
+          "@SuppressWarnings(['rawtypes', 'unused'])"
+        })
+        void doNotRemoveFieldsOfGroovyClassSuppressingUnusedWarnings(String annotation) {
+            rewriteRun(
+              //language=groovy
+              groovy(
+                """
+                  %s
+                  class Test {
+                      private int unused
+                  }
+                  """.formatted(annotation)
+              )
+            );
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+          "@Suppress(\"unused\")",
+          "@Suppress(\"UNCHECKED_CAST\", \"unused\")"
+        })
+        void doNotRemovePropertiesOfKotlinClassSuppressingUnusedWarnings(String annotation) {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  %s
+                  class Test {
+                      private val unused: Int = 1
+                  }
+                  """.formatted(annotation)
+              )
+            );
+        }
     }
 
     @Test

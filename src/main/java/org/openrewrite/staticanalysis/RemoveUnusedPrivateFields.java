@@ -36,6 +36,7 @@ import static java.util.Collections.singleton;
 public class RemoveUnusedPrivateFields extends Recipe {
     private static final AnnotationMatcher LOMBOK_ANNOTATION = new AnnotationMatcher("@lombok.*");
     private static final AnnotationMatcher SUPPRESS_WARNINGS = new AnnotationMatcher("@java.lang.SuppressWarnings");
+    private static final AnnotationMatcher KOTLIN_SUPPRESS = new AnnotationMatcher("@kotlin.Suppress");
 
     String displayName = "Remove unused private fields";
 
@@ -127,21 +128,21 @@ public class RemoveUnusedPrivateFields extends Recipe {
             }
 
             private boolean unusedWarningsSuppressed() {
-                return service(AnnotationService.class).getAllAnnotations(getCursor()).stream()
-                        .filter(SUPPRESS_WARNINGS::matches)
-                        .map(J.Annotation::getArguments)
-                        .anyMatch(arguments -> arguments != null && arguments.stream().anyMatch(this::namesUnusedWarnings));
-            }
-
-            private boolean namesUnusedWarnings(Expression argument) {
-                if (argument instanceof J.Assignment) {
-                    return namesUnusedWarnings(((J.Assignment) argument).getAssignment());
+                for (J.Annotation annotation : service(AnnotationService.class).getAllAnnotations(getCursor())) {
+                    if ((SUPPRESS_WARNINGS.matches(annotation) || KOTLIN_SUPPRESS.matches(annotation)) &&
+                            new JavaIsoVisitor<AtomicBoolean>() {
+                                @Override
+                                public J.Literal visitLiteral(J.Literal literal, AtomicBoolean found) {
+                                    if (J.Literal.isLiteralValue(literal, "all") || J.Literal.isLiteralValue(literal, "unused")) {
+                                        found.set(true);
+                                    }
+                                    return literal;
+                                }
+                            }.reduce(annotation, new AtomicBoolean(), getCursor()).get()) {
+                        return true;
+                    }
                 }
-                if (argument instanceof J.NewArray) {
-                    List<Expression> names = ((J.NewArray) argument).getInitializer();
-                    return names != null && names.stream().anyMatch(this::namesUnusedWarnings);
-                }
-                return J.Literal.isLiteralValue(argument, "all") || J.Literal.isLiteralValue(argument, "unused");
+                return false;
             }
 
             private boolean isSerialVersionUid(J.VariableDeclarations vd) {
