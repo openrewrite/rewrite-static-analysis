@@ -35,6 +35,9 @@ import static java.util.Collections.singleton;
 @Value
 public class RemoveUnusedPrivateFields extends Recipe {
     private static final AnnotationMatcher LOMBOK_ANNOTATION = new AnnotationMatcher("@lombok.*");
+    private static final AnnotationMatcher SUPPRESS_ALL = new AnnotationMatcher("@java.lang.SuppressWarnings(\"all\")");
+    private static final AnnotationMatcher SUPPRESS_UNUSED = new AnnotationMatcher("@java.lang.SuppressWarnings(\"unused\")");
+    private static final AnnotationMatcher KOTLIN_SUPPRESS_UNUSED = new AnnotationMatcher("@kotlin.Suppress(\"unused\")");
 
     String displayName = "Remove unused private fields";
 
@@ -57,6 +60,9 @@ public class RemoveUnusedPrivateFields extends Recipe {
 
             @Override
             public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                if (unusedWarningsSuppressed()) {
+                    return classDecl;
+                }
                 J.ClassDeclaration cd = super.visitClassDeclaration(classDecl, ctx);
 
                 Iterator<Cursor> clz = getCursor().getPathAsCursors(c -> c.getValue() instanceof J.ClassDeclaration);
@@ -120,6 +126,13 @@ public class RemoveUnusedPrivateFields extends Recipe {
                 }
 
                 return cd;
+            }
+
+            private boolean unusedWarningsSuppressed() {
+                AnnotationService annotationService = service(AnnotationService.class);
+                return annotationService.matches(getCursor(), SUPPRESS_ALL) ||
+                        annotationService.matches(getCursor(), SUPPRESS_UNUSED) ||
+                        annotationService.matches(getCursor(), KOTLIN_SUPPRESS_UNUSED);
             }
 
             private boolean isSerialVersionUid(J.VariableDeclarations vd) {
