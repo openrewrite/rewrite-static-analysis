@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -188,75 +189,6 @@ class StaticAccessViaInstanceTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeAlreadyViaClassName() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class MyClass {
-                static int COUNT = 0;
-                void foo() {
-                    int x = MyClass.COUNT;
-                }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeUnqualifiedAccess() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class MyClass {
-                static int compute() { return 0; }
-                void foo() {
-                    int x = compute();
-                }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethodCallAsSelect() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class MyClass {
-                static int COUNT = 0;
-                static MyClass getInstance() { return new MyClass(); }
-                void foo() {
-                    int x = getInstance().COUNT;
-                }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeNewExpressionAsSelect() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class MyClass {
-                static int COUNT = 0;
-                void foo() {
-                    int x = new MyClass().COUNT;
-                }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
     void staticFieldViaInstanceOfInnerClass() {
         rewriteRun(
           //language=java
@@ -376,22 +308,95 @@ class StaticAccessViaInstanceTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeChainedFieldAccessWithSideEffect() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class MyClass {
-                static int COUNT = 0;
-                MyClass field;
-                static MyClass getInstance() { return new MyClass(); }
-                void foo() {
-                    int x = getInstance().field.COUNT;
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeAlreadyViaClassName() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class MyClass {
+                    static int COUNT = 0;
+                    void foo() {
+                        int x = MyClass.COUNT;
+                    }
                 }
-            }
-            """
-          )
-        );
+                """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeUnqualifiedAccess() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class MyClass {
+                    static int compute() { return 0; }
+                    void foo() {
+                        int x = compute();
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodCallAsSelect() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class MyClass {
+                    static int COUNT = 0;
+                    static MyClass getInstance() { return new MyClass(); }
+                    void foo() {
+                        int x = getInstance().COUNT;
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeNewExpressionAsSelect() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class MyClass {
+                    static int COUNT = 0;
+                    void foo() {
+                        int x = new MyClass().COUNT;
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeChainedFieldAccessWithSideEffect() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class MyClass {
+                    static int COUNT = 0;
+                    MyClass field;
+                    static MyClass getInstance() { return new MyClass(); }
+                    void foo() {
+                        int x = getInstance().field.COUNT;
+                    }
+                }
+                """
+              )
+            );
+        }
     }
 }

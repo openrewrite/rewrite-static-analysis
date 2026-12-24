@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.ExecutionContext;
@@ -28,6 +29,7 @@ import org.openrewrite.test.RewriteTest;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.kotlin.Assertions.kotlin;
 
@@ -74,26 +76,6 @@ class CatchClauseOnlyRethrowsTest implements RewriteTest {
     }
 
     @Test
-    void preserveKotlinRethrowBeforeThrowableHandler() {
-        rewriteRun(
-          kotlin(
-            """
-              class Aborted : RuntimeException()
-              fun run() {
-                  try {
-                      throw Aborted()
-                  } catch (e: Aborted) {
-                      throw e
-                  } catch (e: Throwable) {
-                      println("handled")
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void preserveUnnamedCatchThrowingOuterVariable() {
         ExecutionContext ctx = new InMemoryExecutionContext();
         var parsed = (J.CompilationUnit) JavaParser.fromJavaVersion().build().parse(ctx,
@@ -117,161 +99,6 @@ class CatchClauseOnlyRethrowsTest implements RewriteTest {
             }
         }.visitCompilationUnit(parsed, ctx);
         assertThat(new CatchClauseOnlyRethrows().getVisitor().visit(unnamed, ctx)).isSameAs(unnamed);
-    }
-
-    @Test
-    void rethrownButWithDifferentMessage() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileReader;
-              import java.io.IOException;
-
-              class A {
-                  void foo() throws IOException {
-                      try {
-                          new FileReader("").read();
-                      } catch (IOException e) {
-                          throw new IOException("another message", e);
-                      } catch (Exception e) {
-                          throw new Exception("another message");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void catchShouldBePreservedBecauseLessSpecificCatchFollows() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileReader;
-              import java.io.IOException;
-
-              class A {
-                  void foo() throws IOException {
-                      try {
-                          new FileReader("").read();
-                      } catch (IOException e) {
-                          throw e;
-                      } catch (Exception e) {
-                          System.out.println(e.getMessage());
-                      } catch (Throwable t) {
-                          t.printStackTrace();
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void catchShouldBePreservedBecauseLessSpecificCatchFollowsLater() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileReader;
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
-
-              class A {
-                  void foo() throws IOException {
-                      try {
-                          new FileReader("").read();
-                      } catch (FileNotFoundException e) {
-                          throw e;
-                      } catch (IOException e) {
-                          throw e;
-                      } catch (Exception e) {
-                          System.out.println(e.getMessage());
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void multiCatchShouldBePreservedBecauseLessSpecificCatchFollows() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileReader;
-              import java.io.IOException;
-
-              class A {
-                  void foo() throws IOException {
-                      try {
-                          new FileReader("").read();
-                      } catch (IOException | RuntimeException e) {
-                          throw e;
-                      } catch (Exception e) {
-                          System.out.println(e.getMessage());
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void catchShouldBePreservedBecauseLessSpecificCatchFollowsWithMultiCatch() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileReader;
-              import java.io.IOException;
-
-              class A {
-                  void foo() throws IOException {
-                      try {
-                          new FileReader("").read();
-                      } catch (IOException e) {
-                          throw e;
-                      } catch (Exception | Throwable t) {
-                          t.printStackTrace();
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void mltiCatchShouldBePreservedBecauseLessSpecificCatchFollowsWithMultiCatch() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileReader;
-              import java.io.IOException;
-
-              class A {
-                  void foo() throws IOException {
-                      try {
-                          new FileReader("").read();
-                      } catch (IOException | RuntimeException e) {
-                          throw e;
-                      } catch (Exception | Throwable t) {
-                          t.printStackTrace();
-                      }
-                  }
-              }
-              """
-          )
-        );
     }
 
     @Test
@@ -305,32 +132,6 @@ class CatchClauseOnlyRethrowsTest implements RewriteTest {
               class A {
                   void foo() throws IOException {
                       new FileReader("").read();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void multiCatchPreservedOnDifferentThrow() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileReader;
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
-
-              class A {
-                  void foo() throws IOException {
-                      try {
-                          new FileReader("").read();
-                      } catch (FileNotFoundException e) {
-                          throw e;
-                      } catch (IOException | ArrayIndexOutOfBoundsException e) {
-                          throw new IOException("another message", e);
-                      }
                   }
               }
               """
@@ -412,50 +213,255 @@ class CatchClauseOnlyRethrowsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void wrappingAndRethrowingIsUnchanged() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileReader;
-              import java.io.IOException;
+    @Nested
+    class NoChange {
 
-              class A {
-                  void foo() {
+        @Test
+        void preserveKotlinRethrowBeforeThrowableHandler() {
+            rewriteRun(
+              kotlin(
+                """
+                  class Aborted : RuntimeException()
+                  fun run() {
                       try {
-                          new FileReader("").read();
-                      } catch (IOException e) {
-                          throw new RuntimeException(e);
+                          throw Aborted()
+                      } catch (e: Aborted) {
+                          throw e
+                      } catch (e: Throwable) {
+                          println("handled")
                       }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void loggingAndRethrowingIsUnchanged() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileReader;
-              import java.io.IOException;
+        @Test
+        void rethrownButWithDifferentMessage() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.FileReader;
+                  import java.io.IOException;
 
-              class A {
-                  void foo() throws IOException {
-                      try {
-                          new FileReader("").read();
-                      } catch (IOException e) {
-                          System.out.println("Oh no an exception");
-                          throw e;
+                  class A {
+                      void foo() throws IOException {
+                          try {
+                              new FileReader("").read();
+                          } catch (IOException e) {
+                              throw new IOException("another message", e);
+                          } catch (Exception e) {
+                              throw new Exception("another message");
+                          }
                       }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void catchShouldBePreservedBecauseLessSpecificCatchFollows() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.FileReader;
+                  import java.io.IOException;
+
+                  class A {
+                      void foo() throws IOException {
+                          try {
+                              new FileReader("").read();
+                          } catch (IOException e) {
+                              throw e;
+                          } catch (Exception e) {
+                              System.out.println(e.getMessage());
+                          } catch (Throwable t) {
+                              t.printStackTrace();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void catchShouldBePreservedBecauseLessSpecificCatchFollowsLater() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.FileReader;
+                  import java.io.IOException;
+                  import java.io.FileNotFoundException;
+
+                  class A {
+                      void foo() throws IOException {
+                          try {
+                              new FileReader("").read();
+                          } catch (FileNotFoundException e) {
+                              throw e;
+                          } catch (IOException e) {
+                              throw e;
+                          } catch (Exception e) {
+                              System.out.println(e.getMessage());
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void multiCatchShouldBePreservedBecauseLessSpecificCatchFollows() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.FileReader;
+                  import java.io.IOException;
+
+                  class A {
+                      void foo() throws IOException {
+                          try {
+                              new FileReader("").read();
+                          } catch (IOException | RuntimeException e) {
+                              throw e;
+                          } catch (Exception e) {
+                              System.out.println(e.getMessage());
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void catchShouldBePreservedBecauseLessSpecificCatchFollowsWithMultiCatch() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.FileReader;
+                  import java.io.IOException;
+
+                  class A {
+                      void foo() throws IOException {
+                          try {
+                              new FileReader("").read();
+                          } catch (IOException e) {
+                              throw e;
+                          } catch (Exception | Throwable t) {
+                              t.printStackTrace();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void mltiCatchShouldBePreservedBecauseLessSpecificCatchFollowsWithMultiCatch() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.FileReader;
+                  import java.io.IOException;
+
+                  class A {
+                      void foo() throws IOException {
+                          try {
+                              new FileReader("").read();
+                          } catch (IOException | RuntimeException e) {
+                              throw e;
+                          } catch (Exception | Throwable t) {
+                              t.printStackTrace();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void multiCatchPreservedOnDifferentThrow() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.FileReader;
+                  import java.io.IOException;
+                  import java.io.FileNotFoundException;
+
+                  class A {
+                      void foo() throws IOException {
+                          try {
+                              new FileReader("").read();
+                          } catch (FileNotFoundException e) {
+                              throw e;
+                          } catch (IOException | ArrayIndexOutOfBoundsException e) {
+                              throw new IOException("another message", e);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void wrappingAndRethrowingIsUnchanged() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.FileReader;
+                  import java.io.IOException;
+
+                  class A {
+                      void foo() {
+                          try {
+                              new FileReader("").read();
+                          } catch (IOException e) {
+                              throw new RuntimeException(e);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void loggingAndRethrowingIsUnchanged() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.FileReader;
+                  import java.io.IOException;
+
+                  class A {
+                      void foo() throws IOException {
+                          try {
+                              new FileReader("").read();
+                          } catch (IOException e) {
+                              System.out.println("Oh no an exception");
+                              throw e;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -55,203 +56,6 @@ class FinalizeLocalVariablesTest implements RewriteTest {
                       final int n = 1;
                       for(int i = 0; i < n; i++) {
                       }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/1478")
-    @Test
-    void initializedInWhileLoop() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.BufferedReader;
-              class T {
-                  public void doSomething(StringBuilder sb, BufferedReader br) {
-                      String line;
-                      try {
-                          while ((line = br.readLine()) != null) {
-                              sb.append(line);
-                          }
-                      } catch (Exception e) {
-                          error("Exception", e);
-                      }
-                  }
-                  private static void error(String s, Exception e) {
-
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveNonconstantStringConcatenation() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  boolean sameReference() {
-                      String s = "a";
-                      return (s + "b") == "ab";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveNumericConditionalOverload() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  int f(byte n) {
-                      return 1;
-                  }
-
-                  int f(int n) {
-                      return 2;
-                  }
-
-                  int choose() {
-                      int n = 1;
-                      return f(true ? n : (byte) 0);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveNonconstantLoopCondition() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void run() {
-                      boolean condition = false;
-                      while (condition) {
-                          System.out.println("unreachable only if condition becomes a constant");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveNonconstantPrimitiveConcatenation() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  boolean sameReference() {
-                      int n = 1;
-                      return ("value" + n) == "value1";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveConstantsThroughFinalAlias() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  boolean sameReference() {
-                      String s = "a";
-                      final String alias = s;
-                      return (alias + "b") == "ab";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveConstantsThroughAnonymousClassField() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  boolean sameReference() {
-                      String s = "a";
-                      return new Object() {
-                          final String value = s;
-
-                          public String toString() {
-                              return value + "b";
-                          }
-                      }.toString() == "ab";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveNumericLoopReachability() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void run() {
-                      int n = 0;
-                      for (; n > 0;) {
-                          System.out.println(n);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveLoopReachabilityThroughAlias() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void run() {
-                      boolean condition = false;
-                      boolean alias = condition;
-                      while (alias) {
-                          System.out.println("not a constant condition");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveDoWhileReachability() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void run() {
-                      boolean condition = true;
-                      do {
-                          System.out.println("running");
-                      } while (condition);
-                      System.out.println("reachable to javac before adding final");
                   }
               }
               """
@@ -353,60 +157,6 @@ class FinalizeLocalVariablesTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/549")
-    @Test
-    void catchBlocksIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-
-              class Test {
-                  static {
-                      try {
-                          throw new IOException();
-                      } catch (RuntimeException | IOException e) {
-                          System.out.println("oops");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    // aka "non-static-fields"
-    @Test
-    void instanceVariablesIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int instanceVariableUninitialized;
-                  int instanceVariableInitialized = 0;
-              }
-              """
-          )
-        );
-    }
-
-    // aka "static fields"
-    @Test
-    void classVariablesIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static int classVariableInitialized = 0;
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void staticInitializer() {
         rewriteRun(
@@ -426,98 +176,6 @@ class FinalizeLocalVariablesTest implements RewriteTest {
                   static {
                       final int n = 1;
                       for(int i = 0; i < n; i++) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void methodParameterVariablesIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private static int testMath(int x, int y) {
-                      y = y + y;
-                      return x + y;
-                  }
-
-                  public static void main(String[] args) {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void lambdaVariablesIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.stream.Stream;
-              class A {
-                  public boolean hasFoo(Stream<String> input) {
-                      return input.anyMatch(word -> word.equalsIgnoreCase("foo"));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/1357")
-    @Test
-    void forLoopVariablesIgnored() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.concurrent.FutureTask;
-
-              class A {
-                  void f() {
-                      for(FutureTask<?> future; (future = new FutureTask<>(() -> "hello world")) != null;) { }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFinalizeForCounterWhichIsReassignedWithinForHeader() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  static {
-                      for (int i = 0; i < 10; i++) {
-                          // no-op
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void shouldNotFinalizeForCounterWhichIsReassignedWithinForBody() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  static {
-                      for (int i = 0; i < 10;) {
-                          i = 11;
                       }
                   }
               }
@@ -617,28 +275,6 @@ class FinalizeLocalVariablesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldNotFinalizeVariableWhichIsReassignedInAnotherSwitchBranch() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class A {
-                static int variable = 0;
-                static {
-                    switch (variable) {
-                      case 0:
-                          int notFinalized = 0;
-                      default:
-                          notFinalized = 1;
-                    }
-                }
-            }
-            """
-          )
-        );
-    }
-
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/181")
     @Test
     void shouldNotFinalizeVariablesWhichAreAssignedInAnonymousClasses() {
@@ -656,50 +292,6 @@ class FinalizeLocalVariablesTest implements RewriteTest {
                   }
                 };
               }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/359")
-    @Test
-    void initializedInTryWithResources() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileOutputStream;
-              class T {
-                  public void doSomething() {
-                      try (FileOutputStream out = new FileOutputStream("......")) {
-                          //...
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/702")
-    @Test
-    void topLevelKotlinVar() {
-        rewriteRun(
-          kotlin(
-            """
-              var x = 1
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/702")
-    @Test
-    void topLevelGroovyVariable() {
-        rewriteRun(
-          groovy(
-            """
-              x = 1
               """
           )
         );
@@ -735,23 +327,6 @@ class FinalizeLocalVariablesTest implements RewriteTest {
                       } finally {
                           final String someFinallyValue = "some finally value";
                       }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotFinalizeVariableIncrementedThroughParentheses() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void f() {
-                      int a = 0;
-                      (a)++;
                   }
               }
               """
@@ -838,5 +413,435 @@ class FinalizeLocalVariablesTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1478")
+        @Test
+        void initializedInWhileLoop() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.BufferedReader;
+                  class T {
+                      public void doSomething(StringBuilder sb, BufferedReader br) {
+                          String line;
+                          try {
+                              while ((line = br.readLine()) != null) {
+                                  sb.append(line);
+                              }
+                          } catch (Exception e) {
+                              error("Exception", e);
+                          }
+                      }
+                      private static void error(String s, Exception e) {
+
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveNonconstantStringConcatenation() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      boolean sameReference() {
+                          String s = "a";
+                          return (s + "b") == "ab";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveNumericConditionalOverload() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      int f(byte n) {
+                          return 1;
+                      }
+
+                      int f(int n) {
+                          return 2;
+                      }
+
+                      int choose() {
+                          int n = 1;
+                          return f(true ? n : (byte) 0);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveNonconstantLoopCondition() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void run() {
+                          boolean condition = false;
+                          while (condition) {
+                              System.out.println("unreachable only if condition becomes a constant");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveNonconstantPrimitiveConcatenation() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      boolean sameReference() {
+                          int n = 1;
+                          return ("value" + n) == "value1";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveConstantsThroughFinalAlias() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      boolean sameReference() {
+                          String s = "a";
+                          final String alias = s;
+                          return (alias + "b") == "ab";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveConstantsThroughAnonymousClassField() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      boolean sameReference() {
+                          String s = "a";
+                          return new Object() {
+                              final String value = s;
+
+                              public String toString() {
+                                  return value + "b";
+                              }
+                          }.toString() == "ab";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveNumericLoopReachability() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void run() {
+                          int n = 0;
+                          for (; n > 0;) {
+                              System.out.println(n);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveLoopReachabilityThroughAlias() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void run() {
+                          boolean condition = false;
+                          boolean alias = condition;
+                          while (alias) {
+                              System.out.println("not a constant condition");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveDoWhileReachability() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void run() {
+                          boolean condition = true;
+                          do {
+                              System.out.println("running");
+                          } while (condition);
+                          System.out.println("reachable to javac before adding final");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/549")
+        @Test
+        void catchBlocksIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+
+                  class Test {
+                      static {
+                          try {
+                              throw new IOException();
+                          } catch (RuntimeException | IOException e) {
+                              System.out.println("oops");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        // aka "non-static-fields"
+        @Test
+        void instanceVariablesIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int instanceVariableUninitialized;
+                      int instanceVariableInitialized = 0;
+                  }
+                  """
+              )
+            );
+        }
+
+        // aka "static fields"
+        @Test
+        void classVariablesIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      static int classVariableInitialized = 0;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void methodParameterVariablesIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      private static int testMath(int x, int y) {
+                          y = y + y;
+                          return x + y;
+                      }
+
+                      public static void main(String[] args) {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void lambdaVariablesIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.stream.Stream;
+                  class A {
+                      public boolean hasFoo(Stream<String> input) {
+                          return input.anyMatch(word -> word.equalsIgnoreCase("foo"));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1357")
+        @Test
+        void forLoopVariablesIgnored() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.concurrent.FutureTask;
+
+                  class A {
+                      void f() {
+                          for(FutureTask<?> future; (future = new FutureTask<>(() -> "hello world")) != null;) { }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFinalizeForCounterWhichIsReassignedWithinForHeader() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      static {
+                          for (int i = 0; i < 10; i++) {
+                              // no-op
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFinalizeForCounterWhichIsReassignedWithinForBody() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      static {
+                          for (int i = 0; i < 10;) {
+                              i = 11;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void shouldNotFinalizeVariableWhichIsReassignedInAnotherSwitchBranch() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class A {
+                    static int variable = 0;
+                    static {
+                        switch (variable) {
+                          case 0:
+                              int notFinalized = 0;
+                          default:
+                              notFinalized = 1;
+                        }
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/359")
+        @Test
+        void initializedInTryWithResources() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.FileOutputStream;
+                  class T {
+                      public void doSomething() {
+                          try (FileOutputStream out = new FileOutputStream("......")) {
+                              //...
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/702")
+        @Test
+        void topLevelKotlinVar() {
+            rewriteRun(
+              kotlin(
+                """
+                  var x = 1
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/702")
+        @Test
+        void topLevelGroovyVariable() {
+            rewriteRun(
+              groovy(
+                """
+                  x = 1
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotFinalizeVariableIncrementedThroughParentheses() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void f() {
+                          int a = 0;
+                          (a)++;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -136,48 +137,6 @@ class RemoveDuplicateConditionsTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeDifferentConditions() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x) {
-                      if (x > 0) {
-                          System.out.println("positive");
-                      } else if (x < 0) {
-                          System.out.println("negative");
-                      } else {
-                          System.out.println("zero");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeSimpleIfElse() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a) {
-                      if (a) {
-                          System.out.println("yes");
-                      } else {
-                          System.out.println("no");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void removeDuplicateElseIfKotlin() {
         rewriteRun(
           //language=kotlin
@@ -289,67 +248,6 @@ class RemoveDuplicateConditionsTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
-    @Test
-    void doNotChangeWhenConditionHasSideEffects() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int calls = 0;
-
-                  boolean advance() {
-                      return calls++ == 1;
-                  }
-
-                  void p(String s) {
-                  }
-
-                  void test() {
-                      if (advance()) {
-                          p("a");
-                      } else if (advance()) {
-                          p("b");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeDifferentRecordPatterns() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  record A(String s) {
-                  }
-
-                  record B(int n) {
-                  }
-
-                  void p(Object o) {
-                  }
-
-                  void test(Object o) {
-                      if (o instanceof String str) {
-                          p(str);
-                      } else if (o instanceof A(String s)) {
-                          p(s);
-                      } else if (o instanceof B(int n)) {
-                          p(n);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void removeDuplicateElseIfGo() {
         rewriteRun(
@@ -379,5 +277,112 @@ class RemoveDuplicateConditionsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeDifferentConditions() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(int x) {
+                          if (x > 0) {
+                              System.out.println("positive");
+                          } else if (x < 0) {
+                              System.out.println("negative");
+                          } else {
+                              System.out.println("zero");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeSimpleIfElse() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(boolean a) {
+                          if (a) {
+                              System.out.println("yes");
+                          } else {
+                              System.out.println("no");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
+        @Test
+        void doNotChangeWhenConditionHasSideEffects() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int calls = 0;
+
+                      boolean advance() {
+                          return calls++ == 1;
+                      }
+
+                      void p(String s) {
+                      }
+
+                      void test() {
+                          if (advance()) {
+                              p("a");
+                          } else if (advance()) {
+                              p("b");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeDifferentRecordPatterns() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      record A(String s) {
+                      }
+
+                      record B(int n) {
+                      }
+
+                      void p(Object o) {
+                      }
+
+                      void test(Object o) {
+                          if (o instanceof String str) {
+                              p(str);
+                          } else if (o instanceof A(String s)) {
+                              p(s);
+                          } else if (o instanceof B(int n)) {
+                              p(n);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

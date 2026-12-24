@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -33,6 +34,31 @@ class NoToStringOnStringTypeTest implements RewriteTest {
         spec.recipe(new NoToStringOnStringType());
     }
 
+    @DocumentExample
+    @SuppressWarnings("StringOperationCanBeSimplified")
+    @Test
+    void toStringOnString() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  static String method() {
+                      return "hello".toString();
+                  }
+              }
+              """,
+            """
+              class Test {
+                  static String method() {
+                      return "hello";
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void removeConversionBesideFinalStringParameter() {
         rewriteRun(
@@ -45,88 +71,6 @@ class NoToStringOnStringTypeTest implements RewriteTest {
             """
               class A {
                   String method(final String value) { return value + "x"; }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainCallsThatWouldCreateConstantConcatenations() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  String left() { return "x".toString() + "y"; }
-                  String right() { return "y" + "x".toString(); }
-                  String grouped() { return (("x".toString())) + "y"; }
-                  String conditional() { return (true ? "x".toString() : "x") + "y"; }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainCallsThatWouldCreateConstantVariables() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  final String field = "x".toString();
-                  String fieldConcat() { return field + "y"; }
-                  String local() {
-                      final String value = "x".toString();
-                      return value + "y";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainCallsInPotentiallyConstantLoopConditions() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  int method() {
-                      while ("x".toString() == "x") {}
-                      return 1;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainPotentiallyNullReceiver() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  String caught(String value) {
-                      try {
-                          return value.toString();
-                      } catch (NullPointerException e) {
-                          return "caught";
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainCallsWhenBothConcatOperandsCanLoseTheirConversion() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  String method() { return "x".toString() + "y".toString(); }
               }
               """
           )
@@ -149,25 +93,6 @@ class NoToStringOnStringTypeTest implements RewriteTest {
                   String literal() { return "x"; }
                   String concat(String prefix) { return (prefix + "x"); }
                   String allocated() { return new String("x"); }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainValueOfWhenAnObjectReturnsNullFromToString() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  String test(Object value) {
-                      try {
-                          return String.valueOf(value).toString();
-                      } catch (NullPointerException failure) {
-                          return "caught";
-                      }
-                  }
               }
               """
           )
@@ -212,25 +137,6 @@ class NoToStringOnStringTypeTest implements RewriteTest {
                   }
               }
               """.formatted(exception)
-          )
-        );
-    }
-
-    @Test
-    void retainNullableReceiverInsideAMultiCatch() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  String method(String value) {
-                      try {
-                          return value.toString();
-                      } catch (NullPointerException | IllegalArgumentException failure) {
-                          return "caught";
-                      }
-                  }
-              }
-              """
           )
         );
     }
@@ -374,87 +280,6 @@ class NoToStringOnStringTypeTest implements RewriteTest {
         );
     }
 
-    @Test
-    void retainCallsProtectedByOuterTriesAndResourceInitialization() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  static class Resource implements AutoCloseable {
-                      public void close() {}
-                  }
-
-                  Resource open(String value) { return new Resource(); }
-
-                  String resource(String value) {
-                      try (Resource resource = open(value.toString())) {
-                          return "ok";
-                      } catch (NullPointerException failure) {
-                          return "caught";
-                      }
-                  }
-
-                  String nested(String value) {
-                      try {
-                          try {
-                              throw new IllegalArgumentException();
-                          } catch (IllegalArgumentException inner) {
-                              return value.toString();
-                          }
-                      } catch (NullPointerException outer) {
-                          return "caught";
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainScalaCallsWhenTheSameBodyCatchesNpe() {
-        rewriteRun(
-          scala(
-            """
-              class A {
-                def method(value: String): String = {
-                  try {
-                    value.toString()
-                  } catch {
-                    case _: NullPointerException => "caught"
-                  }
-                }
-              }
-              """
-          )
-        );
-    }
-
-    @DocumentExample
-    @SuppressWarnings("StringOperationCanBeSimplified")
-    @Test
-    void toStringOnString() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static String method() {
-                      return "hello".toString();
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static String method() {
-                      return "hello";
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"@BeforeTemplate", "public @BeforeTemplate",
       "public @com.google.errorprone.refaster.annotation.BeforeTemplate"})
@@ -496,22 +321,6 @@ class NoToStringOnStringTypeTest implements RewriteTest {
                   }
               }
               """.formatted(annotation)
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOnObject() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static String method(Object obj) {
-                      return obj.toString();
-                  }
-              }
-              """
           )
         );
     }
@@ -647,5 +456,201 @@ class NoToStringOnStringTypeTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void retainCallsThatWouldCreateConstantConcatenations() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      String left() { return "x".toString() + "y"; }
+                      String right() { return "y" + "x".toString(); }
+                      String grouped() { return (("x".toString())) + "y"; }
+                      String conditional() { return (true ? "x".toString() : "x") + "y"; }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainCallsThatWouldCreateConstantVariables() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      final String field = "x".toString();
+                      String fieldConcat() { return field + "y"; }
+                      String local() {
+                          final String value = "x".toString();
+                          return value + "y";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainCallsInPotentiallyConstantLoopConditions() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      int method() {
+                          while ("x".toString() == "x") {}
+                          return 1;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainPotentiallyNullReceiver() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      String caught(String value) {
+                          try {
+                              return value.toString();
+                          } catch (NullPointerException e) {
+                              return "caught";
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainCallsWhenBothConcatOperandsCanLoseTheirConversion() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      String method() { return "x".toString() + "y".toString(); }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainValueOfWhenAnObjectReturnsNullFromToString() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      String test(Object value) {
+                          try {
+                              return String.valueOf(value).toString();
+                          } catch (NullPointerException failure) {
+                              return "caught";
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainNullableReceiverInsideAMultiCatch() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      String method(String value) {
+                          try {
+                              return value.toString();
+                          } catch (NullPointerException | IllegalArgumentException failure) {
+                              return "caught";
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainCallsProtectedByOuterTriesAndResourceInitialization() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      static class Resource implements AutoCloseable {
+                          public void close() {}
+                      }
+
+                      Resource open(String value) { return new Resource(); }
+
+                      String resource(String value) {
+                          try (Resource resource = open(value.toString())) {
+                              return "ok";
+                          } catch (NullPointerException failure) {
+                              return "caught";
+                          }
+                      }
+
+                      String nested(String value) {
+                          try {
+                              try {
+                                  throw new IllegalArgumentException();
+                              } catch (IllegalArgumentException inner) {
+                                  return value.toString();
+                              }
+                          } catch (NullPointerException outer) {
+                              return "caught";
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainScalaCallsWhenTheSameBodyCatchesNpe() {
+            rewriteRun(
+              scala(
+                """
+                  class A {
+                    def method(value: String): String = {
+                      try {
+                        value.toString()
+                      } catch {
+                        case _: NullPointerException => "caught"
+                      }
+                    }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOnObject() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      static String method(Object obj) {
+                          return obj.toString();
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

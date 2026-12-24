@@ -16,6 +16,7 @@
 package org.openrewrite.staticanalysis;
 
 import groovy.lang.GroovyShell;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -38,6 +39,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.python.Assertions.python;
@@ -102,20 +104,6 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
                       return b;
                   }
               }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangePythonChainedComparison() {
-        rewriteRun(
-          //language=python
-          python(
-            """
-              def test(value):
-                  if not (1 <= value <= 6):
-                      pass
               """
           )
         );
@@ -229,26 +217,6 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
         );
     }
 
-    @Test
-    void preserveEffectfulFloatingOperand() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  int calls;
-                  double next() {
-                      calls++;
-                      return Double.NaN;
-                  }
-                  boolean test() {
-                      return !(next() > 0);
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"Double", "Float"})
     void preserveGenericFloatingBounds(String type) {
@@ -332,28 +300,6 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doubleNegationRetainsBoxedBooleanUnboxing() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  Object test(Boolean value) {
-                      return !(!value);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void groovyDoubleNegationRetainsTruthCoercion() {
-        rewriteRun(
-          groovy("def value = 'foo'; assert !(!value) instanceof Boolean")
-        );
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"", " : 'foobar'"})
     void emittedGroovyAssertionStillFails(String message) {
@@ -414,6 +360,66 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
         Object actual = new GroovyShell().evaluate(after.printAll());
         assertThat(actual).as("Emitted code: %s", after.printAll()).isEqualTo(expected);
         assertThat(actual.getClass()).isEqualTo(expected.getClass());
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangePythonChainedComparison() {
+            rewriteRun(
+              //language=python
+              python(
+                """
+                  def test(value):
+                      if not (1 <= value <= 6):
+                          pass
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveEffectfulFloatingOperand() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      int calls;
+                      double next() {
+                          calls++;
+                          return Double.NaN;
+                      }
+                      boolean test() {
+                          return !(next() > 0);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doubleNegationRetainsBoxedBooleanUnboxing() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      Object test(Boolean value) {
+                          return !(!value);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void groovyDoubleNegationRetainsTruthCoercion() {
+            rewriteRun(
+              groovy("def value = 'foo'; assert !(!value) instanceof Boolean")
+            );
+        }
     }
 
 }

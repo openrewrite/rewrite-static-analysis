@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -363,99 +364,103 @@ class CovariantEqualsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeWithoutHashCode() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
+    @Nested
+    class NoChange {
 
-                  public boolean equals(Test tee) {
-                      return n == tee.n;
+        @Test
+        void doNotChangeWithoutHashCode() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int n;
+
+                      public boolean equals(Test tee) {
+                          return n == tee.n;
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeWithExistingEqualsObject() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public boolean equals(Test t) {
-                      return false;
+        @Test
+        void doNotChangeWithExistingEqualsObject() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      public boolean equals(Test t) {
+                          return false;
+                      }
+
+                      public boolean equals(Object i) {
+                          return false;
+                      }
+
+                      @Override
+                      public int hashCode() {
+                          return 0;
+                      }
                   }
+                  """
+              )
+            );
+        }
 
-                  public boolean equals(Object i) {
-                      return false;
+        @Test
+        void doNotChangeEnum() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  enum Color {
+                      RED;
+
+                      public boolean equals(Color other) {
+                          return this == other;
+                      }
                   }
+                  """
+              )
+            );
+        }
 
-                  @Override
-                  public int hashCode() {
-                      return 0;
+        @Issue("https://github.com/openrewrite/rewrite/issues/2775")
+        @Test
+        void doNotChangeInterface() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public interface Test {
+                      boolean equals(final Test other);
+
+                      int hashCode();
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeEnum() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              enum Color {
-                  RED;
+        @Test
+        void doNotChangeKotlin() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  class Test {
+                      var n: Int = 0
 
-                  public boolean equals(Color other) {
-                      return this == other;
+                      fun equals(other: Test): Boolean {
+                          return n == other.n
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/2775")
-    @Test
-    void doNotChangeInterface() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public interface Test {
-                  boolean equals(final Test other);
-
-                  int hashCode();
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeKotlin() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              class Test {
-                  var n: Int = 0
-
-                  fun equals(other: Test): Boolean {
-                      return n == other.n
-                  }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }

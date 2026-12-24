@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -237,107 +238,111 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotChangeLiteralDays() {
-        rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+    @Nested
+    class NoChange {
 
-              public class Test {
-                  static Duration duration = Duration.ofDays(14);
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void doesNotChangeLiteralDays() {
+            rewriteRun(
+              //language=java
+              java(
+                  """
+                  import java.time.Duration;
 
-    @Test
-    void doNotChangeSubSecondMillis() {
-        rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                  public class Test {
+                      static Duration duration = Duration.ofDays(14);
+                  }
+                  """
+              )
+            );
+        }
 
-              public class Test {
-                  static Duration duration = Duration.ofMillis(5500);
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void doNotChangeSubSecondMillis() {
+            rewriteRun(
+              //language=java
+              java(
+                  """
+                  import java.time.Duration;
 
-    /// This is not a necessary constraint but should be considered carefully
-    /// before removing: when an operation other than multiplication is present
-    /// in one of these method invocations, what does it mean to the user?
-    ///
-    /// It's possible that simplifying units could obfuscate meaning.
-    /// It may be better to distribute the multiplicative factor change, rather
-    /// than simplify the expression; e.g. preferring
-    ///
-    ///     `Duration.ofMillis(1000 + 1000)`  --> `Duration.ofSeconds(1 + 1)`
-    ///
-    /// rather than
-    ///
-    ///     `Duration.ofMillis(1000 + 1000)`  --> `Duration.ofSeconds(2)`
-    @Test
-    void doesNotChangeNonMultiplicationArithmetic() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            import java.time.Duration;
+                  public class Test {
+                      static Duration duration = Duration.ofMillis(5500);
+                  }
+                  """
+              )
+            );
+        }
 
-            public class Test {
-                static Duration durationPlus = Duration.ofMillis(1000 + 1000);
-                static Duration durationMinus = Duration.ofMillis(2000 - 1000);
-                static Duration durationDivide = Duration.ofMillis(5000 / 5);
-            }
-            """
-          )
-        );
-    }
+        /// This is not a necessary constraint but should be considered carefully
+        /// before removing: when an operation other than multiplication is present
+        /// in one of these method invocations, what does it mean to the user?
+        ///
+        /// It's possible that simplifying units could obfuscate meaning.
+        /// It may be better to distribute the multiplicative factor change, rather
+        /// than simplify the expression; e.g. preferring
+        ///
+        ///     `Duration.ofMillis(1000 + 1000)`  --> `Duration.ofSeconds(1 + 1)`
+        ///
+        /// rather than
+        ///
+        ///     `Duration.ofMillis(1000 + 1000)`  --> `Duration.ofSeconds(2)`
+        @Test
+        void doesNotChangeNonMultiplicationArithmetic() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                import java.time.Duration;
 
-    /// This is not a necessary constraint; the recipe could simplify when there's a
-    /// constant multiplicative factor present (e.g. `Duration.ofSeconds(seconds)` here).
-    ///
-    /// This test just documents the current behavior.
-    @SuppressWarnings("IntegerMultiplicationImplicitCastToLong")
-    @Test
-    void doesNotChangeNonConstantUnitCount() {
-        rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                public class Test {
+                    static Duration durationPlus = Duration.ofMillis(1000 + 1000);
+                    static Duration durationMinus = Duration.ofMillis(2000 - 1000);
+                    static Duration durationDivide = Duration.ofMillis(5000 / 5);
+                }
+                """
+              )
+            );
+        }
 
-              public class Test {
-                  int seconds = 30;
-                  static Duration duration = Duration.ofMillis(1000 * seconds);
-              }
-              """
-          )
-        );
-    }
+        /// This is not a necessary constraint; the recipe could simplify when there's a
+        /// constant multiplicative factor present (e.g. `Duration.ofSeconds(seconds)` here).
+        ///
+        /// This test just documents the current behavior.
+        @SuppressWarnings("IntegerMultiplicationImplicitCastToLong")
+        @Test
+        void doesNotChangeNonConstantUnitCount() {
+            rewriteRun(
+              //language=java
+              java(
+                  """
+                  import java.time.Duration;
 
-    // A zero amount is divisible by every unit, so it must not be converted
-    @Test
-    void doesNotChangeZeroConstant() {
-        rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                  public class Test {
+                      int seconds = 30;
+                      static Duration duration = Duration.ofMillis(1000 * seconds);
+                  }
+                  """
+              )
+            );
+        }
 
-              public class Test {
-                  static Duration duration1 = Duration.ofMillis(0);
-                  static Duration duration2 = Duration.ofSeconds(0);
-                  static Duration duration3 = Duration.ofDays(0);
-              }
-              """
-          )
-        );
+        // A zero amount is divisible by every unit, so it must not be converted
+        @Test
+        void doesNotChangeZeroConstant() {
+            rewriteRun(
+              //language=java
+              java(
+                  """
+                  import java.time.Duration;
+
+                  public class Test {
+                      static Duration duration1 = Duration.ofMillis(0);
+                      static Duration duration2 = Duration.ofSeconds(0);
+                      static Duration duration3 = Duration.ofDays(0);
+                  }
+                  """
+              )
+            );
+        }
     }
 }

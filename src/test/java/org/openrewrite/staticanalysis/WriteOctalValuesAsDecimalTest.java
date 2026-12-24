@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -95,50 +96,6 @@ class WriteOctalValuesAsDecimalTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeFloatingPointWithLeadingZero() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  float a = 010f;
-                  float b = 010F;
-                  double c = 010d;
-                  double d = 010D;
-                  double e = 0.010;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void pythonComplexLiteral() {
-        rewriteRun(
-          //language=py
-          python(
-            """
-              def f(parameter: complex = 0j):
-                  pass
-              """
-          )
-        );
-    }
-
-    @Test
-    void pythonExplicitOctalUnchanged() {
-        rewriteRun(
-          //language=py
-          python(
-            """
-              a = 0o755
-              b = 0
-              """
-          )
-        );
-    }
-
-    @Test
     void goConvertsPlainOctal() {
         assumeTrue(GoEngineTestListener.isAvailable(), "rewrite-go-rpc engine unavailable");
         rewriteRun(
@@ -189,5 +146,53 @@ class WriteOctalValuesAsDecimalTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeFloatingPointWithLeadingZero() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      float a = 010f;
+                      float b = 010F;
+                      double c = 010d;
+                      double d = 010D;
+                      double e = 0.010;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void pythonComplexLiteral() {
+            rewriteRun(
+              //language=py
+              python(
+                """
+                  def f(parameter: complex = 0j):
+                      pass
+                  """
+              )
+            );
+        }
+
+        @Test
+        void pythonExplicitOctalUnchanged() {
+            rewriteRun(
+              //language=py
+              python(
+                """
+                  a = 0o755
+                  b = 0
+                  """
+              )
+            );
+        }
     }
 }

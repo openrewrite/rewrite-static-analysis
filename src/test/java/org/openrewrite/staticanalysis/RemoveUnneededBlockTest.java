@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -50,133 +51,6 @@ class RemoveUnneededBlockTest implements RewriteTest {
                   void test() {
                       System.out.println("hello!");
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void test() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeLabeledBlock() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void test() {
-                      testLabel: {
-                          System.out.println("hello!");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeEmptyIfBlock() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void test() {
-                      if(true) { }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotRemoveDoubleBraceInitBlocksInMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.HashSet;
-              import java.util.Set;
-              public class T {
-                  public void whenInitializeSetWithDoubleBraces_containsElements() {
-                      Set<String> countries = new HashSet<String>() {
-                          {
-                             add("a");
-                             add("b");
-                          }
-                      };
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotRemoveDoubleBraceInitBlocks() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.HashSet;
-              import java.util.Set;
-              public class T {
-                  final Set<String> countries = new HashSet<String>() {
-                      {
-                         add("a");
-                         add("b");
-                      }
-                  };
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotRemoveObjectArrayInitializer() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  Object[] a = new Object[] {
-                      "a",
-                      "b"
-                  };
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotRemoveObjectArrayArrayInitializer() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  Object[][] a = new Object[][] {
-                      { "a", "b" },
-                      { "c", "d" }
-                  };
               }
               """
           )
@@ -450,25 +324,6 @@ class RemoveUnneededBlockTest implements RewriteTest {
     }
 
     @Test
-    void preserveBlocksContainingVariableDeclarations() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  static {
-                      {
-                          int i = 0;
-                      }
-                      System.out.println("hello world!");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void inlineNonLastBlockContainingVariableDeclarationsIfAlsoContainsReturn() {
         rewriteRun(
           //language=java
@@ -555,88 +410,238 @@ class RemoveUnneededBlockTest implements RewriteTest {
         );
     }
 
-    @Test
-    void keepNonEmptyTryFinallyBlock() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public int foo() {
-                      try {
-                          int i = 1;
-                      } finally {
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void test() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeLabeledBlock() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void test() {
+                          testLabel: {
+                              System.out.println("hello!");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeEmptyIfBlock() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void test() {
+                          if(true) { }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveDoubleBraceInitBlocksInMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.HashSet;
+                  import java.util.Set;
+                  public class T {
+                      public void whenInitializeSetWithDoubleBraces_containsElements() {
+                          Set<String> countries = new HashSet<String>() {
+                              {
+                                 add("a");
+                                 add("b");
+                              }
+                          };
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveDoubleBraceInitBlocks() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.HashSet;
+                  import java.util.Set;
+                  public class T {
+                      final Set<String> countries = new HashSet<String>() {
+                          {
+                             add("a");
+                             add("b");
+                          }
+                      };
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveObjectArrayInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      Object[] a = new Object[] {
+                          "a",
+                          "b"
+                      };
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveObjectArrayArrayInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      Object[][] a = new Object[][] {
+                          { "a", "b" },
+                          { "c", "d" }
+                      };
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveBlocksContainingVariableDeclarations() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      static {
+                          {
+                              int i = 0;
+                          }
                           System.out.println("hello world!");
                       }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @SuppressWarnings("EmptyFinallyBlock")
-    @Test
-    void keepNonEmptyTryFinallyBlock2() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public int foo() {
-                      try {
-                          int i = 1;
-                      } finally {
-                      }
-                      int i = 1;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void keepBlockWhosePatternVariableALaterLocalRepeats() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void m(Object o) {
-                      {
-                          if (!(o instanceof String s)) {
-                              return;
+        @Test
+        void keepNonEmptyTryFinallyBlock() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public int foo() {
+                          try {
+                              int i = 1;
+                          } finally {
+                              System.out.println("hello world!");
                           }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @SuppressWarnings("EmptyFinallyBlock")
+        @Test
+        void keepNonEmptyTryFinallyBlock2() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public int foo() {
+                          try {
+                              int i = 1;
+                          } finally {
+                          }
+                          int i = 1;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepBlockWhosePatternVariableALaterLocalRepeats() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void m(Object o) {
+                          {
+                              if (!(o instanceof String s)) {
+                                  return;
+                              }
+                              System.out.println(s);
+                          }
+                          String s = "b";
                           System.out.println(s);
                       }
-                      String s = "b";
-                      System.out.println(s);
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void keepBlockWhoseLocalClassALaterOneRepeats() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void m() {
-                      {
+        @Test
+        void keepBlockWhoseLocalClassALaterOneRepeats() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void m() {
+                          {
+                              class Helper {}
+                              new Helper();
+                          }
                           class Helper {}
                           new Helper();
                       }
-                      class Helper {}
-                      new Helper();
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }

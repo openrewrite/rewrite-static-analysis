@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -78,110 +79,114 @@ class FindMainWithThrowsClauseTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotFlagMainWithoutThrowsClause() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  public static void main(String[] args) {
-                      System.out.println("hello");
-                  }
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doesNotFlagNonMainMethodWithThrows() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  public static void run(String[] args) throws Exception {
+        @Test
+        void doesNotFlagMainWithoutThrowsClause() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      public static void main(String[] args) {
+                          System.out.println("hello");
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doesNotFlagMainWithWrongReturnType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  public static int main(String[] args) throws Exception {
-                      return 0;
+        @Test
+        void doesNotFlagNonMainMethodWithThrows() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      public static void run(String[] args) throws Exception {
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doesNotFlagMainWithoutArgs() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  public static void main() throws Exception {
+        @Test
+        void doesNotFlagMainWithWrongReturnType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      public static int main(String[] args) throws Exception {
+                          return 0;
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doesNotFlagNonStaticMainInstanceMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  public void main(String[] args) throws Exception {
+        @Test
+        void doesNotFlagMainWithoutArgs() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      public static void main() throws Exception {
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doesNotFlagPackagePrivateMain() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  static void main(String[] args) throws Exception {
+        @Test
+        void doesNotFlagNonStaticMainInstanceMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      public void main(String[] args) throws Exception {
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doesNotFlagMainWithWrongParamType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  public static void main(int[] args) throws Exception {
+        @Test
+        void doesNotFlagPackagePrivateMain() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      static void main(String[] args) throws Exception {
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotFlagMainWithWrongParamType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      public static void main(int[] args) throws Exception {
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis.java;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.groovy.GroovyParser;
@@ -60,22 +61,6 @@ class MoveFieldAnnotationToTypeTest implements RewriteTest {
     }
 
     @Test
-    void alreadyOnInnerClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              import org.openrewrite.xml.tree.Xml;
-              class Test {
-                  Xml.@Nullable Tag tag;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void fullyQualifiedFieldAnnotation() {
         rewriteRun(
           //language=java
@@ -90,54 +75,6 @@ class MoveFieldAnnotationToTypeTest implements RewriteTest {
               import org.openrewrite.internal.lang.Nullable;
               class Test {
                   java.util.@Nullable List<String> l;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void arrayFieldAnnotationUnchanged() {
-        // As per: https://jspecify.dev/docs/user-guide/#type-use-annotation-syntax
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class ArrayOfNullableElements {
-                  @Nullable String[] l;
-              }
-              """
-          ),
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class ArrayItselfNullable {
-                  String @Nullable[] l;
-              }
-              """
-          ),
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class NullableArrayOfNullableElements {
-                  @Nullable String @Nullable[] l;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void parameterizedFieldAnnotation() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              import java.util.List;
-              class Test {
-                  @Nullable List<String> l;
               }
               """
           )
@@ -279,44 +216,112 @@ class MoveFieldAnnotationToTypeTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeNonJavaSources() {
-        rewriteRun(
-          spec -> spec.recipe(new MoveFieldAnnotationToType("org.jspecify.annotations.*"))
-            .parser(GroovyParser.builder().classpath("jspecify"))
-            .parser(KotlinParser.builder().classpath("jspecify")),
-          //language=groovy
-          groovy(
-            """
-              import org.jspecify.annotations.NonNull
-              import java.util.function.Consumer
+    @Nested
+    class NoChange {
 
-              class Test {
-                  @NonNull Map.Entry field
-
-                  @NonNull Map.Entry method(@NonNull Map.Entry entry) {
-                      entry
+        @Test
+        void alreadyOnInnerClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.internal.lang.Nullable;
+                  import org.openrewrite.xml.tree.Xml;
+                  class Test {
+                      Xml.@Nullable Tag tag;
                   }
+                  """
+              )
+            );
+        }
 
-                  Consumer<Map.Entry> consumer = new Consumer<Map.Entry>() {
-                      @Override
-                      void accept(@NonNull Map.Entry entry) {
+        @Test
+        void arrayFieldAnnotationUnchanged() {
+            // As per: https://jspecify.dev/docs/user-guide/#type-use-annotation-syntax
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.internal.lang.Nullable;
+                  class ArrayOfNullableElements {
+                      @Nullable String[] l;
+                  }
+                  """
+              ),
+              java(
+                """
+                  import org.openrewrite.internal.lang.Nullable;
+                  class ArrayItselfNullable {
+                      String @Nullable[] l;
+                  }
+                  """
+              ),
+              java(
+                """
+                  import org.openrewrite.internal.lang.Nullable;
+                  class NullableArrayOfNullableElements {
+                      @Nullable String @Nullable[] l;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void parameterizedFieldAnnotation() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.internal.lang.Nullable;
+                  import java.util.List;
+                  class Test {
+                      @Nullable List<String> l;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeNonJavaSources() {
+            rewriteRun(
+              spec -> spec.recipe(new MoveFieldAnnotationToType("org.jspecify.annotations.*"))
+                .parser(GroovyParser.builder().classpath("jspecify"))
+                .parser(KotlinParser.builder().classpath("jspecify")),
+              //language=groovy
+              groovy(
+                """
+                  import org.jspecify.annotations.NonNull
+                  import java.util.function.Consumer
+
+                  class Test {
+                      @NonNull Map.Entry field
+
+                      @NonNull Map.Entry method(@NonNull Map.Entry entry) {
+                          entry
+                      }
+
+                      Consumer<Map.Entry> consumer = new Consumer<Map.Entry>() {
+                          @Override
+                          void accept(@NonNull Map.Entry entry) {
+                          }
                       }
                   }
-              }
-              """
-          ),
-          //language=kotlin
-          kotlin(
-            """
-              import org.jspecify.annotations.NonNull
+                  """
+              ),
+              //language=kotlin
+              kotlin(
+                """
+                  import org.jspecify.annotations.NonNull
 
-              class Test {
-                  fun method(@NonNull entry: java.util.Map.Entry<String, String>) {
+                  class Test {
+                      fun method(@NonNull entry: java.util.Map.Entry<String, String>) {
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }

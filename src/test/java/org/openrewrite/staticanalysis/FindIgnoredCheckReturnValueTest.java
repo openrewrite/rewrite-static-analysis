@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.groovy.GroovyParser;
@@ -258,35 +259,6 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
     }
 
     @Test
-    void unchangedWhenResultIsUsed() {
-        rewriteRun(
-          java(
-            """
-              import com.example.Point;
-              import java.util.Objects;
-              import java.util.function.Function;
-              import java.util.function.Supplier;
-              class Test {
-                  Point use(Point p, int n) {
-                      Objects.requireNonNull(p.withX(1));
-                      Supplier<Point> s = () -> p.withX(2);
-                      Function<Integer, Point> f = p::withX;
-                      Point q = switch (n) {
-                          case 1 -> p.withX(3);
-                          default -> p;
-                      };
-                      for (; p.withX(4) != null; ) {
-                          break;
-                      }
-                      return q;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void voidFunctionalInterfaces() {
         rewriteRun(
           java(
@@ -471,56 +443,6 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
     }
 
     @Test
-    void unchangedForSuperConstructorCall() {
-        rewriteRun(
-          java(
-            """
-              import com.google.errorprone.annotations.CheckReturnValue;
-              @CheckReturnValue
-              class Base {
-                  Base(int cents) {}
-              }
-              class Derived extends Base {
-                  Derived() {
-                      super(0);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedForCallOnCurrentInstanceInAssertJConstructor() {
-        rewriteRun(
-          java(
-            """
-              import java.util.Map;
-              import org.assertj.core.api.AbstractMapAssert;
-              class HeadersAssert extends AbstractMapAssert<HeadersAssert, Map<String, String>, String, String> {
-                  HeadersAssert(Map<String, String> actual) {
-                      super(actual, HeadersAssert.class);
-                      as("HTTP headers");
-                      this.describedAs("headers");
-                  }
-              }
-              """
-          ),
-          java(
-            """
-              import org.assertj.core.api.AbstractObjectAssert;
-              abstract class AbstractContentAssert<SELF extends AbstractContentAssert<SELF>> extends AbstractObjectAssert<SELF, String> {
-                  AbstractContentAssert(String actual, Class<?> selfType) {
-                      super(actual, selfType);
-                      as("content");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void callOnOtherInstanceOrOutsideAssertJConstructor() {
         rewriteRun(
           java(
@@ -652,74 +574,6 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
     }
 
     @Test
-    void unchangedWhenExpectedToThrow() {
-        rewriteRun(
-          java(
-            """
-              import com.example.Point;
-              import static org.assertj.core.api.Assertions.assertThatThrownBy;
-              import static org.junit.jupiter.api.Assertions.assertThrows;
-              import static org.junit.jupiter.api.Assertions.fail;
-              class Test {
-                  void expectations(Point p) {
-                      assertThrows(IllegalArgumentException.class, () -> p.withX(-1));
-                      assertThatThrownBy(() -> p.withX(-2)).isInstanceOf(IllegalArgumentException.class);
-                      try {
-                          p.withX(-3);
-                          fail();
-                      } catch (IllegalArgumentException expected) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedOnMockitoVerification() {
-        rewriteRun(
-          java(
-            """
-              import com.example.Point;
-              import static org.mockito.Mockito.verify;
-              class Test {
-                  void verification(Point p) {
-                      verify(p).withX(1);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedWhenSuppressed() {
-        rewriteRun(
-          java(
-            """
-              import com.example.Point;
-              import java.util.function.Consumer;
-              class Test {
-                  @SuppressWarnings("CheckReturnValue")
-                  void method(Point p) {
-                      p.withX(1);
-                  }
-                  @SuppressWarnings({"unused", "CheckReturnValue"})
-                  Consumer<Point> field = p -> p.withX(2);
-                  @SuppressWarnings(value = "CheckReturnValue")
-                  static class Nested {
-                      void use(Point p) {
-                          p.withX(3);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void intellijSuppressionIsNotHonored() {
         rewriteRun(
           java(
@@ -745,36 +599,187 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
         );
     }
 
-    @Test
-    void unchangedOnKotlinAndGroovy() {
-        rewriteRun(
-          spec -> spec
-            .parser(KotlinParser.builder().classpath("assertj-core"))
-            .parser(GroovyParser.builder().classpath("assertj-core")),
-          kotlin(
-            """
-              import org.assertj.core.api.Assertions.assertThat
-              class Test {
-                  fun check(s: String) {
-                      assertThat(s)
+    @Nested
+    class NoChange {
+
+        @Test
+        void unchangedWhenResultIsUsed() {
+            rewriteRun(
+              java(
+                """
+                  import com.example.Point;
+                  import java.util.Objects;
+                  import java.util.function.Function;
+                  import java.util.function.Supplier;
+                  class Test {
+                      Point use(Point p, int n) {
+                          Objects.requireNonNull(p.withX(1));
+                          Supplier<Point> s = () -> p.withX(2);
+                          Function<Integer, Point> f = p::withX;
+                          Point q = switch (n) {
+                              case 1 -> p.withX(3);
+                              default -> p;
+                          };
+                          for (; p.withX(4) != null; ) {
+                              break;
+                          }
+                          return q;
+                      }
                   }
-                  fun all(xs: List<String>) = xs.map { assertThat(it) }
-              }
-              """
-          ),
-          groovy(
-            """
-              import static org.assertj.core.api.Assertions.assertThat
-              class Test {
-                  void check(String s) {
-                      assertThat(s)
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedForSuperConstructorCall() {
+            rewriteRun(
+              java(
+                """
+                  import com.google.errorprone.annotations.CheckReturnValue;
+                  @CheckReturnValue
+                  class Base {
+                      Base(int cents) {}
                   }
-                  def all(List<String> xs) {
-                      xs.collect { assertThat(it) }
+                  class Derived extends Base {
+                      Derived() {
+                          super(0);
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedForCallOnCurrentInstanceInAssertJConstructor() {
+            rewriteRun(
+              java(
+                """
+                  import java.util.Map;
+                  import org.assertj.core.api.AbstractMapAssert;
+                  class HeadersAssert extends AbstractMapAssert<HeadersAssert, Map<String, String>, String, String> {
+                      HeadersAssert(Map<String, String> actual) {
+                          super(actual, HeadersAssert.class);
+                          as("HTTP headers");
+                          this.describedAs("headers");
+                      }
+                  }
+                  """
+              ),
+              java(
+                """
+                  import org.assertj.core.api.AbstractObjectAssert;
+                  abstract class AbstractContentAssert<SELF extends AbstractContentAssert<SELF>> extends AbstractObjectAssert<SELF, String> {
+                      AbstractContentAssert(String actual, Class<?> selfType) {
+                          super(actual, selfType);
+                          as("content");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenExpectedToThrow() {
+            rewriteRun(
+              java(
+                """
+                  import com.example.Point;
+                  import static org.assertj.core.api.Assertions.assertThatThrownBy;
+                  import static org.junit.jupiter.api.Assertions.assertThrows;
+                  import static org.junit.jupiter.api.Assertions.fail;
+                  class Test {
+                      void expectations(Point p) {
+                          assertThrows(IllegalArgumentException.class, () -> p.withX(-1));
+                          assertThatThrownBy(() -> p.withX(-2)).isInstanceOf(IllegalArgumentException.class);
+                          try {
+                              p.withX(-3);
+                              fail();
+                          } catch (IllegalArgumentException expected) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedOnMockitoVerification() {
+            rewriteRun(
+              java(
+                """
+                  import com.example.Point;
+                  import static org.mockito.Mockito.verify;
+                  class Test {
+                      void verification(Point p) {
+                          verify(p).withX(1);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenSuppressed() {
+            rewriteRun(
+              java(
+                """
+                  import com.example.Point;
+                  import java.util.function.Consumer;
+                  class Test {
+                      @SuppressWarnings("CheckReturnValue")
+                      void method(Point p) {
+                          p.withX(1);
+                      }
+                      @SuppressWarnings({"unused", "CheckReturnValue"})
+                      Consumer<Point> field = p -> p.withX(2);
+                      @SuppressWarnings(value = "CheckReturnValue")
+                      static class Nested {
+                          void use(Point p) {
+                              p.withX(3);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedOnKotlinAndGroovy() {
+            rewriteRun(
+              spec -> spec
+                .parser(KotlinParser.builder().classpath("assertj-core"))
+                .parser(GroovyParser.builder().classpath("assertj-core")),
+              kotlin(
+                """
+                  import org.assertj.core.api.Assertions.assertThat
+                  class Test {
+                      fun check(s: String) {
+                          assertThat(s)
+                      }
+                      fun all(xs: List<String>) = xs.map { assertThat(it) }
+                  }
+                  """
+              ),
+              groovy(
+                """
+                  import static org.assertj.core.api.Assertions.assertThat
+                  class Test {
+                      void check(String s) {
+                          assertThat(s)
+                      }
+                      def all(List<String> xs) {
+                          xs.collect { assertThat(it) }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

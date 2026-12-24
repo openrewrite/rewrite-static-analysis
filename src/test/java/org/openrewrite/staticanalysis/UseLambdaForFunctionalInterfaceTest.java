@@ -36,6 +36,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.javascript.Assertions.javascript;
 
@@ -2230,8 +2231,8 @@ class UseLambdaForFunctionalInterfaceTest implements RewriteTest {
                   }
               }
               """,
-            spec -> spec.afterRecipe(cu -> assertThat(lambdaVariables(cu)).isEqualTo(lambdaVariables(
-              (J.CompilationUnit) JavaParser.fromJavaVersion().build().parse(cu.printAll()).findFirst().orElseThrow())))
+            spec -> spec.afterRecipe(cu -> assertThat(lambdaVariables(cu)).containsExactlyElementsOf(lambdaVariables(
+                    (J.CompilationUnit) JavaParser.fromJavaVersion().build().parse(cu.printAll()).findFirst().orElseThrow())))
           )
         );
     }

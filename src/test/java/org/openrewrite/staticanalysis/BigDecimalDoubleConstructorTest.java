@@ -23,8 +23,8 @@ import org.openrewrite.test.RewriteTest;
 import java.math.BigDecimal;
 
 import static java.math.BigDecimal.valueOf;
-
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.java.Assertions.java;
 
 @SuppressWarnings("UnpredictableBigDecimalConstructorCall")

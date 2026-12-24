@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -70,102 +71,6 @@ class RemoveCallsToObjectFinalizeTest implements RewriteTest {
         );
     }
 
-
-    @Test
-    void privateFinalizeIsNotChanged() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-
-                      private void finalize() {
-                         System.out.println("I am just a friendly finalizer");
-                      }
-
-                      public static void main(String[] args) throws Throwable {
-
-                          A a = new A();
-                          System.out.println("Clean object");
-                          a.finalize();
-                      }
-                  }
-              """
-          )
-        );
-    }
-
-
-    @Test
-    void publicFinalizeIsNotChanged() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-
-                      public void finalize() {
-                         System.out.println("I am just a friendly finalizer");
-                      }
-
-                      public static void main(String[] args) throws Throwable {
-
-                          A a = new A();
-                          System.out.println("Clean object");
-                          a.finalize();
-                      }
-                  }
-              """
-          )
-        );
-    }
-
-
-    @Test
-    void protectedFinalizeIsNotRemoved() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-
-                      protected void finalize() {
-                         System.out.println("I am just a friendly finalizer");
-                      }
-
-                      public static void main(String[] args) throws Throwable {
-
-                          A a = new A();
-                          System.out.println("Clean object");
-                          a.finalize();
-                      }
-                  }
-              """
-          )
-        );
-    }
-        @Test
-        void staticFinalizeIsNotRemoved() {
-            rewriteRun(
-              //language=java
-              java(
-                """
-                  public class A {
-
-                          static void finalize() {
-                             System.out.println("I am just a friendly finalizer");
-                          }
-
-                          public static void main(String[] args) throws Throwable {
-
-                              A.finalize();
-                          }
-                      }
-                  """
-              )
-            );
-    }
-
     @Test
     void replaceSoleBodyStatementWithEmptyBlock() {
         rewriteRun(
@@ -199,5 +104,105 @@ class RemoveCallsToObjectFinalizeTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+
+        @Test
+        void privateFinalizeIsNotChanged() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+
+                          private void finalize() {
+                             System.out.println("I am just a friendly finalizer");
+                          }
+
+                          public static void main(String[] args) throws Throwable {
+
+                              A a = new A();
+                              System.out.println("Clean object");
+                              a.finalize();
+                          }
+                      }
+                  """
+              )
+            );
+        }
+
+
+        @Test
+        void publicFinalizeIsNotChanged() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+
+                          public void finalize() {
+                             System.out.println("I am just a friendly finalizer");
+                          }
+
+                          public static void main(String[] args) throws Throwable {
+
+                              A a = new A();
+                              System.out.println("Clean object");
+                              a.finalize();
+                          }
+                      }
+                  """
+              )
+            );
+        }
+
+
+        @Test
+        void protectedFinalizeIsNotRemoved() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+
+                          protected void finalize() {
+                             System.out.println("I am just a friendly finalizer");
+                          }
+
+                          public static void main(String[] args) throws Throwable {
+
+                              A a = new A();
+                              System.out.println("Clean object");
+                              a.finalize();
+                          }
+                      }
+                  """
+              )
+            );
+        }
+            @Test
+            void staticFinalizeIsNotRemoved() {
+                rewriteRun(
+                  //language=java
+                  java(
+                    """
+                      public class A {
+
+                              static void finalize() {
+                                 System.out.println("I am just a friendly finalizer");
+                              }
+
+                              public static void main(String[] args) throws Throwable {
+
+                                  A.finalize();
+                              }
+                          }
+                      """
+                  )
+                );
+        }
     }
 }

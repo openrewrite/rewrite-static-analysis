@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -30,38 +31,73 @@ class InlineVariableTest implements RewriteTest {
         spec.recipe(new InlineVariable());
     }
 
+    @DocumentExample
+    @SuppressWarnings({"UnnecessaryLocalVariable", "CodeBlock2Expr", "Convert2MethodRef"})
     @Test
-    void preserveDiamondTargetForWildcardCaptureInMap() {
+    void inlineVariable() {
         rewriteRun(
           //language=java
           java(
             """
-              import java.lang.reflect.AnnotatedElement;
-              import java.lang.reflect.Constructor;
               import java.util.List;
               import java.util.stream.Collectors;
-              import java.util.stream.Stream;
 
               class Test {
-                  interface Annotated<T> {}
-                  static class IncludesClassfile<T extends AnnotatedElement> implements Annotated<T> {
-                      IncludesClassfile(T element, List<String> annotations) {}
-                  }
-                  interface MethodInfo {
-                      Object get() throws ClassNotFoundException;
-                      List<String> annotations();
+                  int test() {
+                      int n = 0;
+                      return n;
                   }
 
-                  List<Annotated<Constructor<?>>> find(Stream<MethodInfo> methods) {
-                      return methods.map(methodInfo -> {
-                          try {
-                              final IncludesClassfile<Constructor<?>> annotated = new IncludesClassfile<>(
-                                  (Constructor<?>) methodInfo.get(), methodInfo.annotations());
-                              return annotated;
-                          } catch (ClassNotFoundException e) {
-                              return null;
-                          }
-                      }).filter(a -> a != null).collect(Collectors.toList());
+                  int test2() {
+                      int n = 0;
+                      System.out.println(n);
+                      return n;
+                  }
+
+                  void test3() {}
+
+                  void test4(String arg) throws IllegalArgumentException {
+                      if (arg == null || arg.isEmpty()) {
+                          IllegalArgumentException e = new IllegalArgumentException("arg should not be empty or null");
+                          throw e;
+                      }
+                  }
+
+                  List<String> testLambda(List<String> names) {
+                      return names.stream().map(n -> {
+                          String un = n.toLowerCase();
+                          return un;
+                      }).collect(Collectors.toList());
+                  }
+              }
+              """,
+            """
+              import java.util.List;
+              import java.util.stream.Collectors;
+
+              class Test {
+                  int test() {
+                      return 0;
+                  }
+
+                  int test2() {
+                      int n = 0;
+                      System.out.println(n);
+                      return n;
+                  }
+
+                  void test3() {}
+
+                  void test4(String arg) throws IllegalArgumentException {
+                      if (arg == null || arg.isEmpty()) {
+                          throw new IllegalArgumentException("arg should not be empty or null");
+                      }
+                  }
+
+                  List<String> testLambda(List<String> names) {
+                      return names.stream().map(n -> {
+                          return n.toLowerCase();
+                      }).collect(Collectors.toList());
                   }
               }
               """
@@ -418,55 +454,6 @@ class InlineVariableTest implements RewriteTest {
     }
 
     @Test
-    void retainCheckedThrowTypeForMultiCatchReachability() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.sql.SQLException;
-              class Test {
-                  void method() throws Exception {
-                      try {
-                          Exception failure = new RuntimeException();
-                          throw failure;
-                      } catch (IOException | SQLException ignored) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainExpandedGenericVarargsArrayArgument() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static class Box<T> {
-                      @SafeVarargs
-                      Box(T... values) { }
-                  }
-                  @SafeVarargs
-                  static <T> Box<T> create(T... values) { return new Box<>(values); }
-                  Object constructor(int[] values) {
-                      Box<java.io.Serializable> result = new Box<>(values);
-                      return result;
-                  }
-                  Object factory(int[] values) {
-                      Box<java.io.Serializable> result = create(values);
-                      return result;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void inlineFixedArityGenericVarargsArrayArgument() {
         rewriteRun(
           //language=java
@@ -545,131 +532,6 @@ class InlineVariableTest implements RewriteTest {
     }
 
     @Test
-    void retainGenericReadBeforeWideningUnboxTarget() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  @SuppressWarnings("unchecked")
-                  static <T> T create() { return (T) Integer.valueOf(5); }
-                  long method() {
-                      Integer result = create();
-                      return result;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainTargetTypeForGenericVarargsConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static class Box<T> {
-                      final Class<?> arrayType;
-
-                      @SafeVarargs
-                      Box(T... values) {
-                          arrayType = values.getClass();
-                      }
-                  }
-
-                  Object method() {
-                      Box<String> result = new Box<>();
-                      return result;
-                  }
-
-                  @SafeVarargs
-                  static <T> Box<T> create(T... values) {
-                      return new Box<>(values);
-                  }
-
-                  Object factory() {
-                      Box<String> result = create();
-                      return result;
-                  }
-
-                  Object assignment() {
-                      Box<String> result;
-                      result = create();
-                      return result;
-                  }
-
-                  java.util.function.Supplier<Object> lambda() {
-                      return () -> {
-                          Box<String> result = create();
-                          return result;
-                      };
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainCheckedThrowTypeForCatchReachability() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              class Test {
-                  void method() throws Exception {
-                      try {
-                          Exception failure = new RuntimeException();
-                          throw failure;
-                      } catch (IOException ignored) {
-                      }
-                  }
-
-                  void assignment() throws Exception {
-                      Exception failure;
-                      try {
-                          failure = new RuntimeException();
-                          throw failure;
-                      } catch (IOException ignored) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainGenericReadCastBeforeWideningReturn() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              class Test {
-                  static class Box<T> {
-                      T value;
-                  }
-
-                  Object list(List<String> values) {
-                      String result = values.get(0);
-                      return result;
-                  }
-
-                  Object field(Box<String> box) {
-                      String result = box.value;
-                      return result;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void inlineGenericExpressionWithSameReturnTarget() {
         rewriteRun(
           //language=java
@@ -726,80 +588,6 @@ class InlineVariableTest implements RewriteTest {
 
                   Object explicitConstructor() {
                       return new Box<String>();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @DocumentExample
-    @SuppressWarnings({"UnnecessaryLocalVariable", "CodeBlock2Expr", "Convert2MethodRef"})
-    @Test
-    void inlineVariable() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.stream.Collectors;
-
-              class Test {
-                  int test() {
-                      int n = 0;
-                      return n;
-                  }
-
-                  int test2() {
-                      int n = 0;
-                      System.out.println(n);
-                      return n;
-                  }
-
-                  void test3() {}
-
-                  void test4(String arg) throws IllegalArgumentException {
-                      if (arg == null || arg.isEmpty()) {
-                          IllegalArgumentException e = new IllegalArgumentException("arg should not be empty or null");
-                          throw e;
-                      }
-                  }
-
-                  List<String> testLambda(List<String> names) {
-                      return names.stream().map(n -> {
-                          String un = n.toLowerCase();
-                          return un;
-                      }).collect(Collectors.toList());
-                  }
-              }
-              """,
-            """
-              import java.util.List;
-              import java.util.stream.Collectors;
-
-              class Test {
-                  int test() {
-                      return 0;
-                  }
-
-                  int test2() {
-                      int n = 0;
-                      System.out.println(n);
-                      return n;
-                  }
-
-                  void test3() {}
-
-                  void test4(String arg) throws IllegalArgumentException {
-                      if (arg == null || arg.isEmpty()) {
-                          throw new IllegalArgumentException("arg should not be empty or null");
-                      }
-                  }
-
-                  List<String> testLambda(List<String> names) {
-                      return names.stream().map(n -> {
-                          return n.toLowerCase();
-                      }).collect(Collectors.toList());
                   }
               }
               """
@@ -891,26 +679,6 @@ class InlineVariableTest implements RewriteTest {
         );
     }
 
-    @Test
-    void annotatedReturnIdentifier() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  String test() {
-                      @SuppressWarnings("all")
-                      String someString = (String) getSomething();
-                      return someString;
-                  }
-
-                  Object getSomething() {return null;}
-              }
-              """
-          )
-        );
-    }
-
     @Issue("https://github.com/openrewrite/rewrite/issues/3201")
     @SuppressWarnings("UnnecessaryLocalVariable")
     @Test
@@ -933,49 +701,6 @@ class InlineVariableTest implements RewriteTest {
                       // leading var comment
                       // trailing var comment
                       return i1 - i2;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveArray() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int[] test() {
-                      int[] arr = {1, 2, 3};
-                      return arr;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/9")
-    @Test
-    void preserveEnumArray() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              enum ImportType {
-                  TIMETABLE, DUTIES
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Test {
-                  static ImportType[] getList() {
-                      ImportType[] list = {ImportType.TIMETABLE, ImportType.DUTIES};
-                      return list;
                   }
               }
               """
@@ -1136,25 +861,6 @@ class InlineVariableTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotInlineFieldAssignment() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private String field;
-
-                  String test() {
-                      field = "value";
-                      return field;
-                  }
-              }
-              """
-          )
-        );
-    }
-
 
     @Test
     void preserveCommentsOnAssignment() {
@@ -1177,23 +883,6 @@ class InlineVariableTest implements RewriteTest {
                       // important assignment
                       // trailing comment
                       return "value";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotInlineWhenMultipleVariables() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  String getString() {
-                      String a = "Hello", b = "World";
-                      return a;
                   }
               }
               """
@@ -1441,26 +1130,6 @@ class InlineVariableTest implements RewriteTest {
     }
 
     @Test
-    void doNotInlineWhenVariableIsReassigned() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  String test(boolean condition) {
-                      String result = "initial";
-                      if (condition) {
-                          result = "changed";
-                      }
-                      return result;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void inlineWhenInitializerIsSubtypeOfDeclaredType() {
         rewriteRun(
           //language=java
@@ -1501,95 +1170,6 @@ class InlineVariableTest implements RewriteTest {
 
                   RuntimeException exception() {
                       throw new IllegalStateException();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
-    @Test
-    void doNotInlineWhenDeclaredTypeDiffersFromInitializer() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  Object primitiveWidening() {
-                      long v = 1;
-                      return v;
-                  }
-
-                  Object assignmentPrimitiveWidening(long v) {
-                      v = 1;
-                      return v;
-                  }
-
-                  Object unboxing(Integer x) {
-                      int v = x;
-                      return v;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
-    @Test
-    void doNotInlineLambdaOrMethodReference() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  Object lambda() {
-                      Runnable r = () -> {};
-                      return r;
-                  }
-
-                  Object methodReference() {
-                      Runnable r = this::lambda;
-                      return r;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
-    @Test
-    void doNotInlineAssignmentReadInFinallyOrCatch() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int compute() {
-                      return 42;
-                  }
-
-                  void log(int v) {
-                  }
-
-                  int readInFinally(int res) {
-                      try {
-                          res = compute();
-                          return res;
-                      } finally {
-                          log(res);
-                      }
-                  }
-
-                  RuntimeException readInCatch(RuntimeException ex) {
-                      try {
-                          ex = new RuntimeException();
-                          throw ex;
-                      } catch (RuntimeException e) {
-                          return ex;
-                      }
                   }
               }
               """
@@ -1682,5 +1262,430 @@ class InlineVariableTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void preserveDiamondTargetForWildcardCaptureInMap() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.lang.reflect.AnnotatedElement;
+                  import java.lang.reflect.Constructor;
+                  import java.util.List;
+                  import java.util.stream.Collectors;
+                  import java.util.stream.Stream;
+
+                  class Test {
+                      interface Annotated<T> {}
+                      static class IncludesClassfile<T extends AnnotatedElement> implements Annotated<T> {
+                          IncludesClassfile(T element, List<String> annotations) {}
+                      }
+                      interface MethodInfo {
+                          Object get() throws ClassNotFoundException;
+                          List<String> annotations();
+                      }
+
+                      List<Annotated<Constructor<?>>> find(Stream<MethodInfo> methods) {
+                          return methods.map(methodInfo -> {
+                              try {
+                                  final IncludesClassfile<Constructor<?>> annotated = new IncludesClassfile<>(
+                                      (Constructor<?>) methodInfo.get(), methodInfo.annotations());
+                                  return annotated;
+                              } catch (ClassNotFoundException e) {
+                                  return null;
+                              }
+                          }).filter(a -> a != null).collect(Collectors.toList());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainCheckedThrowTypeForMultiCatchReachability() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  import java.sql.SQLException;
+                  class Test {
+                      void method() throws Exception {
+                          try {
+                              Exception failure = new RuntimeException();
+                              throw failure;
+                          } catch (IOException | SQLException ignored) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainExpandedGenericVarargsArrayArgument() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      static class Box<T> {
+                          @SafeVarargs
+                          Box(T... values) { }
+                      }
+                      @SafeVarargs
+                      static <T> Box<T> create(T... values) { return new Box<>(values); }
+                      Object constructor(int[] values) {
+                          Box<java.io.Serializable> result = new Box<>(values);
+                          return result;
+                      }
+                      Object factory(int[] values) {
+                          Box<java.io.Serializable> result = create(values);
+                          return result;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainGenericReadBeforeWideningUnboxTarget() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      @SuppressWarnings("unchecked")
+                      static <T> T create() { return (T) Integer.valueOf(5); }
+                      long method() {
+                          Integer result = create();
+                          return result;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainTargetTypeForGenericVarargsConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      static class Box<T> {
+                          final Class<?> arrayType;
+
+                          @SafeVarargs
+                          Box(T... values) {
+                              arrayType = values.getClass();
+                          }
+                      }
+
+                      Object method() {
+                          Box<String> result = new Box<>();
+                          return result;
+                      }
+
+                      @SafeVarargs
+                      static <T> Box<T> create(T... values) {
+                          return new Box<>(values);
+                      }
+
+                      Object factory() {
+                          Box<String> result = create();
+                          return result;
+                      }
+
+                      Object assignment() {
+                          Box<String> result;
+                          result = create();
+                          return result;
+                      }
+
+                      java.util.function.Supplier<Object> lambda() {
+                          return () -> {
+                              Box<String> result = create();
+                              return result;
+                          };
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainCheckedThrowTypeForCatchReachability() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  class Test {
+                      void method() throws Exception {
+                          try {
+                              Exception failure = new RuntimeException();
+                              throw failure;
+                          } catch (IOException ignored) {
+                          }
+                      }
+
+                      void assignment() throws Exception {
+                          Exception failure;
+                          try {
+                              failure = new RuntimeException();
+                              throw failure;
+                          } catch (IOException ignored) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainGenericReadCastBeforeWideningReturn() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+                  class Test {
+                      static class Box<T> {
+                          T value;
+                      }
+
+                      Object list(List<String> values) {
+                          String result = values.get(0);
+                          return result;
+                      }
+
+                      Object field(Box<String> box) {
+                          String result = box.value;
+                          return result;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void annotatedReturnIdentifier() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      String test() {
+                          @SuppressWarnings("all")
+                          String someString = (String) getSomething();
+                          return someString;
+                      }
+
+                      Object getSomething() {return null;}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveArray() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int[] test() {
+                          int[] arr = {1, 2, 3};
+                          return arr;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/9")
+        @Test
+        void preserveEnumArray() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  enum ImportType {
+                      TIMETABLE, DUTIES
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Test {
+                      static ImportType[] getList() {
+                          ImportType[] list = {ImportType.TIMETABLE, ImportType.DUTIES};
+                          return list;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotInlineFieldAssignment() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      private String field;
+
+                      String test() {
+                          field = "value";
+                          return field;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotInlineWhenMultipleVariables() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      String getString() {
+                          String a = "Hello", b = "World";
+                          return a;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotInlineWhenVariableIsReassigned() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      String test(boolean condition) {
+                          String result = "initial";
+                          if (condition) {
+                              result = "changed";
+                          }
+                          return result;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void doNotInlineWhenDeclaredTypeDiffersFromInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      Object primitiveWidening() {
+                          long v = 1;
+                          return v;
+                      }
+
+                      Object assignmentPrimitiveWidening(long v) {
+                          v = 1;
+                          return v;
+                      }
+
+                      Object unboxing(Integer x) {
+                          int v = x;
+                          return v;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void doNotInlineLambdaOrMethodReference() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      Object lambda() {
+                          Runnable r = () -> {};
+                          return r;
+                      }
+
+                      Object methodReference() {
+                          Runnable r = this::lambda;
+                          return r;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void doNotInlineAssignmentReadInFinallyOrCatch() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int compute() {
+                          return 42;
+                      }
+
+                      void log(int v) {
+                      }
+
+                      int readInFinally(int res) {
+                          try {
+                              res = compute();
+                              return res;
+                          } finally {
+                              log(res);
+                          }
+                      }
+
+                      RuntimeException readInCatch(RuntimeException ex) {
+                          try {
+                              ex = new RuntimeException();
+                              throw ex;
+                          } catch (RuntimeException e) {
+                              return ex;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

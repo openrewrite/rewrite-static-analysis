@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -171,22 +172,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
     }
 
     @Test
-    void excludedBounds() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              class Test {
-                  void test(Function<String, Integer> f) {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void finalClasses() {
         rewriteRun(
           //language=java
@@ -209,98 +194,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
               import java.util.function.Function;
               class Test {
                   void test(Function<? super In, Out> f) {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/277")
-    @Test
-    void overriddenMethodOfUnresolvedSuperclass() {
-        // `isOverride()` cannot see a declaration in the unresolved supertype of `B`, so `@Override` is the signal
-        rewriteRun(
-          spec -> spec.typeValidationOptions(TypeValidation.none()),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              interface In {}
-              interface Out {}
-
-              class B extends SomeExternalClassThatCannotBeChanged {
-              }
-
-              class A extends B {
-                  @Override
-                  public void test(Function<In, Out> f) {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void overriddenMethods() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              interface In {}
-              interface Out {}
-              """
-          ),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              interface TestInterface {
-                  void test(Function<In, Out> f);
-              }
-              """,
-            SourceSpec::skip
-          ),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              class TestImpl implements TestInterface {
-                  @Override
-                  public void test(Function<In, Out> f) {
-                  }
-              }
-              """
-          )
-        );
-    }
-    @Test
-    void doesNotAddVarianceToParameterStoredInvariantly() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              class FieldTest<Input, Output> {
-                  private final Function<Input, Output> mapper;
-
-                  FieldTest(Function<Input, Output> mapper) {
-                      this.mapper = mapper;
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              class LocalTest<Input, Output> {
-                  void test(Function<Input, Output> mapper) {
-                      Function<Input, Output> stored = mapper;
                   }
               }
               """
@@ -494,58 +387,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeParameterPassedToInvariantParameter() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              class Test<Input, Output> {
-                  private final Function<Input, Output> mapper;
-
-                  Test(Function<Input, Output> mapper) {
-                      this(mapper, 0);
-                  }
-
-                  Test(Function<Input, Output> mapper, int ignored) {
-                      this.mapper = mapper;
-                  }
-
-                  void register(Function<Input, Output> mapper) {
-                      store(mapper);
-                  }
-
-                  private void store(Function<Input, Output> mapper) {
-                      Function<Input, Output> copy = mapper;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenStoredInPartiallyWildcardedField() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              class Test<Input> {
-                  private final Function<Input, ?> extractor;
-
-                  <T> Test(Function<Input, T> extractor) {
-                      this.extractor = extractor;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void widensWhenStoredInFieldWithMatchingWildcards() {
         rewriteRun(
           //language=java
@@ -569,82 +410,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
 
                   <T> Test(Function<? super Input, ? extends T> extractor) {
                       this.extractor = extractor;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeInterfaceMethodImplementedInSourceSet() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              interface Buffer<In, Out> {
-                  void compact(Function<In, Out> f);
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              abstract class AbstractBuffer<In, Out> implements Buffer<In, Out> {
-                  public void compact(Function<In, Out> f) {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              class Node {
-                  void visit(Function<Node, Node> f) {
-                  }
-              }
-              class Leaf extends Node {
-                  @Override
-                  void visit(Function<Node, Node> f) {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              interface Visitable {
-                  void accept(Function<Visitable, String> f);
-              }
-              class Anonymous {
-                  Visitable visitable = new Visitable() {
-                      @Override
-                      public void accept(Function<Visitable, String> f) {
-                      }
-                  };
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenDefaultMethodResultIsUsed() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              class Test<Input, Output> {
-                  Function<Input, Output> composed;
-
-                  void set(Function<Input, Output> mapper) {
-                      composed = mapper.andThen(o -> o);
                   }
               }
               """
@@ -740,53 +505,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeKotlinSources() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              import java.util.function.Function
-
-              interface In
-              interface Out
-
-              class Test {
-                  fun test(f: Function<In, Out>) {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenInferenceWouldCaptureTheWildcard() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Optional;
-              import java.util.function.Function;
-
-              class Test<In, Out> {
-                  Out viaMap(Optional<In> o, Function<In, Out> f, Out def) {
-                      return o.map(f).orElse(def);
-                  }
-
-                  Out viaLambda(Optional<In> o, Function<In, Out> f, Out def) {
-                      return o.map(x -> f.apply(x)).orElse(def);
-                  }
-
-                  Out viaMethodReference(Optional<In> o, Function<In, Out> f, Out def) {
-                      return o.map(f::apply).orElse(def);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void widensWhenTargetTypeFixesInference() {
         rewriteRun(
           //language=java
@@ -856,39 +574,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenLambdaIsPassedToFunctionalMethod() {
-        rewriteRun(
-          spec -> spec.recipe(new DeclarationSiteTypeVariance(
-            List.of("java.util.function.Consumer<IN>"),
-            null,
-            null
-          )),
-          //language=java
-          java(
-            """
-              import java.util.function.Consumer;
-
-              class Test {
-                  interface Task {
-                      void run();
-                  }
-
-                  void m(Consumer<Task> c) {
-                      c.accept(() -> {
-                      });
-                  }
-
-                  void ternary(Consumer<Task> c, Task t, boolean b) {
-                      c.accept(b ? () -> {
-                      } : t);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void widensHelperButNotInterfaceImplementedByLambda() {
         rewriteRun(
           //language=java
@@ -923,69 +608,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
                   }
 
                   Transformer<In, Out> lambda = f -> helper(f);
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethodsRelatedThroughInheritance() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              interface I<In, Out> {
-                  void m(Function<In, Out> f);
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              class Base<In, Out> {
-                  public void m(Function<In, Out> f) {
-                      f.apply(null);
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Sub<In, Out> extends Base<In, Out> implements I<In, Out> {
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOverloadedMethod() {
-        rewriteRun(
-          spec -> spec.recipe(new DeclarationSiteTypeVariance(
-            List.of("java.util.function.Supplier<OUT>"),
-            null,
-            null
-          )),
-          //language=java
-          java(
-            """
-              import java.util.function.Supplier;
-
-              class Test<Out> {
-                  static String m(Supplier<Object> s) {
-                      s.get();
-                      return "supplier";
-                  }
-
-                  static String m(Object o) {
-                      return "object";
-                  }
               }
               """
           )
@@ -1176,177 +798,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
               }
 
               class ParamSet {
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOverloadTakingSubtypeOfParameterType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              import java.util.function.UnaryOperator;
-
-              class Test<In, Out> {
-                  void apply(String key, Function<In, Out> f) {
-                      f.apply(null);
-                  }
-
-                  void apply(String key, UnaryOperator<In> op) {
-                      op.apply(null);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenSelfTypeWitnessOrBoundKeepsTheOldType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.Objects;
-              import java.util.Optional;
-              import java.util.function.Function;
-              import java.util.stream.Stream;
-
-              class Box<X> {
-                  static <X> Box<X> of(Optional<X> o) {
-                      return new Box<>();
-                  }
-
-                  <U extends X> Box<X> with(U u) {
-                      return this;
-                  }
-              }
-
-              class Test<In, Out> {
-                  Stream<Out> parallel(List<In> in, Function<In, Out> f) {
-                      return in.stream().map(f).parallel();
-                  }
-
-                  void witness(Function<In, Out> f, In in) {
-                      Objects.<Function<In, Out>>requireNonNull(f).apply(in);
-                  }
-
-                  void bound(Function<In, Out> f, Optional<In> o, Out out) {
-                      Box.of(o.map(f)).with(out);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenCaptureMeetsSwitchOrArray() {
-        rewriteRun(
-          spec -> spec.recipe(new DeclarationSiteTypeVariance(
-            List.of("java.util.function.Supplier<OUT>"),
-            null,
-            null
-          )),
-          //language=java
-          java(
-            """
-              import java.util.function.Supplier;
-
-              class Test {
-                  enum Color { RED, GREEN }
-
-                  int selector(Supplier<Color> s) {
-                      switch (s.get()) {
-                          case RED:
-                              return 1;
-                          default:
-                              return 0;
-                      }
-                  }
-
-                  Color element(Supplier<Color[]> s) {
-                      return s.get()[0];
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeInterfaceInheritedByLambdaTarget() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              interface A<In, Out> {
-                  void m(Function<In, Out> f);
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              interface B<In, Out> extends A<In, Out> {
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Usage<In, Out> {
-                  B<In, Out> b = f -> {
-                  };
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenVarargsOverloadExists() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              class Test<In, Out> {
-                  String m(Function<In, Out> f) {
-                      f.apply(null);
-                      return "fn";
-                  }
-
-                  String m(Object o, Object... rest) {
-                      return "varargs";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenReceiverMethodTakesTheCapture() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Optional;
-              import java.util.function.Function;
-
-              class Test<In, Out> {
-                  Out orElse(Optional<In> o, Function<In, Out> f, Out def) {
-                      return o.map(f).orElseGet(() -> def);
-                  }
               }
               """
           )
@@ -1558,34 +1009,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenSubtypeOverloadsTheMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              class A<In, Out> {
-                  String m(Function<In, Out> f) {
-                      return "A";
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class B<In, Out> extends A<In, Out> {
-                  String m(Object o) {
-                      return "B";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void widensWhenOnlyInputSideChangesThroughGenericCall() {
         rewriteRun(
           //language=java
@@ -1608,40 +1031,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
                   String name(Optional<In> o, Function<? super In, String> f) {
                       return o.map(f).orElse("");
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethodsOfClassWithUnresolvedSupertype() {
-        rewriteRun(
-          spec -> spec.typeValidationOptions(TypeValidation.none()),
-          //language=java
-          java(
-            """
-              interface In {}
-              interface Out {}
-              """
-          ),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              class Test extends com.example.Missing {
-                  void m(Function<In, Out> f) {
-                      f.apply(null);
-                  }
-              }
-
-              class Anonymous {
-                  Object o = new com.example.Other() {
-                      void m(Function<In, Out> f) {
-                          f.apply(null);
-                      }
-                  };
               }
               """
           )
@@ -1890,158 +1279,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenInferredTypeAlsoTypesLambdaParameter() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Consumer;
-              import java.util.function.Function;
-
-              interface In {
-                  void inMethod();
-              }
-              interface Out {}
-
-              class Test {
-                  static <X> void run(Function<? super X, ? extends Out> f, Consumer<? super X> c) {
-                  }
-
-                  void test(Function<In, Out> f) {
-                      run(f, x -> x.inMethod());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenSuperCaptureIsReceiver() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Optional;
-              import java.util.function.Function;
-
-              interface In {}
-              interface Out {}
-
-              class Test {
-                  static <X> Optional<X> first(Function<? super X, ? extends Out> f) {
-                      return Optional.empty();
-                  }
-
-                  In test(Function<In, Out> f) {
-                      return first(f).orElse(null);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenAssignmentToParameterIsUsed() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              interface In {}
-              interface Out {}
-
-              class Test {
-                  Function<In, Out> field;
-
-                  void test(Function<In, Out> f, Function<In, Out> g) {
-                      field = (f = g);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeRecordCanonicalConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              interface In {}
-              interface Out {}
-
-              record Test(Function<In, Out> f) {
-                  Test(Function<In, Out> f) {
-                      this.f = f::apply;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOverloadsThatNullWouldMakeAmbiguous() {
-        rewriteRun(
-          spec -> spec.recipe(new DeclarationSiteTypeVariance(
-            List.of("java.util.function.Supplier<OUT>"),
-            null,
-            null
-          )),
-          //language=java
-          java(
-            """
-              import java.util.function.Supplier;
-
-              class Base {}
-              class Sub extends Base {}
-
-              class Test {
-                  void m(Supplier<Base> s, String key) {
-                      s.get();
-                  }
-
-                  void m(Supplier<Sub> s, Integer key) {
-                      s.get();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenSpecArityDiffers() {
-        rewriteRun(
-          spec -> spec.recipe(new DeclarationSiteTypeVariance(
-            List.of("java.util.function.Function<IN>"),
-            null,
-            null
-          )),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-
-              interface In {}
-              interface Out {}
-
-              class Test {
-                  void test(Function<In, Out> f) {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void keepsCommentsBetweenTypeArguments() {
         rewriteRun(
           //language=java
@@ -2065,67 +1302,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
 
               class Test {
                   void test(Function<? super In /* in */, ? extends Out /* out */> f) {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenInferredTypeTypesLambdaParameterOfOuterCall() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Optional;
-              import java.util.function.Consumer;
-              import java.util.function.Function;
-
-              interface In {
-                  void inMethod();
-              }
-              interface Out {}
-
-              class Test {
-                  static <X> Optional<X> first(Function<? super X, ? extends Out> f) {
-                      return Optional.empty();
-                  }
-
-                  static <Y> void run(Optional<Y> o, Consumer<Y> c) {
-                  }
-
-                  void test(Function<In, Out> f) {
-                      run(first(f), x -> x.inMethod());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenGenericConstructorInfersFromIt() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Consumer;
-              import java.util.function.Function;
-
-              interface In {
-                  void inMethod();
-              }
-              interface Out {}
-
-              class Runner {
-                  <X> Runner(Function<? super X, ? extends Out> f, Consumer<? super X> c) {
-                  }
-              }
-
-              class Test {
-                  void test(Function<In, Out> f) {
-                      new Runner(f, x -> x.inMethod());
                   }
               }
               """
@@ -2222,55 +1398,6 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenCaptureReachesVarThroughAnotherArgument() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.function.Function;
-              import java.util.stream.Collectors;
-
-              interface In {}
-              class Out {}
-
-              class Test {
-                  List<Out> resolve(List<In> ins, Function<In, Out> lookup) {
-                      var outs = ins.stream().collect(Collectors.mapping(lookup, Collectors.toList()));
-                      outs.add(new Out());
-                      return outs;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeInterfaceImplementedByIntersectionCastLambda() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
-              import java.util.function.Function;
-
-              interface In {}
-              interface Out {}
-
-              interface Rule {
-                  Out apply(Function<In, Out> f);
-              }
-
-              class Rules {
-                  static final Rule RULE = (Rule & Serializable) (Function<In, Out> f) -> f.apply(null);
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void typeVariableSharedWithStandaloneArgument() {
         rewriteRun(
           spec -> spec.recipe(new DeclarationSiteTypeVariance(
@@ -2348,93 +1475,971 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
         );
     }
 
-    @Test
-    void unchangedWhenTypeVariableSharedWithNullArgument() {
-        rewriteRun(
-          spec -> spec.recipe(new DeclarationSiteTypeVariance(
-            List.of("java.util.function.BiPredicate<IN, IN>"),
-            List.of(),
-            null
-          )),
-          //language=java
-          java(
-            """
-              import java.util.function.BiPredicate;
-              interface Items<T> {
-                  <P> Items<T> selectWith(BiPredicate<? super T, ? super P> predicate, P parameter);
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import java.util.function.BiPredicate;
-              class Test {
-                  <T> Items<T> filterWith(Items<T> items, BiPredicate<T, String> predicate) {
-                      return items.selectWith(predicate, null);
-                  }
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void unchangedWhenTypeVariableSharedWithLambdaArgument() {
-        rewriteRun(
-          spec -> spec.recipe(new DeclarationSiteTypeVariance(
-            List.of("java.util.function.Predicate<IN>"),
-            List.of("java.lang.*"),
-            null
-          )),
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              import java.util.function.Predicate;
-              class Test {
-                  static <P> void describe(Predicate<? super P> predicate, Function<P, String> describer) {
+        @Test
+        void excludedBounds() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+                  class Test {
+                      void test(Function<String, Integer> f) {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/277")
+        @Test
+        void overriddenMethodOfUnresolvedSuperclass() {
+            // `isOverride()` cannot see a declaration in the unresolved supertype of `B`, so `@Override` is the signal
+            rewriteRun(
+              spec -> spec.typeValidationOptions(TypeValidation.none()),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  interface In {}
+                  interface Out {}
+
+                  class B extends SomeExternalClassThatCannotBeChanged {
                   }
 
-                  void test(Predicate<String> predicate) {
-                      describe(predicate, s -> s.trim());
+                  class A extends B {
+                      @Override
+                      public void test(Function<In, Out> f) {
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void unchangedWhenCallerMayInferResultFromExplicitlyTypedLambda() {
-        rewriteRun(
-          spec -> spec.recipe(new DeclarationSiteTypeVariance(
-            List.of("java.util.function.BiFunction<IN, IN, OUT>"),
-            List.of("java.lang.*"),
-            null
-          )),
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.function.BiFunction;
-              class Test {
-                  public static <T, R> R reduce(Iterable<T> items, R initial, BiFunction<R, T, R> function) {
-                      return initial;
+        @Test
+        void overriddenMethods() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  interface In {}
+                  interface Out {}
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+                  interface TestInterface {
+                      void test(Function<In, Out> f);
+                  }
+                  """,
+                SourceSpec::skip
+              ),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+                  class TestImpl implements TestInterface {
+                      @Override
+                      public void test(Function<In, Out> f) {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+        @Test
+        void doesNotAddVarianceToParameterStoredInvariantly() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  class FieldTest<Input, Output> {
+                      private final Function<Input, Output> mapper;
+
+                      FieldTest(Function<Input, Output> mapper) {
+                          this.mapper = mapper;
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  class LocalTest<Input, Output> {
+                      void test(Function<Input, Output> mapper) {
+                          Function<Input, Output> stored = mapper;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeParameterPassedToInvariantParameter() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  class Test<Input, Output> {
+                      private final Function<Input, Output> mapper;
+
+                      Test(Function<Input, Output> mapper) {
+                          this(mapper, 0);
+                      }
+
+                      Test(Function<Input, Output> mapper, int ignored) {
+                          this.mapper = mapper;
+                      }
+
+                      void register(Function<Input, Output> mapper) {
+                          store(mapper);
+                      }
+
+                      private void store(Function<Input, Output> mapper) {
+                          Function<Input, Output> copy = mapper;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenStoredInPartiallyWildcardedField() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  class Test<Input> {
+                      private final Function<Input, ?> extractor;
+
+                      <T> Test(Function<Input, T> extractor) {
+                          this.extractor = extractor;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeInterfaceMethodImplementedInSourceSet() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+                  interface Buffer<In, Out> {
+                      void compact(Function<In, Out> f);
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+                  abstract class AbstractBuffer<In, Out> implements Buffer<In, Out> {
+                      public void compact(Function<In, Out> f) {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+                  class Node {
+                      void visit(Function<Node, Node> f) {
+                      }
+                  }
+                  class Leaf extends Node {
+                      @Override
+                      void visit(Function<Node, Node> f) {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+                  interface Visitable {
+                      void accept(Function<Visitable, String> f);
+                  }
+                  class Anonymous {
+                      Visitable visitable = new Visitable() {
+                          @Override
+                          public void accept(Function<Visitable, String> f) {
+                          }
+                      };
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenDefaultMethodResultIsUsed() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  class Test<Input, Output> {
+                      Function<Input, Output> composed;
+
+                      void set(Function<Input, Output> mapper) {
+                          composed = mapper.andThen(o -> o);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeKotlinSources() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  import java.util.function.Function
+
+                  interface In
+                  interface Out
+
+                  class Test {
+                      fun test(f: Function<In, Out>) {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenInferenceWouldCaptureTheWildcard() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Optional;
+                  import java.util.function.Function;
+
+                  class Test<In, Out> {
+                      Out viaMap(Optional<In> o, Function<In, Out> f, Out def) {
+                          return o.map(f).orElse(def);
+                      }
+
+                      Out viaLambda(Optional<In> o, Function<In, Out> f, Out def) {
+                          return o.map(x -> f.apply(x)).orElse(def);
+                      }
+
+                      Out viaMethodReference(Optional<In> o, Function<In, Out> f, Out def) {
+                          return o.map(f::apply).orElse(def);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenLambdaIsPassedToFunctionalMethod() {
+            rewriteRun(
+              spec -> spec.recipe(new DeclarationSiteTypeVariance(
+                List.of("java.util.function.Consumer<IN>"),
+                null,
+                null
+              )),
+              //language=java
+              java(
+                """
+                  import java.util.function.Consumer;
+
+                  class Test {
+                      interface Task {
+                          void run();
+                      }
+
+                      void m(Consumer<Task> c) {
+                          c.accept(() -> {
+                          });
+                      }
+
+                      void ternary(Consumer<Task> c, Task t, boolean b) {
+                          c.accept(b ? () -> {
+                          } : t);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodsRelatedThroughInheritance() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  interface I<In, Out> {
+                      void m(Function<In, Out> f);
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  class Base<In, Out> {
+                      public void m(Function<In, Out> f) {
+                          f.apply(null);
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Sub<In, Out> extends Base<In, Out> implements I<In, Out> {
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOverloadedMethod() {
+            rewriteRun(
+              spec -> spec.recipe(new DeclarationSiteTypeVariance(
+                List.of("java.util.function.Supplier<OUT>"),
+                null,
+                null
+              )),
+              //language=java
+              java(
+                """
+                  import java.util.function.Supplier;
+
+                  class Test<Out> {
+                      static String m(Supplier<Object> s) {
+                          s.get();
+                          return "supplier";
+                      }
+
+                      static String m(Object o) {
+                          return "object";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOverloadTakingSubtypeOfParameterType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+                  import java.util.function.UnaryOperator;
+
+                  class Test<In, Out> {
+                      void apply(String key, Function<In, Out> f) {
+                          f.apply(null);
+                      }
+
+                      void apply(String key, UnaryOperator<In> op) {
+                          op.apply(null);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenSelfTypeWitnessOrBoundKeepsTheOldType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+                  import java.util.Objects;
+                  import java.util.Optional;
+                  import java.util.function.Function;
+                  import java.util.stream.Stream;
+
+                  class Box<X> {
+                      static <X> Box<X> of(Optional<X> o) {
+                          return new Box<>();
+                      }
+
+                      <U extends X> Box<X> with(U u) {
+                          return this;
+                      }
                   }
 
-                  static void print(String s) {
+                  class Test<In, Out> {
+                      Stream<Out> parallel(List<In> in, Function<In, Out> f) {
+                          return in.stream().map(f).parallel();
+                      }
+
+                      void witness(Function<In, Out> f, In in) {
+                          Objects.<Function<In, Out>>requireNonNull(f).apply(in);
+                      }
+
+                      void bound(Function<In, Out> f, Optional<In> o, Out out) {
+                          Box.of(o.map(f)).with(out);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenCaptureMeetsSwitchOrArray() {
+            rewriteRun(
+              spec -> spec.recipe(new DeclarationSiteTypeVariance(
+                List.of("java.util.function.Supplier<OUT>"),
+                null,
+                null
+              )),
+              //language=java
+              java(
+                """
+                  import java.util.function.Supplier;
+
+                  class Test {
+                      enum Color { RED, GREEN }
+
+                      int selector(Supplier<Color> s) {
+                          switch (s.get()) {
+                              case RED:
+                                  return 1;
+                              default:
+                                  return 0;
+                          }
+                      }
+
+                      Color element(Supplier<Color[]> s) {
+                          return s.get()[0];
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeInterfaceInheritedByLambdaTarget() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  interface A<In, Out> {
+                      void m(Function<In, Out> f);
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  interface B<In, Out> extends A<In, Out> {
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Usage<In, Out> {
+                      B<In, Out> b = f -> {
+                      };
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenVarargsOverloadExists() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  class Test<In, Out> {
+                      String m(Function<In, Out> f) {
+                          f.apply(null);
+                          return "fn";
+                      }
+
+                      String m(Object o, Object... rest) {
+                          return "varargs";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenReceiverMethodTakesTheCapture() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Optional;
+                  import java.util.function.Function;
+
+                  class Test<In, Out> {
+                      Out orElse(Optional<In> o, Function<In, Out> f, Out def) {
+                          return o.map(f).orElseGet(() -> def);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenSubtypeOverloadsTheMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  class A<In, Out> {
+                      String m(Function<In, Out> f) {
+                          return "A";
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class B<In, Out> extends A<In, Out> {
+                      String m(Object o) {
+                          return "B";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodsOfClassWithUnresolvedSupertype() {
+            rewriteRun(
+              spec -> spec.typeValidationOptions(TypeValidation.none()),
+              //language=java
+              java(
+                """
+                  interface In {}
+                  interface Out {}
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  class Test extends com.example.Missing {
+                      void m(Function<In, Out> f) {
+                          f.apply(null);
+                      }
                   }
 
-                  static void print(CharSequence s) {
+                  class Anonymous {
+                      Object o = new com.example.Other() {
+                          void m(Function<In, Out> f) {
+                              f.apply(null);
+                          }
+                      };
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenInferredTypeAlsoTypesLambdaParameter() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Consumer;
+                  import java.util.function.Function;
+
+                  interface In {
+                      void inMethod();
+                  }
+                  interface Out {}
+
+                  class Test {
+                      static <X> void run(Function<? super X, ? extends Out> f, Consumer<? super X> c) {
+                      }
+
+                      void test(Function<In, Out> f) {
+                          run(f, x -> x.inMethod());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenSuperCaptureIsReceiver() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Optional;
+                  import java.util.function.Function;
+
+                  interface In {}
+                  interface Out {}
+
+                  class Test {
+                      static <X> Optional<X> first(Function<? super X, ? extends Out> f) {
+                          return Optional.empty();
+                      }
+
+                      In test(Function<In, Out> f) {
+                          return first(f).orElse(null);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenAssignmentToParameterIsUsed() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  interface In {}
+                  interface Out {}
+
+                  class Test {
+                      Function<In, Out> field;
+
+                      void test(Function<In, Out> f, Function<In, Out> g) {
+                          field = (f = g);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeRecordCanonicalConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  interface In {}
+                  interface Out {}
+
+                  record Test(Function<In, Out> f) {
+                      Test(Function<In, Out> f) {
+                          this.f = f::apply;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOverloadsThatNullWouldMakeAmbiguous() {
+            rewriteRun(
+              spec -> spec.recipe(new DeclarationSiteTypeVariance(
+                List.of("java.util.function.Supplier<OUT>"),
+                null,
+                null
+              )),
+              //language=java
+              java(
+                """
+                  import java.util.function.Supplier;
+
+                  class Base {}
+                  class Sub extends Base {}
+
+                  class Test {
+                      void m(Supplier<Base> s, String key) {
+                          s.get();
+                      }
+
+                      void m(Supplier<Sub> s, Integer key) {
+                          s.get();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenSpecArityDiffers() {
+            rewriteRun(
+              spec -> spec.recipe(new DeclarationSiteTypeVariance(
+                List.of("java.util.function.Function<IN>"),
+                null,
+                null
+              )),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  interface In {}
+                  interface Out {}
+
+                  class Test {
+                      void test(Function<In, Out> f) {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenInferredTypeTypesLambdaParameterOfOuterCall() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Optional;
+                  import java.util.function.Consumer;
+                  import java.util.function.Function;
+
+                  interface In {
+                      void inMethod();
+                  }
+                  interface Out {}
+
+                  class Test {
+                      static <X> Optional<X> first(Function<? super X, ? extends Out> f) {
+                          return Optional.empty();
+                      }
+
+                      static <Y> void run(Optional<Y> o, Consumer<Y> c) {
+                      }
+
+                      void test(Function<In, Out> f) {
+                          run(first(f), x -> x.inMethod());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenGenericConstructorInfersFromIt() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Consumer;
+                  import java.util.function.Function;
+
+                  interface In {
+                      void inMethod();
+                  }
+                  interface Out {}
+
+                  class Runner {
+                      <X> Runner(Function<? super X, ? extends Out> f, Consumer<? super X> c) {
+                      }
                   }
 
-                  void caller(List<String> items) {
-                      print(reduce(items, "", (CharSequence a, String b) -> b));
+                  class Test {
+                      void test(Function<In, Out> f) {
+                          new Runner(f, x -> x.inMethod());
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenCaptureReachesVarThroughAnotherArgument() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+                  import java.util.function.Function;
+                  import java.util.stream.Collectors;
+
+                  interface In {}
+                  class Out {}
+
+                  class Test {
+                      List<Out> resolve(List<In> ins, Function<In, Out> lookup) {
+                          var outs = ins.stream().collect(Collectors.mapping(lookup, Collectors.toList()));
+                          outs.add(new Out());
+                          return outs;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeInterfaceImplementedByIntersectionCastLambda() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Serializable;
+                  import java.util.function.Function;
+
+                  interface In {}
+                  interface Out {}
+
+                  interface Rule {
+                      Out apply(Function<In, Out> f);
+                  }
+
+                  class Rules {
+                      static final Rule RULE = (Rule & Serializable) (Function<In, Out> f) -> f.apply(null);
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenTypeVariableSharedWithNullArgument() {
+            rewriteRun(
+              spec -> spec.recipe(new DeclarationSiteTypeVariance(
+                List.of("java.util.function.BiPredicate<IN, IN>"),
+                List.of(),
+                null
+              )),
+              //language=java
+              java(
+                """
+                  import java.util.function.BiPredicate;
+                  interface Items<T> {
+                      <P> Items<T> selectWith(BiPredicate<? super T, ? super P> predicate, P parameter);
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import java.util.function.BiPredicate;
+                  class Test {
+                      <T> Items<T> filterWith(Items<T> items, BiPredicate<T, String> predicate) {
+                          return items.selectWith(predicate, null);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenTypeVariableSharedWithLambdaArgument() {
+            rewriteRun(
+              spec -> spec.recipe(new DeclarationSiteTypeVariance(
+                List.of("java.util.function.Predicate<IN>"),
+                List.of("java.lang.*"),
+                null
+              )),
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+                  import java.util.function.Predicate;
+                  class Test {
+                      static <P> void describe(Predicate<? super P> predicate, Function<P, String> describer) {
+                      }
+
+                      void test(Predicate<String> predicate) {
+                          describe(predicate, s -> s.trim());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenCallerMayInferResultFromExplicitlyTypedLambda() {
+            rewriteRun(
+              spec -> spec.recipe(new DeclarationSiteTypeVariance(
+                List.of("java.util.function.BiFunction<IN, IN, OUT>"),
+                List.of("java.lang.*"),
+                null
+              )),
+              //language=java
+              java(
+                """
+                  import java.util.List;
+                  import java.util.function.BiFunction;
+                  class Test {
+                      public static <T, R> R reduce(Iterable<T> items, R initial, BiFunction<R, T, R> function) {
+                          return initial;
+                      }
+
+                      static void print(String s) {
+                      }
+
+                      static void print(CharSequence s) {
+                      }
+
+                      void caller(List<String> items) {
+                          print(reduce(items, "", (CharSequence a, String b) -> b));
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

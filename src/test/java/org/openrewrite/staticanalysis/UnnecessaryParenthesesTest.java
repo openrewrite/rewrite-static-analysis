@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -786,61 +787,6 @@ class UnnecessaryParenthesesTest implements RewriteTest {
     }
 
     @Test
-    void doNotUnwrapIfNoParens() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(String s) {
-                      if (s == null || s.isEmpty()) {
-                          System.out.println("empty");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotUnwrapNegatedIfParens() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(String s) {
-                      if (!(s == null || s.isEmpty())) {
-                          System.out.println("empty");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @SuppressWarnings("PointlessBooleanExpression")
-    @Test
-    void doNotUnwrapIfParens() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(String s) {
-                      if ((s == null || s.isEmpty()) || false) {
-                          System.out.println("empty");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void unwrapWhileParens() {
         //language=java
         rewriteRun(
@@ -941,5 +887,64 @@ class UnnecessaryParenthesesTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotUnwrapIfNoParens() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test(String s) {
+                          if (s == null || s.isEmpty()) {
+                              System.out.println("empty");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotUnwrapNegatedIfParens() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test(String s) {
+                          if (!(s == null || s.isEmpty())) {
+                              System.out.println("empty");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @SuppressWarnings("PointlessBooleanExpression")
+        @Test
+        void doNotUnwrapIfParens() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test(String s) {
+                          if ((s == null || s.isEmpty()) || false) {
+                              System.out.println("empty");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

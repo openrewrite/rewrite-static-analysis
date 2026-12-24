@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.staticanalysis.table.ExceptionsWithoutCause;
@@ -23,6 +24,7 @@ import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.TypeValidation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.java.Assertions.java;
 
 @SuppressWarnings({"ThrowablePrintStackTrace", "unused", "RedundantThrows", "CallToPrintStackTrace", "UnnecessaryLocalVariable", "CaughtExceptionImmediatelyRethrown"})
@@ -98,161 +100,6 @@ class FindNewExceptionWithoutCauseTest implements RewriteTest {
                       } catch (IOException e) {
                           e.printStackTrace();
                           throw /*~~>*/new RuntimeException("Failed");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenCaughtExceptionPassedAsCause() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              class A {
-                  void risky() throws IOException {}
-                  void foo() {
-                      try {
-                          risky();
-                      } catch (IOException e) {
-                          throw new RuntimeException("Failed", e);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenCaughtMessageReferencedDirectly() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              class A {
-                  void risky() throws IOException {}
-                  void foo() {
-                      try {
-                          risky();
-                      } catch (IOException e) {
-                          throw new IllegalStateException(e.getMessage());
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenCaughtFlowsThroughLocalVariable() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              class A {
-                  void risky() throws IOException {}
-                  void foo() {
-                      try {
-                          risky();
-                      } catch (IOException e) {
-                          String message = "Failed: " + e.getMessage();
-                          throw new IllegalStateException(message);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenCaughtExceptionAliasedThenThrown() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              class A {
-                  void risky() throws IOException {}
-                  void foo() {
-                      try {
-                          risky();
-                      } catch (IOException e) {
-                          Throwable cause = e;
-                          throw new RuntimeException("Failed", cause);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenCaughtFlowsThroughDerivedLocals() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              class A {
-                  static class Result {
-                      Throwable getFailureCause() { return null; }
-                  }
-                  static class RetryException extends IOException {
-                      Result getLastAttempt() { return new Result(); }
-                  }
-                  void risky() throws RetryException {}
-                  Throwable unwrapRootCause(Throwable t) { return t.getCause(); }
-                  void oneHop() {
-                      try {
-                          risky();
-                      } catch (RetryException e) {
-                          Throwable cause = unwrapRootCause(e);
-                          throw new IllegalStateException(cause);
-                      }
-                  }
-                  void twoHops() {
-                      try {
-                          risky();
-                      } catch (RetryException e) {
-                          Result r = e.getLastAttempt();
-                          Throwable cause = r.getFailureCause();
-                          throw new IllegalStateException(cause);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenEnclosingCatchExceptionUsed() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              class A {
-                  void risky() throws IOException {}
-                  void foo() {
-                      try {
-                          risky();
-                      } catch (Exception e) {
-                          try {
-                              throw (IllegalStateException) e;
-                          } catch (ClassCastException ex) {
-                              throw new RuntimeException(e);
-                          }
                       }
                   }
               }
@@ -353,54 +200,6 @@ class FindNewExceptionWithoutCauseTest implements RewriteTest {
                           risky();
                       } catch (org.acme.BoomException e) {
                           throw /*~~>*/new org.acme.WrappedException("failed");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOnPlainRethrow() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              class A {
-                  void risky() throws IOException {}
-                  void foo() throws IOException {
-                      try {
-                          risky();
-                      } catch (IOException e) {
-                          throw e;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotFlagThrowInsideNestedTryBody() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              class A {
-                  void risky() throws IOException {}
-                  void foo() {
-                      try {
-                          risky();
-                      } catch (IOException e) {
-                          try {
-                              throw new RuntimeException("inner", e);
-                          } catch (RuntimeException re) {
-                              throw new RuntimeException(re);
-                          }
                       }
                   }
               }
@@ -687,5 +486,212 @@ class FindNewExceptionWithoutCauseTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeWhenCaughtExceptionPassedAsCause() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  class A {
+                      void risky() throws IOException {}
+                      void foo() {
+                          try {
+                              risky();
+                          } catch (IOException e) {
+                              throw new RuntimeException("Failed", e);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenCaughtMessageReferencedDirectly() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  class A {
+                      void risky() throws IOException {}
+                      void foo() {
+                          try {
+                              risky();
+                          } catch (IOException e) {
+                              throw new IllegalStateException(e.getMessage());
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenCaughtFlowsThroughLocalVariable() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  class A {
+                      void risky() throws IOException {}
+                      void foo() {
+                          try {
+                              risky();
+                          } catch (IOException e) {
+                              String message = "Failed: " + e.getMessage();
+                              throw new IllegalStateException(message);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenCaughtExceptionAliasedThenThrown() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  class A {
+                      void risky() throws IOException {}
+                      void foo() {
+                          try {
+                              risky();
+                          } catch (IOException e) {
+                              Throwable cause = e;
+                              throw new RuntimeException("Failed", cause);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenCaughtFlowsThroughDerivedLocals() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  class A {
+                      static class Result {
+                          Throwable getFailureCause() { return null; }
+                      }
+                      static class RetryException extends IOException {
+                          Result getLastAttempt() { return new Result(); }
+                      }
+                      void risky() throws RetryException {}
+                      Throwable unwrapRootCause(Throwable t) { return t.getCause(); }
+                      void oneHop() {
+                          try {
+                              risky();
+                          } catch (RetryException e) {
+                              Throwable cause = unwrapRootCause(e);
+                              throw new IllegalStateException(cause);
+                          }
+                      }
+                      void twoHops() {
+                          try {
+                              risky();
+                          } catch (RetryException e) {
+                              Result r = e.getLastAttempt();
+                              Throwable cause = r.getFailureCause();
+                              throw new IllegalStateException(cause);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenEnclosingCatchExceptionUsed() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  class A {
+                      void risky() throws IOException {}
+                      void foo() {
+                          try {
+                              risky();
+                          } catch (Exception e) {
+                              try {
+                                  throw (IllegalStateException) e;
+                              } catch (ClassCastException ex) {
+                                  throw new RuntimeException(e);
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeOnPlainRethrow() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  class A {
+                      void risky() throws IOException {}
+                      void foo() throws IOException {
+                          try {
+                              risky();
+                          } catch (IOException e) {
+                              throw e;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotFlagThrowInsideNestedTryBody() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  class A {
+                      void risky() throws IOException {}
+                      void foo() {
+                          try {
+                              risky();
+                          } catch (IOException e) {
+                              try {
+                                  throw new RuntimeException("inner", e);
+                              } catch (RuntimeException re) {
+                                  throw new RuntimeException(re);
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

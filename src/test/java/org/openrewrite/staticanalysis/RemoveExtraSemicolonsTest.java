@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -28,6 +29,7 @@ import org.openrewrite.test.TypeValidation;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.javascript.Assertions.typescript;
 
@@ -111,24 +113,6 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
               public enum FRUITS {
                   BANANA,
                   APPLE
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/1587")
-    @Test
-    void enumSemicolonsWithOtherStatements() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public enum FRUITS {
-                  BANANA,
-                  APPLE;
-
-                  void hiFruit() {}
               }
               """
           )
@@ -250,21 +234,6 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/5146")
-    @Test
-    void noValuesJustSemicolon() {
-        rewriteRun(
-          java(
-            """
-             public enum A {
-                 ;
-                 public static final String X = "receipt-id";
-             }
-             """
-          )
-        );
-    }
-
     @Issue("https://github.com/openrewrite/rewrite-migrate-java/issues/396")
     @Test
     void importSemicolonAfterPackage() {
@@ -332,19 +301,56 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeTypeScriptEnumTrailingComma() {
-        rewriteRun(
-          //language=typescript
-          typescript(
-            """
-              export enum ConnectionStatus {
-                  CONNECTING = 'connecting',
-                  CONNECTED = 'connected',
-                  NOT_CONNECTED = 'not_connected',
-              }
-              """
-          )
-        );
+    @Nested
+    class NoChange {
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1587")
+        @Test
+        void enumSemicolonsWithOtherStatements() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public enum FRUITS {
+                      BANANA,
+                      APPLE;
+
+                      void hiFruit() {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/5146")
+        @Test
+        void noValuesJustSemicolon() {
+            rewriteRun(
+              java(
+                """
+                 public enum A {
+                     ;
+                     public static final String X = "receipt-id";
+                 }
+                 """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeTypeScriptEnumTrailingComma() {
+            rewriteRun(
+              //language=typescript
+              typescript(
+                """
+                  export enum ConnectionStatus {
+                      CONNECTING = 'connecting',
+                      CONNECTED = 'connected',
+                      NOT_CONNECTED = 'not_connected',
+                  }
+                  """
+              )
+            );
+        }
     }
 }

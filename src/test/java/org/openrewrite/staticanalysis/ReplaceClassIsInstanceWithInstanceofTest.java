@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.InMemoryExecutionContext;
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.javaVersion;
@@ -42,71 +44,6 @@ class ReplaceClassIsInstanceWithInstanceofTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new ReplaceClassIsInstanceWithInstanceof());
-    }
-
-    @Test
-    void mutuallyRecursiveBounds() {
-        rewriteRun(
-          java(
-            """
-              interface Box<T> {}
-              class Candidate {}
-              class Test<T extends Box<U>, U extends Box<T>> {
-                  boolean test(T value) {
-                      return Candidate.class.isInstance(value);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void recursiveTargetAndDisjointParameters() {
-        rewriteRun(
-          java(
-            """
-              import java.util.ArrayList;
-              import java.util.List;
-              interface Left<T> {}
-              interface Right<T extends Right<T>> extends Left<T> {}
-              final class Recursive<T extends Recursive<T>> {}
-              final class Integers extends ArrayList<Integer> {}
-              class Test {
-                  <T extends Right<T>> boolean indirect(T value) {
-                      return Recursive.class.isInstance(value);
-                  }
-                  boolean target(Object value) {
-                      return Recursive.class.isInstance(value);
-                  }
-                  boolean disjoint(List<String> value) {
-                      return Integers.class.isInstance(value);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void recursiveGenericOperand() {
-        rewriteRun(
-          java(
-            """
-              interface Type<T extends Type<T>> {}
-              interface NumericType<T extends NumericType<T>> extends Type<T> {}
-              interface RealType<T extends RealType<T>> extends NumericType<T> {}
-              interface NativeType<T extends NativeType<T>> extends Type<T> {}
-              class UnsignedShortType implements RealType<UnsignedShortType>, NativeType<UnsignedShortType> {}
-              class Test {
-                  static <T> T type(T value) { return value; }
-                  <T extends RealType<T> & NativeType<T>> boolean test(T value) {
-                      return UnsignedShortType.class.isInstance(type(value));
-                  }
-              }
-                """
-          )
-        );
     }
 
     @Test
@@ -296,38 +233,6 @@ class ReplaceClassIsInstanceWithInstanceofTest implements RewriteTest {
 
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
     @Test
-    void doNotChangeWhenInstanceofWouldNotCompile() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-
-              class A<N extends Number> {
-                  void foo(String s, Object o, int i, int[] arr, Number num, N n, List<? extends Number> nums) {
-                      boolean b;
-                      // Unrelated classes
-                      b = Integer.class.isInstance(s);
-                      b = String.class.isInstance(num);
-                      // Primitive operands
-                      b = String.class.isInstance(o.hashCode());
-                      b = Integer.class.isInstance(i);
-                      // A final class that doesn't implement the interface
-                      b = Runnable.class.isInstance(s);
-                      // An array is only an `Object`, `Cloneable` or `Serializable`
-                      b = String.class.isInstance(arr);
-                      // A type variable or wildcard capture is checked against its bound
-                      b = String.class.isInstance(n);
-                      b = String.class.isInstance(nums.get(0));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
-    @Test
     void changeWhenTypesMayOverlap() {
         rewriteRun(
           //language=java
@@ -374,60 +279,6 @@ class ReplaceClassIsInstanceWithInstanceofTest implements RewriteTest {
                   }
               }
               """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenAlreadyInstanceOf() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  boolean foo() {
-                    String s = "";
-                    return s instanceof String;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenVariable() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(Class<?> clazz) {
-                      String s = "";
-                      boolean result = clazz.isInstance(s);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeInstanceOfWithVariable() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  String foo(Object obj) {
-                      if (obj instanceof String s) {
-                          return s;
-                      }
-                      return null;
-                  }
-              }
-              """,
-            spec -> spec.markers(javaVersion(17))
           )
         );
     }
@@ -589,23 +440,6 @@ class ReplaceClassIsInstanceWithInstanceofTest implements RewriteTest {
     }
 
     @Test
-    void typeVariable() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  Class<?> clazz;
-                  boolean foo(Object obj) {
-                      return this.clazz.isInstance(obj);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void parensAroundInstanceOf() {
         rewriteRun(
           //language=java
@@ -634,20 +468,192 @@ class ReplaceClassIsInstanceWithInstanceofTest implements RewriteTest {
         );
     }
 
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    @Test
-    void doNotChangeExpressionStatement() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(Object o) {
-                      String.class.isInstance(o);
+    @Nested
+    class NoChange {
+
+        @Test
+        void mutuallyRecursiveBounds() {
+            rewriteRun(
+              java(
+                """
+                  interface Box<T> {}
+                  class Candidate {}
+                  class Test<T extends Box<U>, U extends Box<T>> {
+                      boolean test(T value) {
+                          return Candidate.class.isInstance(value);
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void recursiveTargetAndDisjointParameters() {
+            rewriteRun(
+              java(
+                """
+                  import java.util.ArrayList;
+                  import java.util.List;
+                  interface Left<T> {}
+                  interface Right<T extends Right<T>> extends Left<T> {}
+                  final class Recursive<T extends Recursive<T>> {}
+                  final class Integers extends ArrayList<Integer> {}
+                  class Test {
+                      <T extends Right<T>> boolean indirect(T value) {
+                          return Recursive.class.isInstance(value);
+                      }
+                      boolean target(Object value) {
+                          return Recursive.class.isInstance(value);
+                      }
+                      boolean disjoint(List<String> value) {
+                          return Integers.class.isInstance(value);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void recursiveGenericOperand() {
+            rewriteRun(
+              java(
+                """
+                  interface Type<T extends Type<T>> {}
+                  interface NumericType<T extends NumericType<T>> extends Type<T> {}
+                  interface RealType<T extends RealType<T>> extends NumericType<T> {}
+                  interface NativeType<T extends NativeType<T>> extends Type<T> {}
+                  class UnsignedShortType implements RealType<UnsignedShortType>, NativeType<UnsignedShortType> {}
+                  class Test {
+                      static <T> T type(T value) { return value; }
+                      <T extends RealType<T> & NativeType<T>> boolean test(T value) {
+                          return UnsignedShortType.class.isInstance(type(value));
+                      }
+                  }
+                    """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void doNotChangeWhenInstanceofWouldNotCompile() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+
+                  class A<N extends Number> {
+                      void foo(String s, Object o, int i, int[] arr, Number num, N n, List<? extends Number> nums) {
+                          boolean b;
+                          // Unrelated classes
+                          b = Integer.class.isInstance(s);
+                          b = String.class.isInstance(num);
+                          // Primitive operands
+                          b = String.class.isInstance(o.hashCode());
+                          b = Integer.class.isInstance(i);
+                          // A final class that doesn't implement the interface
+                          b = Runnable.class.isInstance(s);
+                          // An array is only an `Object`, `Cloneable` or `Serializable`
+                          b = String.class.isInstance(arr);
+                          // A type variable or wildcard capture is checked against its bound
+                          b = String.class.isInstance(n);
+                          b = String.class.isInstance(nums.get(0));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenAlreadyInstanceOf() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      boolean foo() {
+                        String s = "";
+                        return s instanceof String;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenVariable() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(Class<?> clazz) {
+                          String s = "";
+                          boolean result = clazz.isInstance(s);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeInstanceOfWithVariable() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      String foo(Object obj) {
+                          if (obj instanceof String s) {
+                              return s;
+                          }
+                          return null;
+                      }
+                  }
+                  """,
+                spec -> spec.markers(javaVersion(17))
+              )
+            );
+        }
+
+        @Test
+        void typeVariable() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      Class<?> clazz;
+                      boolean foo(Object obj) {
+                          return this.clazz.isInstance(obj);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @SuppressWarnings("ResultOfMethodCallIgnored")
+        @Test
+        void doNotChangeExpressionStatement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(Object o) {
+                          String.class.isInstance(o);
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

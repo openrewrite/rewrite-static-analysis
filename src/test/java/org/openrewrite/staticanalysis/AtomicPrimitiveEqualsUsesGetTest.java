@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -99,73 +100,77 @@ class AtomicPrimitiveEqualsUsesGetTest implements RewriteTest {
         );
     }
 
-    @Test
-    void equalsArgNotAtomicType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.concurrent.atomic.AtomicInteger;
-              import java.util.concurrent.atomic.AtomicLong;
-              import java.util.concurrent.atomic.AtomicBoolean;
+    @Nested
+    class NoChange {
 
-              class A {
-                  boolean areEqual(Integer a1, Integer a2) {
-                      return a1.equals(a2);
+        @Test
+        void equalsArgNotAtomicType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.concurrent.atomic.AtomicInteger;
+                  import java.util.concurrent.atomic.AtomicLong;
+                  import java.util.concurrent.atomic.AtomicBoolean;
+
+                  class A {
+                      boolean areEqual(Integer a1, Integer a2) {
+                          return a1.equals(a2);
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void typeExtendsAtomic() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            package abc;
-            import java.util.concurrent.atomic.AtomicLong;
+        @Test
+        void typeExtendsAtomic() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                package abc;
+                import java.util.concurrent.atomic.AtomicLong;
 
-            public class AtomicLongWithEquals extends AtomicLong {
-                public AtomicLongWithEquals(long i) {
-                    super(i);
+                public class AtomicLongWithEquals extends AtomicLong {
+                    public AtomicLongWithEquals(long i) {
+                        super(i);
+                    }
                 }
-            }
-            """
-          ),
-          //language=java
-          java(
-            """
-              package abc;
+                """
+              ),
+              //language=java
+              java(
+                """
+                  package abc;
 
-              class A {
-                  boolean doSomething(AtomicLongWithEquals i1, AtomicLongWithEquals i2) {
-                      return i1.equals(i2);
+                  class A {
+                      boolean doSomething(AtomicLongWithEquals i1, AtomicLongWithEquals i2) {
+                          return i1.equals(i2);
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    @Test
-    void doNotChangeExpressionStatement() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.concurrent.atomic.AtomicInteger;
+        @SuppressWarnings("ResultOfMethodCallIgnored")
+        @Test
+        void doNotChangeExpressionStatement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.concurrent.atomic.AtomicInteger;
 
-              class A {
-                  void foo(AtomicInteger a, AtomicInteger b) {
-                      a.equals(b);
+                  class A {
+                      void foo(AtomicInteger a, AtomicInteger b) {
+                          a.equals(b);
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.SourceFile;
@@ -98,62 +99,6 @@ class ExternalizableHasNoArgsConstructorTest implements RewriteTest {
     }
 
     @Test
-    void kotlinDelegatingNoArgsConstructor() {
-        rewriteRun(
-          kotlin(
-            """
-              import java.io.Externalizable
-              import java.io.ObjectInput
-              import java.io.ObjectOutput
-
-              internal class Ser(private var typeTag: Int, private var value: Any?) : Externalizable {
-                  constructor() : this(0, null)
-
-                  override fun writeExternal(out: ObjectOutput) {}
-                  override fun readExternal(input: ObjectInput) {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void kotlinRequiredPrimaryConstructorArguments() {
-        rewriteRun(
-          kotlin(
-            """
-              import java.io.Externalizable
-              import java.io.ObjectInput
-              import java.io.ObjectOutput
-
-              class Required(private var value: String) : Externalizable {
-                  override fun writeExternal(out: ObjectOutput) {}
-                  override fun readExternal(input: ObjectInput) {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void kotlinDefaultPrimaryConstructorArguments() {
-        rewriteRun(
-          kotlin(
-            """
-              import java.io.Externalizable
-              import java.io.ObjectInput
-              import java.io.ObjectOutput
-
-              class Defaulted(private var value: String = "") : Externalizable {
-                  override fun writeExternal(out: ObjectOutput) {}
-                  override fun readExternal(input: ObjectInput) {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void groovyNeedsNoArgsConstructor() {
         rewriteRun(
           groovy(
@@ -190,72 +135,6 @@ class ExternalizableHasNoArgsConstructorTest implements RewriteTest {
 
                   void writeExternal(ObjectOutput out) {}
                   void readExternal(ObjectInput input) {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void hasDefaultNoArgsConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Externalizable;
-              import java.io.IOException;
-              import java.io.ObjectInput;
-              import java.io.ObjectOutput;
-
-              public class MyThing implements Externalizable {
-                  private String a;
-                  private String b;
-
-                  public void setA(String a) {
-                      this.a = a;
-                  }
-                  public void setB(String b) {
-                      this.b = b;
-                  }
-
-                  @Override
-                  public void writeExternal(ObjectOutput out) throws IOException {}
-
-                  @Override
-                  public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void hasNoArgsConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Externalizable;
-              import java.io.IOException;
-              import java.io.ObjectInput;
-              import java.io.ObjectOutput;
-
-              public class MyThing implements Externalizable {
-                  private String a;
-                  private String b;
-
-                  public MyThing(String a, String b) {
-                      this.a = a;
-                      this.b = b;
-                  }
-
-                  public MyThing() {}
-
-                  @Override
-                  public void writeExternal(ObjectOutput out) throws IOException {}
-
-                  @Override
-                  public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {}
               }
               """
           )
@@ -340,37 +219,6 @@ class ExternalizableHasNoArgsConstructorTest implements RewriteTest {
     }
 
     @Test
-    void hasFinalFieldVar() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Externalizable;
-              import java.io.IOException;
-              import java.io.ObjectInput;
-              import java.io.ObjectOutput;
-
-              public class MyThing implements Externalizable {
-                  private final String a;
-                  private final String b;
-
-                  public MyThing(String a, String b) {
-                      this.a = a;
-                      this.b = b;
-                  }
-
-                  @Override
-                  public void writeExternal(ObjectOutput out) throws IOException {}
-
-                  @Override
-                  public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void hasInitializedFinalFieldVar() {
         rewriteRun(
           //language=java
@@ -424,75 +272,232 @@ class ExternalizableHasNoArgsConstructorTest implements RewriteTest {
         );
     }
 
-    @Test
-    void superClassDoesNotHaveDefaultConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package abc;
-              public class SuperThing {
-                  private final Long l;
-                  public SuperThing(Long l) {
-                      this.l = l;
+    @Nested
+    class NoChange {
+
+        @Test
+        void kotlinDelegatingNoArgsConstructor() {
+            rewriteRun(
+              kotlin(
+                """
+                  import java.io.Externalizable
+                  import java.io.ObjectInput
+                  import java.io.ObjectOutput
+
+                  internal class Ser(private var typeTag: Int, private var value: Any?) : Externalizable {
+                      constructor() : this(0, null)
+
+                      override fun writeExternal(out: ObjectOutput) {}
+                      override fun readExternal(input: ObjectInput) {}
                   }
-                  public void doSomething() {}
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              package abc;
-              import java.io.Externalizable;
-              import java.io.IOException;
-              import java.io.ObjectInput;
-              import java.io.ObjectOutput;
+                  """
+              )
+            );
+        }
 
-              public class MyThing extends SuperThing implements Externalizable {
+        @Test
+        void kotlinRequiredPrimaryConstructorArguments() {
+            rewriteRun(
+              kotlin(
+                """
+                  import java.io.Externalizable
+                  import java.io.ObjectInput
+                  import java.io.ObjectOutput
 
-                  public MyThing(Long l) {
-                      super(l);
+                  class Required(private var value: String) : Externalizable {
+                      override fun writeExternal(out: ObjectOutput) {}
+                      override fun readExternal(input: ObjectInput) {}
                   }
+                  """
+              )
+            );
+        }
 
-                  @Override
-                  public void writeExternal(ObjectOutput out) throws IOException {}
+        @Test
+        void kotlinDefaultPrimaryConstructorArguments() {
+            rewriteRun(
+              kotlin(
+                """
+                  import java.io.Externalizable
+                  import java.io.ObjectInput
+                  import java.io.ObjectOutput
 
-                  @Override
-                  public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void libraryParentWithoutNoArgsConstructorWhenDeclaredParameterNamesAreMissing() {
-        rewriteRun(
-          spec -> spec.beforeRecipe(ExternalizableHasNoArgsConstructorTest::dropParameterNamesOfParentMethods),
-          //language=java
-          java(
-            """
-              import java.io.Externalizable;
-              import java.io.ObjectInput;
-              import java.io.ObjectOutput;
-              import java.io.PrintWriter;
-              import java.io.Writer;
-
-              public class MyWriter extends PrintWriter implements Externalizable {
-                  public MyWriter(Writer out) {
-                      super(out);
+                  class Defaulted(private var value: String = "") : Externalizable {
+                      override fun writeExternal(out: ObjectOutput) {}
+                      override fun readExternal(input: ObjectInput) {}
                   }
+                  """
+              )
+            );
+        }
 
-                  @Override
-                  public void writeExternal(ObjectOutput out) {}
+        @Test
+        void hasDefaultNoArgsConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Externalizable;
+                  import java.io.IOException;
+                  import java.io.ObjectInput;
+                  import java.io.ObjectOutput;
 
-                  @Override
-                  public void readExternal(ObjectInput in) {}
-              }
-              """
-          )
-        );
+                  public class MyThing implements Externalizable {
+                      private String a;
+                      private String b;
+
+                      public void setA(String a) {
+                          this.a = a;
+                      }
+                      public void setB(String b) {
+                          this.b = b;
+                      }
+
+                      @Override
+                      public void writeExternal(ObjectOutput out) throws IOException {}
+
+                      @Override
+                      public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void hasNoArgsConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Externalizable;
+                  import java.io.IOException;
+                  import java.io.ObjectInput;
+                  import java.io.ObjectOutput;
+
+                  public class MyThing implements Externalizable {
+                      private String a;
+                      private String b;
+
+                      public MyThing(String a, String b) {
+                          this.a = a;
+                          this.b = b;
+                      }
+
+                      public MyThing() {}
+
+                      @Override
+                      public void writeExternal(ObjectOutput out) throws IOException {}
+
+                      @Override
+                      public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void hasFinalFieldVar() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Externalizable;
+                  import java.io.IOException;
+                  import java.io.ObjectInput;
+                  import java.io.ObjectOutput;
+
+                  public class MyThing implements Externalizable {
+                      private final String a;
+                      private final String b;
+
+                      public MyThing(String a, String b) {
+                          this.a = a;
+                          this.b = b;
+                      }
+
+                      @Override
+                      public void writeExternal(ObjectOutput out) throws IOException {}
+
+                      @Override
+                      public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void superClassDoesNotHaveDefaultConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package abc;
+                  public class SuperThing {
+                      private final Long l;
+                      public SuperThing(Long l) {
+                          this.l = l;
+                      }
+                      public void doSomething() {}
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  package abc;
+                  import java.io.Externalizable;
+                  import java.io.IOException;
+                  import java.io.ObjectInput;
+                  import java.io.ObjectOutput;
+
+                  public class MyThing extends SuperThing implements Externalizable {
+
+                      public MyThing(Long l) {
+                          super(l);
+                      }
+
+                      @Override
+                      public void writeExternal(ObjectOutput out) throws IOException {}
+
+                      @Override
+                      public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void libraryParentWithoutNoArgsConstructorWhenDeclaredParameterNamesAreMissing() {
+            rewriteRun(
+              spec -> spec.beforeRecipe(ExternalizableHasNoArgsConstructorTest::dropParameterNamesOfParentMethods),
+              //language=java
+              java(
+                """
+                  import java.io.Externalizable;
+                  import java.io.ObjectInput;
+                  import java.io.ObjectOutput;
+                  import java.io.PrintWriter;
+                  import java.io.Writer;
+
+                  public class MyWriter extends PrintWriter implements Externalizable {
+                      public MyWriter(Writer out) {
+                          super(out);
+                      }
+
+                      @Override
+                      public void writeExternal(ObjectOutput out) {}
+
+                      @Override
+                      public void readExternal(ObjectInput in) {}
+                  }
+                  """
+              )
+            );
+        }
     }
 
     /// Serialized LSTs can leave out the parameter names of methods a library type declares.

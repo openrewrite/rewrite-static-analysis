@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -54,39 +55,6 @@ class IndexOfChecksShouldUseAStartPositionTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeCompliantRhs() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean hasIndex(String str) {
-                      return str.indexOf("x", 2) > -1;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/1225")
-    @Test
-    void intentIsStringDoesNotStartWithSearchString() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean doesNotStartWithX(String str) {
-                      return str.indexOf("x") > 0;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void changeLhsWithMethodInvocation() {
         rewriteRun(
           //language=java
@@ -115,19 +83,56 @@ class IndexOfChecksShouldUseAStartPositionTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeRhs() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean hasIndex(String str) {
-                      return 2 < str.indexOf("str");
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeCompliantRhs() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      boolean hasIndex(String str) {
+                          return str.indexOf("x", 2) > -1;
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1225")
+        @Test
+        void intentIsStringDoesNotStartWithSearchString() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      boolean doesNotStartWithX(String str) {
+                          return str.indexOf("x") > 0;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeRhs() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      boolean hasIndex(String str) {
+                          return 2 < str.indexOf("str");
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

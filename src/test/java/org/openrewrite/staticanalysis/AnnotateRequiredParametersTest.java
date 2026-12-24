@@ -497,28 +497,6 @@ class AnnotateRequiredParametersTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/7741")
-    @Test
-    void preserveNullableAnnotationAndNullCheck() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.jspecify.annotations.Nullable;
-
-              class Test {
-                  public void process(@Nullable String value) {
-                      if (value == null) {
-                          throw new IllegalArgumentException("my concrete business exception");
-                      }
-                      System.out.println(value);
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void requireNonNullAsSoleBodyOfIfIsRemoved() {
         rewriteRun(
@@ -743,6 +721,28 @@ class AnnotateRequiredParametersTest implements RewriteTest {
                       public void process(String value) {
                           if (value == null) {
                               throw new MyBusinessException();
+                          }
+                          System.out.println(value);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/7741")
+        @Test
+        void preserveNullableAnnotationAndNullCheck() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.jspecify.annotations.Nullable;
+
+                  class Test {
+                      public void process(@Nullable String value) {
+                          if (value == null) {
+                              throw new IllegalArgumentException("my concrete business exception");
                           }
                           System.out.println(value);
                       }

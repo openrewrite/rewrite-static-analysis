@@ -198,22 +198,6 @@ class ReplaceStringConcatenationWithStringValueOfTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeKotlin() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              class Test {
-                  fun method() {
-                      val s = "" + 1
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void replaceExpressionConcatenation() {
         rewriteRun(
           //language=java
@@ -358,6 +342,22 @@ class ReplaceStringConcatenationWithStringValueOfTest implements RewriteTest {
                   class Test {
                       void method() {
                           String s = 123 + "";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeKotlin() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  class Test {
+                      fun method() {
+                          val s = "" + 1
                       }
                   }
                   """

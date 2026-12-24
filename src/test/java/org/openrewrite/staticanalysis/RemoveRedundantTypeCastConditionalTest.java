@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -55,83 +56,87 @@ class RemoveRedundantTypeCastConditionalTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
-    @Test
-    void retainNumberCastInConditionalInitializer() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  Number choose(boolean flag, Integer value, Double fallback) {
-                      Number selected = flag ? (Number) value : fallback;
-                      return selected;
-                  }
+    @Nested
+    class NoChange {
 
-                  Number[] examples() {
-                      return new Number[] {
-                          choose(true, 7, 3.5),
-                          choose(false, 7, 3.5),
-                          choose(true, null, 3.5)
-                      };
-                  }
-              }
-              """
-          )
-        );
-    }
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void retainNumberCastInConditionalInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      Number choose(boolean flag, Integer value, Double fallback) {
+                          Number selected = flag ? (Number) value : fallback;
+                          return selected;
+                      }
 
-    @Test
-    void keepCastsThatMakeConditionalAReferenceConditional() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  Object delta(boolean isFloat) {
-                      Object o = isFloat ? (Object) 0.0f : (Object) 0.0d;
-                      return o;
+                      Number[] examples() {
+                          return new Number[] {
+                              choose(true, 7, 3.5),
+                              choose(false, 7, 3.5),
+                              choose(true, null, 3.5)
+                          };
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void keepCastsInConditionalPassedAsArgument() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  static class Literal {
-                      Literal(Object value) {}
+        @Test
+        void keepCastsThatMakeConditionalAReferenceConditional() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      Object delta(boolean isFloat) {
+                          Object o = isFloat ? (Object) 0.0f : (Object) 0.0d;
+                          return o;
+                      }
                   }
+                  """
+              )
+            );
+        }
 
-                  Literal delta(boolean isFloat) {
-                      return new Literal(isFloat ? (Object) 0.0f : (Object) 0.0d);
-                  }
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void keepCastsInConditionalPassedAsArgument() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      static class Literal {
+                          Literal(Object value) {}
+                      }
 
-    @Test
-    void keepWideningCastThatSetsTheConditionalType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  double ratio(boolean exact, int count, float approximation) {
-                      return exact ? (double) count : approximation;
+                      Literal delta(boolean isFloat) {
+                          return new Literal(isFloat ? (Object) 0.0f : (Object) 0.0d);
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepWideningCastThatSetsTheConditionalType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      double ratio(boolean exact, int count, float approximation) {
+                          return exact ? (double) count : approximation;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 
 }

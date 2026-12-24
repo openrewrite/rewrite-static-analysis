@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -69,116 +70,6 @@ class ExplicitLambdaArgumentTypesTest implements RewriteTest {
                       run((String a, Object b) -> {
                           return a.isEmpty();
                       });
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/1459")
-    @Test
-    void unknownArgumentType() {
-        rewriteRun(
-          spec -> spec.typeValidationOptions(TypeValidation.builder().identifiers(false).methodDeclarations(false).build()),
-          //language=java
-          java(
-            """
-              import java.util.function.Predicate;
-
-              class Test {
-                  static void run(Predicate<WillyWonka> c) {
-                  }
-
-                  static void method() {
-                      run(a -> {
-                          return a.isEmpty();
-                      });
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void oneArgumentExistingExplicitType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.function.Consumer;
-
-              class Test {
-                  static void run(Consumer<List<String>> c) {
-                  }
-
-                  static void method() {
-                      run(a -> a.size());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void oneArgumentNoBlock() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Consumer;
-
-              class Test {
-                  static void run(Consumer<String> c) {
-                  }
-
-                  static void method() {
-                      run(q -> q.length());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void twoArgumentsExistingExplicitType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.BiConsumer;
-
-              class Test {
-                  static void run(BiConsumer<String, Object> bc) {
-                  }
-
-                  static void method() {
-                      run((String a, Object b) -> a.length());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void twoArgumentsNoBlock() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.BiConsumer;
-
-              class Test {
-                  static void run(BiConsumer<String, Object> bc) {
-                  }
-
-                  static void method() {
-                      run((a, b) -> a.length());
                   }
               }
               """
@@ -465,29 +356,6 @@ class ExplicitLambdaArgumentTypesTest implements RewriteTest {
     }
 
     @Test
-    void noArguments() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Supplier;
-
-              class Test {
-                  static void run(Supplier<String> s) {
-                  }
-
-                  static void method() {
-                      run(() -> {
-                          return "example";
-                      });
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void arraysSortExample() {
         rewriteRun(
           //language=java
@@ -701,48 +569,185 @@ class ExplicitLambdaArgumentTypesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotStackOverflowOnRecursiveGenericType() {
-        rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("assertj-core")),
-          //language=java
-          java(
-            """
-              import org.assertj.core.api.AbstractStringAssert;
+    @Nested
+    class NoChange {
 
-              class Test {
-                  static <C> void inject(C carrier, Setter<C> setter) {
+        @Issue("https://github.com/openrewrite/rewrite/issues/1459")
+        @Test
+        void unknownArgumentType() {
+            rewriteRun(
+              spec -> spec.typeValidationOptions(TypeValidation.builder().identifiers(false).methodDeclarations(false).build()),
+              //language=java
+              java(
+                """
+                  import java.util.function.Predicate;
+
+                  class Test {
+                      static void run(Predicate<WillyWonka> c) {
+                      }
+
+                      static void method() {
+                          run(a -> {
+                              return a.isEmpty();
+                          });
+                      }
                   }
+                  """
+              )
+            );
+        }
 
-                  interface Setter<C> {
-                      void set(C carrier);
+        @Test
+        void oneArgumentExistingExplicitType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+                  import java.util.function.Consumer;
+
+                  class Test {
+                      static void run(Consumer<List<String>> c) {
+                      }
+
+                      static void method() {
+                          run(a -> a.size());
+                      }
                   }
+                  """
+              )
+            );
+        }
 
-                  static void method(AbstractStringAssert<?> assertion) {
-                      inject(assertion, a -> {
-                          a.isNotNull();
-                      });
+        @Test
+        void oneArgumentNoBlock() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Consumer;
+
+                  class Test {
+                      static void run(Consumer<String> c) {
+                      }
+
+                      static void method() {
+                          run(q -> q.length());
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotFailOnTypeScriptArrowFunction() {
-        rewriteRun(
-          typescript(
-            """
-              namespace com.example {
-                export class Foo {}
-              }
-              function run(cb: (x: com.example.Foo) => void) {}
-              run(x => {
-                console.log(x);
-              });
-              """
-          )
-        );
+        @Test
+        void twoArgumentsExistingExplicitType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.BiConsumer;
+
+                  class Test {
+                      static void run(BiConsumer<String, Object> bc) {
+                      }
+
+                      static void method() {
+                          run((String a, Object b) -> a.length());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void twoArgumentsNoBlock() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.BiConsumer;
+
+                  class Test {
+                      static void run(BiConsumer<String, Object> bc) {
+                      }
+
+                      static void method() {
+                          run((a, b) -> a.length());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noArguments() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Supplier;
+
+                  class Test {
+                      static void run(Supplier<String> s) {
+                      }
+
+                      static void method() {
+                          run(() -> {
+                              return "example";
+                          });
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotStackOverflowOnRecursiveGenericType() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("assertj-core")),
+              //language=java
+              java(
+                """
+                  import org.assertj.core.api.AbstractStringAssert;
+
+                  class Test {
+                      static <C> void inject(C carrier, Setter<C> setter) {
+                      }
+
+                      interface Setter<C> {
+                          void set(C carrier);
+                      }
+
+                      static void method(AbstractStringAssert<?> assertion) {
+                          inject(assertion, a -> {
+                              a.isNotNull();
+                          });
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotFailOnTypeScriptArrowFunction() {
+            rewriteRun(
+              typescript(
+                """
+                  namespace com.example {
+                    export class Foo {}
+                  }
+                  function run(cb: (x: com.example.Foo) => void) {}
+                  run(x => {
+                    console.log(x);
+                  });
+                  """
+              )
+            );
+        }
     }
 }

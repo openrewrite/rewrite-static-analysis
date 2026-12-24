@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -61,51 +62,6 @@ class EmptyBlockTest implements RewriteTest {
               public class A {
                   {
                       int i = 0;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void emptyBlockWithComment() {
-        rewriteRun(
-          java(
-            //language=java
-            """
-              public class A {
-                  {
-                      // comment
-                  }
-              }
-              """,
-            spec -> spec.markers(
-              new NamedStyles(
-                randomId(),
-                "Checkstyle",
-                "Checkstyle",
-                "Checkstyle defaults to only preserving blocks but the recipe should support other configurations.",
-                      Set.of(),
-                      Set.of(Checkstyle.emptyBlock().withBlockPolicy(
-                              EmptyBlockStyle.BlockPolicy.TEXT))
-              )
-            )
-          )
-        );
-    }
-
-    @SuppressWarnings("EmptySynchronizedStatement")
-    @Test
-    void unchangedEmptySynchronized() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(Object lock) {
-                      synchronized (lock) {
-                      }
                   }
               }
               """
@@ -299,49 +255,6 @@ class EmptyBlockTest implements RewriteTest {
         );
     }
 
-    @Test
-    void emptyCatchBlockWithIOException() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.File;
-              import java.io.FileInputStream;
-              import java.io.IOException;
-              import java.nio.file.*;
-
-              public class A {
-                  public void foo() {
-                      try {
-                          new FileInputStream(new File("somewhere"));
-                      } catch (IOException e) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void emptyTryFinallyBlock() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public int foo() {
-                      try {
-                          int i = 1;
-                      } finally {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @SuppressWarnings("RedundantFileCreation")
     @Test
     void emptyCatchBlockWithExceptionAndEmptyFinally() {
@@ -374,26 +287,6 @@ class EmptyBlockTest implements RewriteTest {
                           new FileInputStream(new File("somewhere"));
                       } catch (Throwable t) {
                       }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/570")
-    @Test
-    void emptyLoopsUnchanged() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public void foo() {
-                      while(true) {
-                      }
-                      do {
-                      } while(true);
                   }
               }
               """
@@ -479,31 +372,6 @@ class EmptyBlockTest implements RewriteTest {
     }
 
     @Test
-    void doNotExtractConditionallyEvaluatedSideEffects() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.regex.Matcher;
-
-              class A {
-                  void foo(Matcher m, boolean b, int[] arr, java.util.function.IntSupplier i) {
-                      if (m.find() && m.group(1) != null) {
-                      }
-                      if (b || m.find()) {
-                      }
-                      if (b ? m.find() : m.hitEnd()) {
-                      }
-                      if (arr[i.getAsInt()] == 0) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void extractSideEffectsFromShortCircuitLeftOperand() {
         rewriteRun(
           //language=java
@@ -524,29 +392,6 @@ class EmptyBlockTest implements RewriteTest {
               class A {
                   void foo(Matcher m, boolean b) {
                       m.find();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotInvertFloatingPointComparison() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(double d, Float f) {
-                      if (d > 0) {
-                      } else {
-                          throw new IllegalArgumentException();
-                      }
-                      if (f <= 1) {
-                      } else {
-                          throw new IllegalArgumentException();
-                      }
                   }
               }
               """
@@ -648,45 +493,6 @@ class EmptyBlockTest implements RewriteTest {
     }
 
     @Test
-    void emptyTryWithResources() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
-
-              public class A {
-                  {
-                      final String fileName = "fileName";
-                      try (FileInputStream fis = new FileInputStream(fileName)) {
-                      } catch (IOException e) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void empty2() {
-        rewriteRun(
-          java(
-            """
-            public class WithEmptyBlock {
-              public void shouldNotFlipCondition() {
-                  if (1 > 0 || 0 > 1) {
-                  } else {
-                    System.out.println("wrong");
-                  }
-              }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
     void invertIfWithEmptyThenInGo() {
         assumeTrue(GoEngineTestListener.isAvailable(), "rewrite-go-rpc engine unavailable");
         rewriteRun(
@@ -735,5 +541,204 @@ class EmptyBlockTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void emptyBlockWithComment() {
+            rewriteRun(
+              java(
+                //language=java
+                """
+                  public class A {
+                      {
+                          // comment
+                      }
+                  }
+                  """,
+                spec -> spec.markers(
+                  new NamedStyles(
+                    randomId(),
+                    "Checkstyle",
+                    "Checkstyle",
+                    "Checkstyle defaults to only preserving blocks but the recipe should support other configurations.",
+                          Set.of(),
+                          Set.of(Checkstyle.emptyBlock().withBlockPolicy(
+                                  EmptyBlockStyle.BlockPolicy.TEXT))
+                  )
+                )
+              )
+            );
+        }
+
+        @SuppressWarnings("EmptySynchronizedStatement")
+        @Test
+        void unchangedEmptySynchronized() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(Object lock) {
+                          synchronized (lock) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void emptyCatchBlockWithIOException() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.File;
+                  import java.io.FileInputStream;
+                  import java.io.IOException;
+                  import java.nio.file.*;
+
+                  public class A {
+                      public void foo() {
+                          try {
+                              new FileInputStream(new File("somewhere"));
+                          } catch (IOException e) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void emptyTryFinallyBlock() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public int foo() {
+                          try {
+                              int i = 1;
+                          } finally {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/570")
+        @Test
+        void emptyLoopsUnchanged() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public void foo() {
+                          while(true) {
+                          }
+                          do {
+                          } while(true);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotExtractConditionallyEvaluatedSideEffects() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.regex.Matcher;
+
+                  class A {
+                      void foo(Matcher m, boolean b, int[] arr, java.util.function.IntSupplier i) {
+                          if (m.find() && m.group(1) != null) {
+                          }
+                          if (b || m.find()) {
+                          }
+                          if (b ? m.find() : m.hitEnd()) {
+                          }
+                          if (arr[i.getAsInt()] == 0) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotInvertFloatingPointComparison() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(double d, Float f) {
+                          if (d > 0) {
+                          } else {
+                              throw new IllegalArgumentException();
+                          }
+                          if (f <= 1) {
+                          } else {
+                              throw new IllegalArgumentException();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void emptyTryWithResources() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.*;
+
+                  public class A {
+                      {
+                          final String fileName = "fileName";
+                          try (FileInputStream fis = new FileInputStream(fileName)) {
+                          } catch (IOException e) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void empty2() {
+            rewriteRun(
+              java(
+                """
+                public class WithEmptyBlock {
+                  public void shouldNotFlipCondition() {
+                      if (1 > 0 || 0 > 1) {
+                      } else {
+                        System.out.println("wrong");
+                      }
+                  }
+                }
+                """
+              )
+            );
+        }
     }
 }

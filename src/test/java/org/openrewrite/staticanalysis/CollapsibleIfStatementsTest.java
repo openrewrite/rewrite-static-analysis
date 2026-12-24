@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -144,71 +145,6 @@ class CollapsibleIfStatementsTest implements RewriteTest {
                   void test(boolean a, boolean b, boolean c) {
                       if ((a || b) && c) {
                           System.out.println();
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeOuterIfWithElse() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b) {
-                      if (a) {
-                          if (b) {
-                              System.out.println("yes");
-                          }
-                      } else {
-                          System.out.println("no");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeInnerIfWithElse() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b) {
-                      if (a) {
-                          if (b) {
-                              System.out.println("yes");
-                          } else {
-                              System.out.println("no");
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenBlockHasMultipleStatements() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b) {
-                      if (a) {
-                          System.out.println("before");
-                          if (b) {
-                              System.out.println("inner");
-                          }
                       }
                   }
               }
@@ -591,5 +527,74 @@ class CollapsibleIfStatementsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeOuterIfWithElse() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(boolean a, boolean b) {
+                          if (a) {
+                              if (b) {
+                                  System.out.println("yes");
+                              }
+                          } else {
+                              System.out.println("no");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeInnerIfWithElse() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(boolean a, boolean b) {
+                          if (a) {
+                              if (b) {
+                                  System.out.println("yes");
+                              } else {
+                                  System.out.println("no");
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenBlockHasMultipleStatements() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(boolean a, boolean b) {
+                          if (a) {
+                              System.out.println("before");
+                              if (b) {
+                                  System.out.println("inner");
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

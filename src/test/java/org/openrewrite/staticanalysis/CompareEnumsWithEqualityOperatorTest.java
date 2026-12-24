@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -30,44 +31,32 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
         spec.recipe(new CompareEnumsWithEqualityOperator());
     }
 
+    @DocumentExample
+    @SuppressWarnings("StatementWithEmptyBody")
     @Test
-    void keepExplicitSuperReceivers() {
+    void changeEnumEquals() {
         rewriteRun(
+          enumA,
           //language=java
           java(
             """
-              enum Example {
-                  ONE;
-
-                  boolean same(Object other) {
-                      return super.equals(other);
-                  }
-
-                  boolean different(Object other) {
-                      return !super.equals(other);
+              import a.A;
+              class Test {
+                  void method(A arg0) {
+                      if (A.FOO.equals(arg0)) {
+                      }
+                      if (arg0.equals(A.FOO)) {
+                      }
                   }
               }
-              """
-          )
-        );
-    }
-
-    @Test
-    void keepQualifiedSuperReceivers() {
-        rewriteRun(
-          //language=java
-          java(
+              """,
             """
-              enum Example {
-                  ONE;
-
-                  class Nested {
-                      boolean same(Object other) {
-                          return Example.super.equals(other);
+              import a.A;
+              class Test {
+                  void method(A arg0) {
+                      if (A.FOO == arg0) {
                       }
-
-                      boolean different(Object other) {
-                          return !Example.super.equals(other);
+                      if (arg0 == A.FOO) {
                       }
                   }
               }
@@ -126,33 +115,6 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
     );
 
     @Test
-    void keepEqualsForIncomparableOperands() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  enum First { VALUE }
-                  enum Second { VALUE }
-
-                  boolean otherEnum() {
-                      return First.VALUE.equals(Second.VALUE);
-                  }
-
-                  boolean string() {
-                      return First.VALUE.equals("VALUE");
-                  }
-
-                  boolean primitive() {
-                      return First.VALUE.equals(1);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void compareAssignableReferenceOperands() {
         rewriteRun(
           enumA,
@@ -183,40 +145,6 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
 
                   <E extends Enum<E>> boolean generic(E left, E right) {
                       return left == right;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @DocumentExample
-    @SuppressWarnings("StatementWithEmptyBody")
-    @Test
-    void changeEnumEquals() {
-        rewriteRun(
-          enumA,
-          //language=java
-          java(
-            """
-              import a.A;
-              class Test {
-                  void method(A arg0) {
-                      if (A.FOO.equals(arg0)) {
-                      }
-                      if (arg0.equals(A.FOO)) {
-                      }
-                  }
-              }
-              """,
-            """
-              import a.A;
-              class Test {
-                  void method(A arg0) {
-                      if (A.FOO == arg0) {
-                      }
-                      if (arg0 == A.FOO) {
-                      }
                   }
               }
               """
@@ -384,25 +312,6 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
               }
               """
           ));
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/143")
-    @Test
-    void noSelect() {
-        rewriteRun(
-          //language=java
-          java(
-                """
-            package a;
-            public enum A {
-                FOO, BAR, BUZ;
-                boolean isFoo() {
-                    return equals(FOO);
-                }
-            }
-            """
-          )
-        );
     }
 
     // Enum equals() calls inside a negated, parenthesized || expression
@@ -648,22 +557,118 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
         );
     }
 
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    @Test
-    void doNotChangeExpressionStatement() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.concurrent.TimeUnit;
+    @Nested
+    class NoChange {
 
-              class A {
-                  void foo(TimeUnit a, TimeUnit b) {
-                      a.equals(b);
+        @Test
+        void keepExplicitSuperReceivers() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  enum Example {
+                      ONE;
+
+                      boolean same(Object other) {
+                          return super.equals(other);
+                      }
+
+                      boolean different(Object other) {
+                          return !super.equals(other);
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepQualifiedSuperReceivers() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  enum Example {
+                      ONE;
+
+                      class Nested {
+                          boolean same(Object other) {
+                              return Example.super.equals(other);
+                          }
+
+                          boolean different(Object other) {
+                              return !Example.super.equals(other);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepEqualsForIncomparableOperands() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      enum First { VALUE }
+                      enum Second { VALUE }
+
+                      boolean otherEnum() {
+                          return First.VALUE.equals(Second.VALUE);
+                      }
+
+                      boolean string() {
+                          return First.VALUE.equals("VALUE");
+                      }
+
+                      boolean primitive() {
+                          return First.VALUE.equals(1);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/143")
+        @Test
+        void noSelect() {
+            rewriteRun(
+              //language=java
+              java(
+                    """
+                package a;
+                public enum A {
+                    FOO, BAR, BUZ;
+                    boolean isFoo() {
+                        return equals(FOO);
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @SuppressWarnings("ResultOfMethodCallIgnored")
+        @Test
+        void doNotChangeExpressionStatement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.concurrent.TimeUnit;
+
+                  class A {
+                      void foo(TimeUnit a, TimeUnit b) {
+                          a.equals(b);
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

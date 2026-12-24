@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -94,60 +95,64 @@ class NoEqualityInForConditionTest implements RewriteTest {
         );
     }
 
-    @Test
-    void allowNullCheck() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int[] arr;
-                  void test() {
-                      for (int i = 0; arr[i] == null; i++) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void retainCharComparison() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int[] arr;
-                  void test() {
-                      for (int i = 0; arr[i] != '\\n'; i++) {
+        @Test
+        void allowNullCheck() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int[] arr;
+                      void test() {
+                          for (int i = 0; arr[i] == null; i++) {
+                          }
                       }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void retainMismatchedComparison() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int x;
-                  void test() {
-                      int y = 9;
-                      for (int x = 0; y != 10; x++) {
-                      }
-                      for (int x = 0; this.x != 10; x++) {
+        @Test
+        void retainCharComparison() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int[] arr;
+                      void test() {
+                          for (int i = 0; arr[i] != '\\n'; i++) {
+                          }
                       }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainMismatchedComparison() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int x;
+                      void test() {
+                          int y = 9;
+                          for (int x = 0; y != 10; x++) {
+                          }
+                          for (int x = 0; this.x != 10; x++) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

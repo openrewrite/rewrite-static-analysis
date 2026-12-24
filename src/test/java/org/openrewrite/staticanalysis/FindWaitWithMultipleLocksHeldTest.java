@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -130,131 +131,6 @@ class FindWaitWithMultipleLocksHeldTest implements RewriteTest {
     }
 
     @Test
-    void allowsWaitWithSingleMonitor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private final Object lock = new Object();
-
-                  void await() throws InterruptedException {
-                      synchronized (lock) {
-                          lock.wait();
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void allowsWaitInSynchronizedMethodOnly() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  synchronized void await() throws InterruptedException {
-                      wait();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void allowsTimedWaitWithMultipleLocks() {
-        // Timed waits are explicitly out of scope for S3046 — they self-release, so the failure
-        // mode is less severe. Sonar-java's `TwoLocksWaitCheck` matches only `wait()` (0-arg).
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private final Object outer = new Object();
-                  private final Object inner = new Object();
-
-                  void await() throws InterruptedException {
-                      synchronized (outer) {
-                          synchronized (inner) {
-                              inner.wait(1000);
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void allowsWaitInLambdaEscapingOuterLocks() {
-        // Lambda bodies execute deferred, outside the outer sync frames — do not flag.
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private final Object outer = new Object();
-                  private final Object inner = new Object();
-
-                  Runnable make() {
-                      synchronized (outer) {
-                          synchronized (inner) {
-                              return () -> {
-                                  try {
-                                      inner.wait();
-                                  } catch (InterruptedException e) {
-                                      Thread.currentThread().interrupt();
-                                  }
-                              };
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void allowsWaitInAnonymousInnerClassNonSynchronizedMethod() {
-        // Anonymous-class methods reset the lock context — its `run()` doesn't inherit the outer
-        // sync frames.
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private final Object outer = new Object();
-                  private final Object inner = new Object();
-
-                  Runnable make() {
-                      synchronized (outer) {
-                          synchronized (inner) {
-                              return new Runnable() {
-                                  @Override
-                                  public void run() {
-                                      try {
-                                          inner.wait();
-                                      } catch (InterruptedException e) {
-                                          Thread.currentThread().interrupt();
-                                      }
-                                  }
-                              };
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void findsWaitInsideTripleNesting() {
         rewriteRun(
           //language=java
@@ -295,5 +171,134 @@ class FindWaitWithMultipleLocksHeldTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void allowsWaitWithSingleMonitor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private final Object lock = new Object();
+
+                      void await() throws InterruptedException {
+                          synchronized (lock) {
+                              lock.wait();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void allowsWaitInSynchronizedMethodOnly() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      synchronized void await() throws InterruptedException {
+                          wait();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void allowsTimedWaitWithMultipleLocks() {
+            // Timed waits are explicitly out of scope for S3046 — they self-release, so the failure
+            // mode is less severe. Sonar-java's `TwoLocksWaitCheck` matches only `wait()` (0-arg).
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private final Object outer = new Object();
+                      private final Object inner = new Object();
+
+                      void await() throws InterruptedException {
+                          synchronized (outer) {
+                              synchronized (inner) {
+                                  inner.wait(1000);
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void allowsWaitInLambdaEscapingOuterLocks() {
+            // Lambda bodies execute deferred, outside the outer sync frames — do not flag.
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private final Object outer = new Object();
+                      private final Object inner = new Object();
+
+                      Runnable make() {
+                          synchronized (outer) {
+                              synchronized (inner) {
+                                  return () -> {
+                                      try {
+                                          inner.wait();
+                                      } catch (InterruptedException e) {
+                                          Thread.currentThread().interrupt();
+                                      }
+                                  };
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void allowsWaitInAnonymousInnerClassNonSynchronizedMethod() {
+            // Anonymous-class methods reset the lock context — its `run()` doesn't inherit the outer
+            // sync frames.
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private final Object outer = new Object();
+                      private final Object inner = new Object();
+
+                      Runnable make() {
+                          synchronized (outer) {
+                              synchronized (inner) {
+                                  return new Runnable() {
+                                      @Override
+                                      public void run() {
+                                          try {
+                                              inner.wait();
+                                          } catch (InterruptedException e) {
+                                              Thread.currentThread().interrupt();
+                                          }
+                                      }
+                                  };
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
