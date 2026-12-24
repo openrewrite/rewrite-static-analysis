@@ -101,15 +101,6 @@ public class RemoveRedundantTypeCast extends Recipe {
                 JavaType expressionType = visitedTypeCast.getExpression().getType();
                 JavaType castType = visitedTypeCast.getType();
 
-                // A cast on a generic method invocation pins the inferred return type so
-                // an overloaded outer call (e.g. `StringBuilder.append`) resolves unambiguously.
-                if (parentValue instanceof MethodCall) {
-                    if (hasMethodOverloading((MethodCall) parentValue) &&
-                            returnsDeclaredTypeParameter(typeCast.getExpression())) {
-                        return visited;
-                    }
-                }
-
                 // When the cast is an argument to an overloaded method, removing it can
                 // make resolution ambiguous (e.g. `log(String, Object...)` vs
                 // `log(String, Throwable)` selected by `(Object) value`). Bail out before
@@ -117,7 +108,7 @@ public class RemoveRedundantTypeCast extends Recipe {
                 if (parentValue instanceof MethodCall) {
                     MethodCall methodCall = (MethodCall) parentValue;
                     JavaType.Method methodType = methodCall.getMethodType();
-                    if (methodType == null || hasMethodOverloading(methodCall)) {
+                    if (hasMethodOverloading(methodCall)) {
                         return visited;
                     }
                     // `null` is applicable to every reference parameter, so a cast on `null` is what picks
@@ -293,12 +284,10 @@ public class RemoveRedundantTypeCast extends Recipe {
                 // anonymous class delegates to its supertype's constructors, and a subtype can declare
                 // overloads of a method it inherits.
                 JavaType.FullyQualified searchFrom = null;
-                if (call instanceof J.NewClass && ((J.NewClass) call).getClazz() != null) {
-                    searchFrom = TypeUtils.asFullyQualified(((J.NewClass) call).getClazz().getType());
-                } else if (call instanceof J.MethodInvocation && ((J.MethodInvocation) call).getSelect() != null) {
+                if (call instanceof J.MethodInvocation && ((J.MethodInvocation) call).getSelect() != null) {
                     searchFrom = TypeUtils.asFullyQualified(((J.MethodInvocation) call).getSelect().getType());
                 }
-                return declaresCompetingOverload(searchFrom == null ? methodType.getDeclaringType() : searchFrom,
+                return declaresCompetingOverload(searchFrom == null ? declaringType(call, methodType) : searchFrom,
                         methodType, index, new HashSet<>());
             }
 
@@ -398,21 +387,24 @@ public class RemoveRedundantTypeCast extends Recipe {
         if (methodType == null) {
             return true;
         }
-        JavaType.FullyQualified type = methodType.getDeclaringType();
-        if (call instanceof J.NewClass && ((J.NewClass) call).getBody() != null && ((J.NewClass) call).getClazz() != null) {
-            // An anonymous class doesn't list its constructor, which delegates to one of the type it extends
-            type = TypeUtils.asFullyQualified(((J.NewClass) call).getClazz().getType());
-        }
-        if (type == null) {
-            return true;
-        }
         int overloads = 0;
-        for (JavaType.Method method : type.getMethods()) {
+        for (JavaType.Method method : declaringType(call, methodType).getMethods()) {
             if (method.getName().equals(methodType.getName()) &&
                 method.getParameterTypes().size() == methodType.getParameterTypes().size()) {
                 overloads++;
             }
         }
         return overloads != 1;
+    }
+
+    /// An anonymous class doesn't list its constructor, which delegates to one of the type it extends.
+    private static JavaType.FullyQualified declaringType(MethodCall call, JavaType.Method methodType) {
+        if (call instanceof J.NewClass && ((J.NewClass) call).getClazz() != null) {
+            JavaType.FullyQualified type = TypeUtils.asFullyQualified(((J.NewClass) call).getClazz().getType());
+            if (type != null) {
+                return type;
+            }
+        }
+        return methodType.getDeclaringType();
     }
 }
