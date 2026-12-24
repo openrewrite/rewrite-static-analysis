@@ -23,8 +23,10 @@ import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.SourceSpec;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.javascript.Assertions.typescript;
+import static org.openrewrite.kotlin.Assertions.kotlin;
 
 
 class AnnotateNullableMethodsTest implements RewriteTest {
@@ -698,6 +700,47 @@ class AnnotateNullableMethodsTest implements RewriteTest {
               }
             }
             """
+          )
+        );
+    }
+
+    @Test
+    void groovyMethodReturningNull() {
+        rewriteRun(
+          //language=groovy
+          groovy(
+            """
+              class A {
+                  public String maybe() {
+                      return null
+                  }
+              }
+              """,
+            """
+              import org.jspecify.annotations.Nullable
+
+              class A {
+                  public @Nullable String maybe() {
+                      return null
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotChangeKotlinFunctionReturningNull() {
+        rewriteRun(
+          //language=kotlin
+          kotlin(
+            """
+              class A {
+                  public fun maybe(): String? {
+                      return null
+                  }
+              }
+              """
           )
         );
     }

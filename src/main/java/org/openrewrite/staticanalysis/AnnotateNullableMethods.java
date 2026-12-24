@@ -21,8 +21,9 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.java.*;
 import org.openrewrite.java.tree.*;
+import org.openrewrite.staticanalysis.groovy.GroovyFileChecker;
+import org.openrewrite.staticanalysis.java.JavaFileChecker;
 import org.openrewrite.staticanalysis.java.MoveFieldAnnotationToType;
-import org.openrewrite.staticanalysis.javascript.JavascriptFileChecker;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -148,7 +149,7 @@ public class AnnotateNullableMethods extends Recipe {
                 return ann.getSimpleName().toLowerCase(Locale.ROOT).contains("null");
             }
         };
-        return Preconditions.check(Preconditions.not(new JavascriptFileChecker<>()), Repeat.repeatUntilStable(javaIsoVisitor, 5));
+        return Preconditions.check(Preconditions.or(new JavaFileChecker<>(), new GroovyFileChecker<>()), Repeat.repeatUntilStable(javaIsoVisitor, 5));
     }
 
     private static class FindNullableReturnStatements extends JavaIsoVisitor<AtomicBoolean> {
