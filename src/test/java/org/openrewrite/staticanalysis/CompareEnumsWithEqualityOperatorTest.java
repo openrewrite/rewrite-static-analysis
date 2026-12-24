@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -28,52 +29,6 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new CompareEnumsWithEqualityOperator());
-    }
-
-    @Test
-    void keepExplicitSuperReceivers() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              enum Example {
-                  ONE;
-
-                  boolean same(Object other) {
-                      return super.equals(other);
-                  }
-
-                  boolean different(Object other) {
-                      return !super.equals(other);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void keepQualifiedSuperReceivers() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              enum Example {
-                  ONE;
-
-                  class Nested {
-                      boolean same(Object other) {
-                          return Example.super.equals(other);
-                      }
-
-                      boolean different(Object other) {
-                          return !Example.super.equals(other);
-                      }
-                  }
-              }
-              """
-          )
-        );
     }
 
     @Test
@@ -124,33 +79,6 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
         }
         """
     );
-
-    @Test
-    void keepEqualsForIncomparableOperands() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  enum First { VALUE }
-                  enum Second { VALUE }
-
-                  boolean otherEnum() {
-                      return First.VALUE.equals(Second.VALUE);
-                  }
-
-                  boolean string() {
-                      return First.VALUE.equals("VALUE");
-                  }
-
-                  boolean primitive() {
-                      return First.VALUE.equals(1);
-                  }
-              }
-              """
-          )
-        );
-    }
 
     @Test
     void compareAssignableReferenceOperands() {
@@ -384,25 +312,6 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
               }
               """
           ));
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/143")
-    @Test
-    void noSelect() {
-        rewriteRun(
-          //language=java
-          java(
-                """
-            package a;
-            public enum A {
-                FOO, BAR, BUZ;
-                boolean isFoo() {
-                    return equals(FOO);
-                }
-            }
-            """
-          )
-        );
     }
 
     // Enum equals() calls inside a negated, parenthesized || expression
@@ -648,22 +557,118 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
         );
     }
 
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    @Test
-    void doNotChangeExpressionStatement() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.concurrent.TimeUnit;
+    @Nested
+    class NoChange {
 
-              class A {
-                  void foo(TimeUnit a, TimeUnit b) {
-                      a.equals(b);
+        @Test
+        void keepExplicitSuperReceivers() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  enum Example {
+                      ONE;
+
+                      boolean same(Object other) {
+                          return super.equals(other);
+                      }
+
+                      boolean different(Object other) {
+                          return !super.equals(other);
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepQualifiedSuperReceivers() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  enum Example {
+                      ONE;
+
+                      class Nested {
+                          boolean same(Object other) {
+                              return Example.super.equals(other);
+                          }
+
+                          boolean different(Object other) {
+                              return !Example.super.equals(other);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepEqualsForIncomparableOperands() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      enum First { VALUE }
+                      enum Second { VALUE }
+
+                      boolean otherEnum() {
+                          return First.VALUE.equals(Second.VALUE);
+                      }
+
+                      boolean string() {
+                          return First.VALUE.equals("VALUE");
+                      }
+
+                      boolean primitive() {
+                          return First.VALUE.equals(1);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/143")
+        @Test
+        void noSelect() {
+            rewriteRun(
+              //language=java
+              java(
+                    """
+                package a;
+                public enum A {
+                    FOO, BAR, BUZ;
+                    boolean isFoo() {
+                        return equals(FOO);
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @SuppressWarnings("ResultOfMethodCallIgnored")
+        @Test
+        void doNotChangeExpressionStatement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.concurrent.TimeUnit;
+
+                  class A {
+                      void foo(TimeUnit a, TimeUnit b) {
+                          a.equals(b);
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

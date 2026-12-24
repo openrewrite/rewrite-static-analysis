@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -29,73 +30,6 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new RemoveRedundantNullCheckBeforeLiteralEquals());
-    }
-
-    @Test
-    void retainEffectfulRepeatedCalls() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  int calls;
-
-                  String next() {
-                      return ++calls == 1 ? "expected" : null;
-                  }
-
-                  boolean direct() {
-                      return next() != null && "expected".equals(next());
-                  }
-
-                  boolean reversed() {
-                      return null != next() && "expected".equals(next());
-                  }
-
-                  boolean chained(boolean enabled) {
-                      return enabled && next() != null && "expected".equals(next());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainEffectfulFieldQualifiers() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  int calls;
-                  String value;
-
-                  A next() {
-                      calls++;
-                      return this;
-                  }
-
-                  boolean test() {
-                      return next().value != null && "expected".equals(next().value);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainImplicitToStringCalls() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  boolean test(Object value) {
-                      return (value + "") != null && "expected".equals(value + "");
-                  }
-              }
-              """
-          )
-        );
     }
 
     @Test
@@ -125,28 +59,6 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
 
                   boolean qualified() {
                       return "expected".equals(this.value);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainGettersWhoseVisibleBodyHasEffects() {
-        rewriteRun(
-          java(
-            """
-              class A {
-                  int calls;
-
-                  String getValue() {
-                      calls++;
-                      return "expected";
-                  }
-
-                  boolean test() {
-                      return getValue() != null && "expected".equals(getValue());
                   }
               }
               """
@@ -313,46 +225,6 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void retainEffectfulExplicitRecordAccessors() {
-        rewriteRun(
-          java(
-            """
-              record R(String value) {
-                  static int calls;
-
-                  public String value() {
-                      calls++;
-                      return value;
-                  }
-
-                  boolean test() {
-                      return value() != null && "x".equals(value());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainUnknownNonGetterCalls() {
-        rewriteRun(
-          java(
-            """
-              interface Values {
-                  String next();
-              }
-              class A {
-                  boolean test(Values values) {
-                      return values.next() != null && "x".equals(values.next());
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @DocumentExample
     @Test
     void removeRedundantNullCheck() {
@@ -475,132 +347,6 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenDifferentVariables() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s, String other) {
-                      if (s != null && "test".equals(other)) {
-                          System.out.println("Different variables");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenNotNullCheck() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s) {
-                      if (s == null && "test".equals(s)) {
-                          System.out.println("Won't execute");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenNotLiteralEquals() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s, String other) {
-                      if (s != null && s.equals(other)) {
-                          System.out.println("Not a literal");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenNotEqualsMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s) {
-                      if (s != null && s.length() > 0) {
-                          System.out.println("Not equals method");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenOnlyEqualsCheck() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s) {
-                      if ("test".equals(s)) {
-                          System.out.println("Already optimal");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenOrOperator() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s) {
-                      if (s != null || "test".equals(s)) {
-                          System.out.println("Or operator");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenWrongOrder() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s) {
-                      if ("test".equals(s) && s != null) {
-                          System.out.println("Wrong order");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void removeRedundantNullCheckWithTwoVariables() {
         rewriteRun(
           //language=java
@@ -681,39 +427,298 @@ class RemoveRedundantNullCheckBeforeLiteralEqualsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeWithNonStringLiteral() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(Integer i) {
-                      if (i != null && Integer.valueOf(5).equals(i)) {
-                          System.out.println("Not a string literal");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangeWhenVariableReceiverEquals() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s, String other) {
-                      if (s != null && s.equals("literal")) {
-                          System.out.println("Variable receiver, not literal");
+        @Test
+        void retainEffectfulRepeatedCalls() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      int calls;
+
+                      String next() {
+                          return ++calls == 1 ? "expected" : null;
+                      }
+
+                      boolean direct() {
+                          return next() != null && "expected".equals(next());
+                      }
+
+                      boolean reversed() {
+                          return null != next() && "expected".equals(next());
+                      }
+
+                      boolean chained(boolean enabled) {
+                          return enabled && next() != null && "expected".equals(next());
                       }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainEffectfulFieldQualifiers() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      int calls;
+                      String value;
+
+                      A next() {
+                          calls++;
+                          return this;
+                      }
+
+                      boolean test() {
+                          return next().value != null && "expected".equals(next().value);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainImplicitToStringCalls() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      boolean test(Object value) {
+                          return (value + "") != null && "expected".equals(value + "");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainGettersWhoseVisibleBodyHasEffects() {
+            rewriteRun(
+              java(
+                """
+                  class A {
+                      int calls;
+
+                      String getValue() {
+                          calls++;
+                          return "expected";
+                      }
+
+                      boolean test() {
+                          return getValue() != null && "expected".equals(getValue());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainEffectfulExplicitRecordAccessors() {
+            rewriteRun(
+              java(
+                """
+                  record R(String value) {
+                      static int calls;
+
+                      public String value() {
+                          calls++;
+                          return value;
+                      }
+
+                      boolean test() {
+                          return value() != null && "x".equals(value());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainUnknownNonGetterCalls() {
+            rewriteRun(
+              java(
+                """
+                  interface Values {
+                      String next();
+                  }
+                  class A {
+                      boolean test(Values values) {
+                          return values.next() != null && "x".equals(values.next());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenDifferentVariables() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(String s, String other) {
+                          if (s != null && "test".equals(other)) {
+                              System.out.println("Different variables");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenNotNullCheck() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(String s) {
+                          if (s == null && "test".equals(s)) {
+                              System.out.println("Won't execute");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenNotLiteralEquals() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(String s, String other) {
+                          if (s != null && s.equals(other)) {
+                              System.out.println("Not a literal");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenNotEqualsMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(String s) {
+                          if (s != null && s.length() > 0) {
+                              System.out.println("Not equals method");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenOnlyEqualsCheck() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(String s) {
+                          if ("test".equals(s)) {
+                              System.out.println("Already optimal");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenOrOperator() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(String s) {
+                          if (s != null || "test".equals(s)) {
+                              System.out.println("Or operator");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenWrongOrder() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(String s) {
+                          if ("test".equals(s) && s != null) {
+                              System.out.println("Wrong order");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWithNonStringLiteral() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(Integer i) {
+                          if (i != null && Integer.valueOf(5).equals(i)) {
+                              System.out.println("Not a string literal");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenVariableReceiverEquals() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(String s, String other) {
+                          if (s != null && s.equals("literal")) {
+                              System.out.println("Variable receiver, not literal");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

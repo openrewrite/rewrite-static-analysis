@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -149,63 +150,6 @@ class SimplifyArraysAsListTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeArrayWithExplicitSize() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
-
-              class Test {
-                  void method() {
-                      List<String> list = Arrays.asList(new String[3]);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeExistingVarargs() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
-
-              class Test {
-                  void method() {
-                      List<String> list = Arrays.asList("a", "b", "c");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeArrayVariable() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
-
-              class Test {
-                  void method(String[] args) {
-                      List<String> list = Arrays.asList(args);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void simplifyNestedMethodCall() {
         rewriteRun(
           //language=java
@@ -277,83 +221,6 @@ class SimplifyArraysAsListTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeMultiDimensionalArrayWithInitializer() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
-
-              class Test {
-                  void method() {
-                      List<String[]> list = Arrays.asList(new String[][]{{"a", "b"}, {"c", "d"}});
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMultiDimensionalArrayWithExplicitDimensions() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
-
-              class Test {
-                  void method() {
-                      List<String[]> list = Arrays.asList(new String[2][3]);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
-    @Test
-    void doNotChangePrimitiveArray() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
-
-              class Test {
-                  void method() {
-                      List<int[]> list = Arrays.asList(new int[]{1, 2});
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeSingleNullElement() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
-
-              class Test {
-                  void method() {
-                      List<Object> list = Arrays.asList(new Object[]{null});
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void simplifyArrayWithMultipleNullElements() {
         rewriteRun(
           //language=java
@@ -409,5 +276,143 @@ class SimplifyArraysAsListTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeArrayWithExplicitSize() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      void method() {
+                          List<String> list = Arrays.asList(new String[3]);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeExistingVarargs() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      void method() {
+                          List<String> list = Arrays.asList("a", "b", "c");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeArrayVariable() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      void method(String[] args) {
+                          List<String> list = Arrays.asList(args);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMultiDimensionalArrayWithInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      void method() {
+                          List<String[]> list = Arrays.asList(new String[][]{{"a", "b"}, {"c", "d"}});
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMultiDimensionalArrayWithExplicitDimensions() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      void method() {
+                          List<String[]> list = Arrays.asList(new String[2][3]);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void doNotChangePrimitiveArray() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      void method() {
+                          List<int[]> list = Arrays.asList(new int[]{1, 2});
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeSingleNullElement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      void method() {
+                          List<Object> list = Arrays.asList(new Object[]{null});
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

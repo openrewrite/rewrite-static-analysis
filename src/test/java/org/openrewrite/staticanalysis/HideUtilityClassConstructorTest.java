@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -69,22 +70,6 @@ class HideUtilityClassConstructorTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/1780")
-    @SuppressWarnings("UnnecessaryModifier")
-    @Test
-    void doNotAddConstructorToInterface() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public interface A {
-                  public static final String utility = "";
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void changePackagePrivateConstructorToPrivate() {
         rewriteRun(
@@ -106,39 +91,6 @@ class HideUtilityClassConstructorTest implements RewriteTest {
 
                   public static void utility() {
                   }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void identifyUtilityClassesWithProtectedConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  protected A() {
-                  }
-
-                  public static void utility() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeInapplicableNestedClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  private A() {}
-                  public static String foo() { return "foo"; }
               }
               """
           )
@@ -249,25 +201,6 @@ class HideUtilityClassConstructorTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/538")
-    @Test
-    void ignoreClassesWithMainMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package a;
-
-              public class A {
-                  public static void main(String[] args) {
-                      // SpringApplication.run(A.class, args);
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void identifyUtilityClassesOnlyStaticFields() {
         rewriteRun(
@@ -287,80 +220,6 @@ class HideUtilityClassConstructorTest implements RewriteTest {
                   }
 
                   public static int a;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void identifyNonUtilityClassesWhenImplementsInterface() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public interface B {
-                  static void utility() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              public class A implements B {
-                  public A() {
-                  }
-
-                  public static void utility() {
-                      B.utility();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void identifyNonUtilityClassesWhenExtendsClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class B {
-                  public static void utility() {}
-              }
-              """,
-            SourceSpec::skip
-          ),
-          //language=java
-          java(
-            """
-              public class A extends B {
-                  public A() {
-                  }
-
-                  public static void doSomething() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void identifyNonUtilityClassesMixedFields() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public A() {
-                  }
-
-                  public int a;
-
-                  public static int b;
               }
               """
           )
@@ -441,140 +300,6 @@ class HideUtilityClassConstructorTest implements RewriteTest {
         );
     }
 
-    @Test
-    void identifyNonUtilityClassesMixedMethods() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public A() {
-                  }
-
-                  public static void someStatic() {
-                  }
-
-                  public void notStatic() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/1060")
-    @Test
-    void identifyAbstractClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public abstract class A {
-                  public A() {
-                  }
-
-                  public static void someStatic1() {
-                  }
-
-                  public static void someStatic2() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void identifyNonUtilityClassesOnlyPublicConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public A() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void identifyNonUtilityClassesTotallyEmpty() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/729")
-    @Test
-    void doNotChangeSpringConfigurationClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package org.springframework.context.annotation;
-              public @interface Configuration {}
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.springframework.context.annotation.Configuration;
-
-              @Configuration
-              class MyConfig {
-                  public static String someBean() {
-                      return "bean";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/729")
-    @Test
-    void doNotChangeSpringTestConfigurationClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package org.springframework.context.annotation;
-              public @interface Configuration {}
-              """
-          ),
-          //language=java
-          java(
-            """
-              package org.springframework.boot.test.context;
-              import org.springframework.context.annotation.Configuration;
-              @Configuration
-              public @interface TestConfiguration {}
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.springframework.boot.test.context.TestConfiguration;
-
-              @TestConfiguration
-              class MyTestConfig {
-                  public static String someBean() {
-                      return "bean";
-                  }
-              }
-              """
-          )
-        );
-    }
-
     private static Consumer<RecipeSpec> hideUtilityClassConstructor(String... ignoreIfAnnotatedBy) {
         return spec -> spec.parser(JavaParser.fromJavaVersion().styles(
           List.of(
@@ -647,72 +372,352 @@ class HideUtilityClassConstructorTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/1058")
-    @Test
-    void doesNotChangePackagePrivateEnumConstructorToPrivate() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public enum SomeEnum {
-                  A,B,C;
+    @Nested
+    class NoChange {
 
-                  SomeEnum() {
+        @Issue("https://github.com/openrewrite/rewrite/issues/1780")
+        @SuppressWarnings("UnnecessaryModifier")
+        @Test
+        void doNotAddConstructorToInterface() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public interface A {
+                      public static final String utility = "";
                   }
+                  """
+              )
+            );
+        }
 
-                  public static void utility() {
+        @Test
+        void identifyUtilityClassesWithProtectedConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      protected A() {
+                      }
+
+                      public static void utility() {
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/1058")
-    @Test
-    void enumClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public enum SomeEnum {
-                  A,B,C;
-
-                  public static void utility() {
+        @Test
+        void doNotChangeInapplicableNestedClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      private A() {}
+                      public static String foo() { return "foo"; }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/1058")
-    @Test
-    void emptyRecord() {
-        rewriteRun(
-          version(java(
-            """
-              public record SomeRecord(String component) {
-                  static void utility() {
-                  }
-              }
-              """
-          ), 17)
-        );
-    }
+        @Issue("https://github.com/openrewrite/rewrite/issues/538")
+        @Test
+        void ignoreClassesWithMainMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package a;
 
-    @Test
-    void doNotChangeTypeScriptUtilityClass() {
-        rewriteRun(
-          //language=typescript
-          typescript(
-            """
-              class Utils {
-                  static foo(): void {
+                  public class A {
+                      public static void main(String[] args) {
+                          // SpringApplication.run(A.class, args);
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void identifyNonUtilityClassesWhenImplementsInterface() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public interface B {
+                      static void utility() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  public class A implements B {
+                      public A() {
+                      }
+
+                      public static void utility() {
+                          B.utility();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void identifyNonUtilityClassesWhenExtendsClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class B {
+                      public static void utility() {}
+                  }
+                  """,
+                SourceSpec::skip
+              ),
+              //language=java
+              java(
+                """
+                  public class A extends B {
+                      public A() {
+                      }
+
+                      public static void doSomething() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void identifyNonUtilityClassesMixedFields() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public A() {
+                      }
+
+                      public int a;
+
+                      public static int b;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void identifyNonUtilityClassesMixedMethods() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public A() {
+                      }
+
+                      public static void someStatic() {
+                      }
+
+                      public void notStatic() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1060")
+        @Test
+        void identifyAbstractClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public abstract class A {
+                      public A() {
+                      }
+
+                      public static void someStatic1() {
+                      }
+
+                      public static void someStatic2() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void identifyNonUtilityClassesOnlyPublicConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      public A() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void identifyNonUtilityClassesTotallyEmpty() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/729")
+        @Test
+        void doNotChangeSpringConfigurationClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package org.springframework.context.annotation;
+                  public @interface Configuration {}
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.springframework.context.annotation.Configuration;
+
+                  @Configuration
+                  class MyConfig {
+                      public static String someBean() {
+                          return "bean";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/729")
+        @Test
+        void doNotChangeSpringTestConfigurationClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package org.springframework.context.annotation;
+                  public @interface Configuration {}
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  package org.springframework.boot.test.context;
+                  import org.springframework.context.annotation.Configuration;
+                  @Configuration
+                  public @interface TestConfiguration {}
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.springframework.boot.test.context.TestConfiguration;
+
+                  @TestConfiguration
+                  class MyTestConfig {
+                      public static String someBean() {
+                          return "bean";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1058")
+        @Test
+        void doesNotChangePackagePrivateEnumConstructorToPrivate() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public enum SomeEnum {
+                      A,B,C;
+
+                      SomeEnum() {
+                      }
+
+                      public static void utility() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1058")
+        @Test
+        void enumClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public enum SomeEnum {
+                      A,B,C;
+
+                      public static void utility() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1058")
+        @Test
+        void emptyRecord() {
+            rewriteRun(
+              version(java(
+                """
+                  public record SomeRecord(String component) {
+                      static void utility() {
+                      }
+                  }
+                  """
+              ), 17)
+            );
+        }
+
+        @Test
+        void doNotChangeTypeScriptUtilityClass() {
+            rewriteRun(
+              //language=typescript
+              typescript(
+                """
+                  class Utils {
+                      static foo(): void {
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

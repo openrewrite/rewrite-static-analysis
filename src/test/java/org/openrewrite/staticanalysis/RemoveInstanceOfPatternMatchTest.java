@@ -16,6 +16,7 @@
 package org.openrewrite.staticanalysis;
 
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaIsoVisitor;
@@ -654,72 +655,6 @@ class RemoveInstanceOfPatternMatchTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangePatternUsedAfterIf() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-              package com.example;
-
-              class Example {
-                  public void test(Object obj) {
-                      if (!(obj instanceof String str)) {
-                          throw new IllegalArgumentException();
-                      }
-                      System.out.println(str.length());
-                  }
-              }
-              """
-            ),
-            14));
-    }
-
-    @Test
-    void doNotChangePatternInsideIfBranch() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-              class Example {
-                  void test(Object o, boolean b) {
-                      if (b) {
-                          System.out.println();
-                          while (o instanceof String s) {
-                              System.out.println(s);
-                              o = null;
-                          }
-                      }
-                  }
-              }
-              """
-            ),
-            14));
-    }
-
-    @Test
-    void doNotChangeRecordPattern() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-              class Example {
-                  record Point(int x, int y) {}
-
-                  void test(Object o) {
-                      if (o instanceof Point(int x, int y)) {
-                          System.out.println(x + y);
-                      }
-                  }
-              }
-              """
-            ),
-            21));
-    }
-
-    @Test
     void twoPatternVariablesUsedInElse() {
         rewriteRun(
           version(
@@ -1244,27 +1179,97 @@ class RemoveInstanceOfPatternMatchTest implements RewriteTest {
             14));
     }
 
-    @Test
-    void doNotChangeKotlin() {
-        rewriteRun(
-          version(
-            kotlin(
-              """
-              package com.talk2duck.gradle.buildcache
+    @Nested
+    class NoChange {
 
-              import org.gradle.caching.BuildCacheEntryReader
-              import org.gradle.caching.BuildCacheEntryWriter
+        @Test
+        void doNotChangePatternUsedAfterIf() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                  package com.example;
 
-              class S3BuildCacheService {
-                  fun check(obj: Any) {
-                      if (obj is String) {
-                          println(obj)
+                  class Example {
+                      public void test(Object obj) {
+                          if (!(obj instanceof String str)) {
+                              throw new IllegalArgumentException();
+                          }
+                          System.out.println(str.length());
                       }
                   }
-              }
-              """
-            ),
-            14));
+                  """
+                ),
+                14));
+        }
+
+        @Test
+        void doNotChangePatternInsideIfBranch() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                  class Example {
+                      void test(Object o, boolean b) {
+                          if (b) {
+                              System.out.println();
+                              while (o instanceof String s) {
+                                  System.out.println(s);
+                                  o = null;
+                              }
+                          }
+                      }
+                  }
+                  """
+                ),
+                14));
+        }
+
+        @Test
+        void doNotChangeRecordPattern() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                  class Example {
+                      record Point(int x, int y) {}
+
+                      void test(Object o) {
+                          if (o instanceof Point(int x, int y)) {
+                              System.out.println(x + y);
+                          }
+                      }
+                  }
+                  """
+                ),
+                21));
+        }
+
+        @Test
+        void doNotChangeKotlin() {
+            rewriteRun(
+              version(
+                kotlin(
+                  """
+                  package com.talk2duck.gradle.buildcache
+
+                  import org.gradle.caching.BuildCacheEntryReader
+                  import org.gradle.caching.BuildCacheEntryWriter
+
+                  class S3BuildCacheService {
+                      fun check(obj: Any) {
+                          if (obj is String) {
+                              println(obj)
+                          }
+                      }
+                  }
+                  """
+                ),
+                14));
+        }
     }
 
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -58,106 +59,6 @@ class NoFinalizerTest implements RewriteTest {
 
                   protected void finalize(Object param) throws Throwable {
                       super.finalize();
-                  }
-              }
-              """
-          )
-        );
-    }
-    @Test
-    void retainExplicitCrossFileCall() {
-        rewriteRun(
-          java(
-            """
-              package example;
-              class AutoCloseInputStream {
-                  @Override
-                  protected void finalize() throws Throwable {
-                      super.finalize();
-                  }
-              }
-              """
-          ),
-          java(
-            """
-              package example;
-              class StreamTest {
-                  void close(AutoCloseInputStream stream) throws Throwable {
-                      stream.finalize();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainMethodReferenceAndInheritedFinalizer() {
-        rewriteRun(
-          java(
-            """
-              package example;
-              class Parent {
-                  @Override
-                  public void finalize() {}
-              }
-              class Child extends Parent {}
-              """
-          ),
-          java(
-            """
-              package example;
-              class Caller {
-                  Runnable cleanup(Child child) {
-                      return child::finalize;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainSuperFinalizerOfExplicitlyCalledOverride() {
-        rewriteRun(
-          java(
-            """
-              class Parent {
-                  @Override
-                  public void finalize() {}
-              }
-              class Child extends Parent {
-                  @Override
-                  public void finalize() {
-                      super.finalize();
-                  }
-              }
-              class Caller {
-                  void cleanup(Child child) {
-                      child.finalize();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainOverridesOfExplicitlyCalledBaseMethod() {
-        rewriteRun(
-          java(
-            """
-              class Parent {
-                  @Override
-                  public void finalize() {}
-              }
-              class Child extends Parent {
-                  @Override
-                  public void finalize() {}
-              }
-              class Caller {
-                  void cleanup(Parent parent) {
-                      parent.finalize();
                   }
               }
               """
@@ -227,6 +128,110 @@ class NoFinalizerTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+        @Test
+        void retainExplicitCrossFileCall() {
+            rewriteRun(
+              java(
+                """
+                  package example;
+                  class AutoCloseInputStream {
+                      @Override
+                      protected void finalize() throws Throwable {
+                          super.finalize();
+                      }
+                  }
+                  """
+              ),
+              java(
+                """
+                  package example;
+                  class StreamTest {
+                      void close(AutoCloseInputStream stream) throws Throwable {
+                          stream.finalize();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainMethodReferenceAndInheritedFinalizer() {
+            rewriteRun(
+              java(
+                """
+                  package example;
+                  class Parent {
+                      @Override
+                      public void finalize() {}
+                  }
+                  class Child extends Parent {}
+                  """
+              ),
+              java(
+                """
+                  package example;
+                  class Caller {
+                      Runnable cleanup(Child child) {
+                          return child::finalize;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainSuperFinalizerOfExplicitlyCalledOverride() {
+            rewriteRun(
+              java(
+                """
+                  class Parent {
+                      @Override
+                      public void finalize() {}
+                  }
+                  class Child extends Parent {
+                      @Override
+                      public void finalize() {
+                          super.finalize();
+                      }
+                  }
+                  class Caller {
+                      void cleanup(Child child) {
+                          child.finalize();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainOverridesOfExplicitlyCalledBaseMethod() {
+            rewriteRun(
+              java(
+                """
+                  class Parent {
+                      @Override
+                      public void finalize() {}
+                  }
+                  class Child extends Parent {
+                      @Override
+                      public void finalize() {}
+                  }
+                  class Caller {
+                      void cleanup(Parent parent) {
+                          parent.finalize();
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -370,79 +371,83 @@ class PreferEqualityComparisonOverDifferenceCheckTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotChangeNonZeroComparisons() {
-        rewriteRun(
-          java(
-            """
-            class Test {
-                boolean test(int a, int b) {
-                    return a - b == 1;
-                }
-            }
-            """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doesNotChangeNonSubtractionComparisons() {
-        rewriteRun(
-          java(
-            """
-            class Test {
-                boolean test(int a, int b) {
-                    return a + b == 0;
+        @Test
+        void doesNotChangeNonZeroComparisons() {
+            rewriteRun(
+              java(
+                """
+                class Test {
+                    boolean test(int a, int b) {
+                        return a - b == 1;
+                    }
                 }
-            }
-            """
-          )
-        );
-    }
+                """
+              )
+            );
+        }
 
-    @Test
-    void doesNotChangeFloatComparisonWhenPrecisionMatters() {
-        rewriteRun(
-          java(
-            """
-            class Test {
-                boolean test(float a, float b) {
-                    return a - b == 0.00001f;
+        @Test
+        void doesNotChangeNonSubtractionComparisons() {
+            rewriteRun(
+              java(
+                """
+                class Test {
+                    boolean test(int a, int b) {
+                        return a + b == 0;
+                    }
                 }
-            }
-            """
-          )
-        );
-    }
+                """
+              )
+            );
+        }
 
-    @Test
-    void doesNotChangeLessThanNonZeroComparison() {
-        rewriteRun(
-          java(
-            """
-            class Test {
-                boolean test(int a, int b) {
-                    return a - b < 1;
+        @Test
+        void doesNotChangeFloatComparisonWhenPrecisionMatters() {
+            rewriteRun(
+              java(
+                """
+                class Test {
+                    boolean test(float a, float b) {
+                        return a - b == 0.00001f;
+                    }
                 }
-            }
-            """
-          )
-        );
-    }
+                """
+              )
+            );
+        }
 
-    @Test
-    void doesNotChangeMoreThanNonZeroComparison() {
-        rewriteRun(
-          java(
-            """
-            class Test {
-                boolean test(int a, int b) {
-                    return a - b > 1;
+        @Test
+        void doesNotChangeLessThanNonZeroComparison() {
+            rewriteRun(
+              java(
+                """
+                class Test {
+                    boolean test(int a, int b) {
+                        return a - b < 1;
+                    }
                 }
-            }
-            """
-          )
-        );
+                """
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeMoreThanNonZeroComparison() {
+            rewriteRun(
+              java(
+                """
+                class Test {
+                    boolean test(int a, int b) {
+                        return a - b > 1;
+                    }
+                }
+                """
+              )
+            );
+        }
     }
 
 }

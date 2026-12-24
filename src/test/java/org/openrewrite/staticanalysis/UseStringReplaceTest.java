@@ -16,6 +16,7 @@
 package org.openrewrite.staticanalysis;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -129,65 +130,6 @@ class UseStringReplaceTest implements RewriteTest {
         );
     }
 
-    @DisplayName("String#replaceAll is not replaced by String#replace, because first argument is a real regular expression")
-    @Test
-    void replaceAllUnchanged() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public void method() {
-                      String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
-                      String newText = someText.replaceAll("\\\\w*\\\\sis", "It's");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @DisplayName("String#replaceAll is not replaced by String#replace, because second argument has a backslash in it")
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/301")
-    @Test
-    void replaceAllUnchangedIfBackslashInReplacementString() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                public String method() {
-                  return "abc".replaceAll("b", "\\\\\\\\\\\\\\\\");
-                }
-              }
-              """
-          )
-        );
-    }
-
-    @DisplayName("String#replaceAll is not replaced by String#replace, because second argument has a dollar sign in it")
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/301")
-    @Test
-    void replaceAllUnchangedIfDollarInReplacementString() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                public String method1() {
-                  return "abc".replaceAll("b", "$0");
-                }
-
-                public String method2() {
-                  String s = "$0";
-                  return "abc".replaceAll("b", s);
-                }
-              }
-              """
-          )
-        );
-    }
-
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/330")
     @Test
     void equalsSignOnlyWhenSafeToReplace() {
@@ -228,5 +170,68 @@ class UseStringReplaceTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @DisplayName("String#replaceAll is not replaced by String#replace, because first argument is a real regular expression")
+        @Test
+        void replaceAllUnchanged() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      public void method() {
+                          String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
+                          String newText = someText.replaceAll("\\\\w*\\\\sis", "It's");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @DisplayName("String#replaceAll is not replaced by String#replace, because second argument has a backslash in it")
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/301")
+        @Test
+        void replaceAllUnchangedIfBackslashInReplacementString() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                    public String method() {
+                      return "abc".replaceAll("b", "\\\\\\\\\\\\\\\\");
+                    }
+                  }
+                  """
+              )
+            );
+        }
+
+        @DisplayName("String#replaceAll is not replaced by String#replace, because second argument has a dollar sign in it")
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/301")
+        @Test
+        void replaceAllUnchangedIfDollarInReplacementString() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                    public String method1() {
+                      return "abc".replaceAll("b", "$0");
+                    }
+
+                    public String method2() {
+                      String s = "$0";
+                      return "abc".replaceAll("b", s);
+                    }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

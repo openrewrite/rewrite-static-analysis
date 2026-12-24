@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -42,101 +43,6 @@ class NoPrimitiveWrappersForToStringOrCompareToTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new NoPrimitiveWrappersForToStringOrCompareTo());
-    }
-
-    @Test
-    void preserveDoubleConstructorForToString() {
-        rewriteRun(
-          java(
-            """
-              class T {
-                  String primitive(double value) {
-                      return new Float(value).toString();
-                  }
-
-                  String boxed(Double value) {
-                      return new Float(value).toString();
-                  }
-
-                  String parenthesized(double value) {
-                      return new Float((value)).toString();
-                  }
-
-                  String literal() {
-                      return new Float(1.25d).toString();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveDoubleConstructorForCompareTo() {
-        rewriteRun(
-          java(
-            """
-              class T {
-                  int primitive(double value, Float other) {
-                      return new Float(value).compareTo(other);
-                  }
-
-                  int boxed(Double value, Float other) {
-                      return new Float(value).compareTo(other);
-                  }
-
-                  int parenthesized(double value, Float other) {
-                      return new Float((value)).compareTo(other);
-                  }
-
-                  int literal(Float other) {
-                      return new Float(1.25d).compareTo(other);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveBoundedAndEffectfulDoubleArguments() {
-        rewriteRun(
-          java(
-            """
-              class T {
-                  <N extends Double> String bounded(N value) {
-                      return new Float(value).toString();
-                  }
-
-                  int effectful() {
-                      return new Float(nextDouble()).compareTo(nextFloat());
-                  }
-
-                  Double nextDouble() { return null; }
-                  Float nextFloat() { return 0f; }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveDoubleConstructorInGroovy() {
-        rewriteRun(
-          groovy(
-            """
-              class T {
-                  String text(double value) {
-                      return new Float(value).toString()
-                  }
-
-                  int comparison(Double value, Float other) {
-                      return new Float(value).compareTo(other)
-                  }
-              }
-              """
-          )
-        );
     }
 
     static Stream<JavaType> missingArgumentTypes() {
@@ -332,5 +238,104 @@ class NoPrimitiveWrappersForToStringOrCompareToTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void preserveDoubleConstructorForToString() {
+            rewriteRun(
+              java(
+                """
+                  class T {
+                      String primitive(double value) {
+                          return new Float(value).toString();
+                      }
+
+                      String boxed(Double value) {
+                          return new Float(value).toString();
+                      }
+
+                      String parenthesized(double value) {
+                          return new Float((value)).toString();
+                      }
+
+                      String literal() {
+                          return new Float(1.25d).toString();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveDoubleConstructorForCompareTo() {
+            rewriteRun(
+              java(
+                """
+                  class T {
+                      int primitive(double value, Float other) {
+                          return new Float(value).compareTo(other);
+                      }
+
+                      int boxed(Double value, Float other) {
+                          return new Float(value).compareTo(other);
+                      }
+
+                      int parenthesized(double value, Float other) {
+                          return new Float((value)).compareTo(other);
+                      }
+
+                      int literal(Float other) {
+                          return new Float(1.25d).compareTo(other);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveBoundedAndEffectfulDoubleArguments() {
+            rewriteRun(
+              java(
+                """
+                  class T {
+                      <N extends Double> String bounded(N value) {
+                          return new Float(value).toString();
+                      }
+
+                      int effectful() {
+                          return new Float(nextDouble()).compareTo(nextFloat());
+                      }
+
+                      Double nextDouble() { return null; }
+                      Float nextFloat() { return 0f; }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveDoubleConstructorInGroovy() {
+            rewriteRun(
+              groovy(
+                """
+                  class T {
+                      String text(double value) {
+                          return new Float(value).toString()
+                      }
+
+                      int comparison(Double value, Float other) {
+                          return new Float(value).compareTo(other)
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

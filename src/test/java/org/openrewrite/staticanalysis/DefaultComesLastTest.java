@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledForJreRange;
 import org.junit.jupiter.api.condition.JRE;
@@ -134,79 +135,6 @@ class DefaultComesLastTest implements RewriteTest {
     }
 
     @Test
-    void skipIfLastAndSharedWithCase() {
-        rewriteRun(
-          spec -> spec.parser(
-            JavaParser.fromJavaVersion().styles(List.of(new NamedStyles(
-              Tree.randomId(), "test", "test", "test", Set.of(),
-              List.of(new DefaultComesLastStyle(true)))))
-          ),
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                          default:
-                              break;
-                          case 3:
-                              break;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void defaultIsLastAndThrows() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          default:
-                              throw new RuntimeException("unexpected value");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void defaultIsLastAndReturnsNonVoid() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public int foo(int n) {
-                      switch (n) {
-                          case 1:
-                              return 1;
-                          default:
-                              return 2;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void defaultIsNotLastAndReturnsNonVoid() {
         rewriteRun(
           //language=java
@@ -232,123 +160,6 @@ class DefaultComesLastTest implements RewriteTest {
                           default:
                               return 2;
                       }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void dontAddBreaksIfCasesArentMoving() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  boolean foo() {
-                      switch (n) {
-                          case 1:
-                          case 2:
-                              System.out.println("side effect");
-                          default:
-                              return true;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void dontRemoveExtraneousDefaultCaseBreaks() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  void foo() {
-                      switch (n) {
-                          default:
-                              break;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void allCasesGroupedWithDefault() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  boolean foo() {
-                      switch (n) {
-                          case 1:
-                          case 2:
-                          default:
-                              return true;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void defensivelySkipSwitchExpressionsForNow() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              enum Product {
-                  A, B, C
-              }
-              """,
-            SourceSpec::skip
-          ),
-          java(
-            """
-              class Foo {
-                  int bar(Product product) {
-                      int var = 0;
-                      switch (product) {
-                          default -> var = 1;
-                          case B -> { var = 2; }
-                          case C -> { var = 3; }
-                      }
-                      return var;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @EnabledForJreRange(min = JRE.JAVA_21)
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/461")
-    @Test
-    void exhaustiveSwitch() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              public class ExhaustiveSwitch {
-                  static int coverage(Object obj) {
-                      return switch (obj) {
-                          case String s -> s.length();
-                          case Integer i -> i;
-                          default -> 0;
-                      };
                   }
               }
               """
@@ -390,64 +201,6 @@ class DefaultComesLastTest implements RewriteTest {
                           case 3:
                           default:
                               System.out.println("case3");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/4")
-    @Test
-    void dontMoveDefaultToLastWithFallThroughAndStatements() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                              break;
-                          default:
-                              System.out.println("default");
-                          case 3:
-                              System.out.println("case3");
-                          case 4:
-                              System.out.println("case4");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/4")
-    @Test
-    void dontMoveDefaultToLastFromMiddleWithFallThroughAndStatements() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                              break;
-                          case 3:
-                              System.out.println("case3");
-                          default:
-                              System.out.println("default");
-                          case 4:
-                              System.out.println("case4");
                       }
                   }
               }
@@ -779,23 +532,275 @@ class DefaultComesLastTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeNonJavaLanguages() {
-        rewriteRun(
-          typescript(
-            """
-              function test(n) {
-                  switch (n) {
-                      default:
-                          console.log("default");
-                          break;
-                      case 1:
-                          console.log("one");
-                          break;
+    @Nested
+    class NoChange {
+
+        @Test
+        void skipIfLastAndSharedWithCase() {
+            rewriteRun(
+              spec -> spec.parser(
+                JavaParser.fromJavaVersion().styles(List.of(new NamedStyles(
+                  Tree.randomId(), "test", "test", "test", Set.of(),
+                  List.of(new DefaultComesLastStyle(true)))))
+              ),
+              //language=java
+              java(
+                """
+                  class Test {
+                      int n;
+                      {
+                          switch (n) {
+                              case 1:
+                                  break;
+                              case 2:
+                              default:
+                                  break;
+                              case 3:
+                                  break;
+                          }
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void defaultIsLastAndThrows() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int n;
+                      {
+                          switch (n) {
+                              case 1:
+                                  break;
+                              default:
+                                  throw new RuntimeException("unexpected value");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void defaultIsLastAndReturnsNonVoid() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      public int foo(int n) {
+                          switch (n) {
+                              case 1:
+                                  return 1;
+                              default:
+                                  return 2;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void dontAddBreaksIfCasesArentMoving() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int n;
+                      boolean foo() {
+                          switch (n) {
+                              case 1:
+                              case 2:
+                                  System.out.println("side effect");
+                              default:
+                                  return true;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void dontRemoveExtraneousDefaultCaseBreaks() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int n;
+                      void foo() {
+                          switch (n) {
+                              default:
+                                  break;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void allCasesGroupedWithDefault() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int n;
+                      boolean foo() {
+                          switch (n) {
+                              case 1:
+                              case 2:
+                              default:
+                                  return true;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void defensivelySkipSwitchExpressionsForNow() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  enum Product {
+                      A, B, C
+                  }
+                  """,
+                SourceSpec::skip
+              ),
+              java(
+                """
+                  class Foo {
+                      int bar(Product product) {
+                          int var = 0;
+                          switch (product) {
+                              default -> var = 1;
+                              case B -> { var = 2; }
+                              case C -> { var = 3; }
+                          }
+                          return var;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @EnabledForJreRange(min = JRE.JAVA_21)
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/461")
+        @Test
+        void exhaustiveSwitch() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  public class ExhaustiveSwitch {
+                      static int coverage(Object obj) {
+                          return switch (obj) {
+                              case String s -> s.length();
+                              case Integer i -> i;
+                              default -> 0;
+                          };
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/4")
+        @Test
+        void dontMoveDefaultToLastWithFallThroughAndStatements() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int n;
+                      {
+                          switch (n) {
+                              case 1:
+                                  break;
+                              case 2:
+                                  break;
+                              default:
+                                  System.out.println("default");
+                              case 3:
+                                  System.out.println("case3");
+                              case 4:
+                                  System.out.println("case4");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/4")
+        @Test
+        void dontMoveDefaultToLastFromMiddleWithFallThroughAndStatements() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int n;
+                      {
+                          switch (n) {
+                              case 1:
+                                  break;
+                              case 2:
+                                  break;
+                              case 3:
+                                  System.out.println("case3");
+                              default:
+                                  System.out.println("default");
+                              case 4:
+                                  System.out.println("case4");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeNonJavaLanguages() {
+            rewriteRun(
+              typescript(
+                """
+                  function test(n) {
+                      switch (n) {
+                          default:
+                              console.log("default");
+                              break;
+                          case 1:
+                              console.log("one");
+                              break;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

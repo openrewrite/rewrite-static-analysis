@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledForJreRange;
 import org.junit.jupiter.api.condition.JRE;
@@ -162,43 +163,6 @@ class UnwrapElseAfterReturnTest implements RewriteTest {
                       }
                       if (x < 0) {
                           return -1;
-                      }
-                      return 0;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void ifWithoutReturnNotChanged() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void foo(boolean condition) {
-                      if (condition) {
-                          System.out.println("true");
-                      } else {
-                          System.out.println("false");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void ifWithReturnButNoElse() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  int foo(boolean condition) {
-                      if (condition) {
-                          return 1;
                       }
                       return 0;
                   }
@@ -533,30 +497,6 @@ class UnwrapElseAfterReturnTest implements RewriteTest {
     }
 
     @Test
-    void nestedIfWithReturnInInnerIf() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  String foo(boolean someCondition, boolean somethingRare) {
-                      if (someCondition) {
-                          // default logic
-                          if (somethingRare) {
-                              return "terminate all processing";
-                          }
-                      } else {
-                          // non-standard logic
-                          return "else branch result";
-                      }
-                      return "continue processing";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void simpleIfElseWithThrow() {
         rewriteRun(
           java(
@@ -802,243 +742,6 @@ class UnwrapElseAfterReturnTest implements RewriteTest {
                   }
               }
               """
-          )
-        );
-    }
-
-    @Test
-    void keepElseWhoseLocalALaterDeclarationRepeats() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void plain(boolean stop) {
-                      if (stop) {
-                          return;
-                      } else {
-                          int value = 1;
-                          System.out.println(value);
-                      }
-                      int value = 2;
-                      System.out.println(value);
-                  }
-
-                  void chain(boolean first, boolean second) {
-                      if (first) {
-                          return;
-                      } else if (second) {
-                          return;
-                      } else {
-                          int value = 1;
-                          System.out.println(value);
-                      }
-                      int value = 2;
-                      System.out.println(value);
-                  }
-
-                  void afterThrow(boolean stop) {
-                      if (stop) {
-                          throw new IllegalStateException();
-                      } else {
-                          String value = "1";
-                          System.out.println(value);
-                      }
-                      long value = 2;
-                      System.out.println(value);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void keepElseWhoseLocalWouldCaptureALaterFieldRead() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int value;
-                  int sameType(boolean stop) {
-                      if (stop) {
-                          return -1;
-                      } else {
-                          int value = 1;
-                          System.out.println(value);
-                      }
-                      return value;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotUnwrapWhenEscapedPatternVariableCollidesWithLaterDeclaration() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                class Test {
-                    void plain(Object o, boolean stop) {
-                        if (stop) {
-                            return;
-                        } else {
-                            if (!(o instanceof String s)) {
-                                return;
-                            }
-                            System.out.println(s);
-                        }
-                        String s = "later";
-                        System.out.println(s);
-                    }
-
-                    void chain(Object o, boolean first, boolean second) {
-                        if (first) {
-                            return;
-                        } else if (second) {
-                            return;
-                        } else {
-                            if (!(o instanceof String s)) {
-                                return;
-                            }
-                            System.out.println(s);
-                        }
-                        String s = "later";
-                        System.out.println(s);
-                    }
-
-                    void singleStatementElse(Object o, boolean stop) {
-                        if (stop) {
-                            return;
-                        } else
-                            while (!(o instanceof String s))
-                                o = o.toString();
-                        String s = "later";
-                        System.out.println(s);
-                    }
-                }
-                """
-            ), 17
-          )
-        );
-    }
-
-    @Test
-    void doNotUnwrapWhenElseDeclarationCollidesWithNestedScope() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.io.StringReader;
-              import java.util.List;
-
-              class Test {
-                  void catchVariable(boolean stop) {
-                      if (stop) {
-                          return;
-                      } else {
-                          int value = 1;
-                          System.out.println(value);
-                      }
-                      try {
-                          System.out.println("try");
-                      } catch (RuntimeException value) {
-                          System.out.println(value);
-                      }
-                  }
-
-                  void resourceVariable(boolean stop) throws IOException {
-                      if (stop) {
-                          return;
-                      } else {
-                          int reader = 1;
-                          System.out.println(reader);
-                      }
-                      try (StringReader reader = new StringReader("")) {
-                          System.out.println(reader.read());
-                      }
-                  }
-
-                  void lambdaParameter(boolean stop, List<String> values) {
-                      if (stop) {
-                          return;
-                      } else {
-                          int element = 1;
-                          System.out.println(element);
-                      }
-                      values.forEach(element -> System.out.println(element));
-                  }
-
-                  void loopVariable(boolean stop) {
-                      if (stop) {
-                          return;
-                      } else {
-                          int index = 1;
-                          System.out.println(index);
-                      }
-                      for (int index = 0; index < 2; index++) {
-                          System.out.println(index);
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotUnwrapWhenElseLocalClassCollidesWithLaterLocalClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void foo(boolean stop) {
-                      if (stop) {
-                          return;
-                      } else {
-                          class Helper {
-                          }
-                          System.out.println(new Helper());
-                      }
-                      class Helper {
-                      }
-                      System.out.println(new Helper());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotUnwrapWhenElseDeclarationCollidesWithLaterPatternVariable() {
-        rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                class Test {
-                    void foo(boolean stop, Object o) {
-                        if (stop) {
-                            return;
-                        } else {
-                            String text = "1";
-                            System.out.println(text);
-                        }
-                        if (o instanceof String text) {
-                            System.out.println(text);
-                        }
-                    }
-                }
-                """
-            ), 17
           )
         );
     }
@@ -1328,33 +1031,6 @@ class UnwrapElseAfterReturnTest implements RewriteTest {
     }
 
     @Test
-    void keepElseAfterBreakOrContinue() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void drain(java.util.Iterator<String> it) {
-                      while (it.hasNext()) {
-                          String line = it.next();
-                          if (line.isEmpty()) {
-                              break;
-                          } else {
-                              System.out.println(line);
-                          }
-                          if (line.startsWith("#")) {
-                              continue;
-                          } else {
-                              System.out.println("text");
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void unwrapElseAfterReturnThatFollowsALoopOrSwitchWithABreak() {
         rewriteRun(
           java(
@@ -1420,28 +1096,357 @@ class UnwrapElseAfterReturnTest implements RewriteTest {
         );
     }
 
-    @Test
-    void keepElseAfterDoWhileThatContinues() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  int m(boolean b, java.util.Iterator<String> it) {
-                      if (b) {
-                          do {
-                              if (it.next().isEmpty()) {
-                                  continue;
-                              }
-                              return 1;
-                          } while (it.hasNext());
-                      } else {
-                          System.out.println("else");
+    @Nested
+    class NoChange {
+
+        @Test
+        void ifWithoutReturnNotChanged() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void foo(boolean condition) {
+                          if (condition) {
+                              System.out.println("true");
+                          } else {
+                              System.out.println("false");
+                          }
                       }
-                      return 0;
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void ifWithReturnButNoElse() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      int foo(boolean condition) {
+                          if (condition) {
+                              return 1;
+                          }
+                          return 0;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nestedIfWithReturnInInnerIf() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      String foo(boolean someCondition, boolean somethingRare) {
+                          if (someCondition) {
+                              // default logic
+                              if (somethingRare) {
+                                  return "terminate all processing";
+                              }
+                          } else {
+                              // non-standard logic
+                              return "else branch result";
+                          }
+                          return "continue processing";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepElseWhoseLocalALaterDeclarationRepeats() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void plain(boolean stop) {
+                          if (stop) {
+                              return;
+                          } else {
+                              int value = 1;
+                              System.out.println(value);
+                          }
+                          int value = 2;
+                          System.out.println(value);
+                      }
+
+                      void chain(boolean first, boolean second) {
+                          if (first) {
+                              return;
+                          } else if (second) {
+                              return;
+                          } else {
+                              int value = 1;
+                              System.out.println(value);
+                          }
+                          int value = 2;
+                          System.out.println(value);
+                      }
+
+                      void afterThrow(boolean stop) {
+                          if (stop) {
+                              throw new IllegalStateException();
+                          } else {
+                              String value = "1";
+                              System.out.println(value);
+                          }
+                          long value = 2;
+                          System.out.println(value);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepElseWhoseLocalWouldCaptureALaterFieldRead() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int value;
+                      int sameType(boolean stop) {
+                          if (stop) {
+                              return -1;
+                          } else {
+                              int value = 1;
+                              System.out.println(value);
+                          }
+                          return value;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotUnwrapWhenEscapedPatternVariableCollidesWithLaterDeclaration() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                    class Test {
+                        void plain(Object o, boolean stop) {
+                            if (stop) {
+                                return;
+                            } else {
+                                if (!(o instanceof String s)) {
+                                    return;
+                                }
+                                System.out.println(s);
+                            }
+                            String s = "later";
+                            System.out.println(s);
+                        }
+
+                        void chain(Object o, boolean first, boolean second) {
+                            if (first) {
+                                return;
+                            } else if (second) {
+                                return;
+                            } else {
+                                if (!(o instanceof String s)) {
+                                    return;
+                                }
+                                System.out.println(s);
+                            }
+                            String s = "later";
+                            System.out.println(s);
+                        }
+
+                        void singleStatementElse(Object o, boolean stop) {
+                            if (stop) {
+                                return;
+                            } else
+                                while (!(o instanceof String s))
+                                    o = o.toString();
+                            String s = "later";
+                            System.out.println(s);
+                        }
+                    }
+                    """
+                ), 17
+              )
+            );
+        }
+
+        @Test
+        void doNotUnwrapWhenElseDeclarationCollidesWithNestedScope() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  import java.io.StringReader;
+                  import java.util.List;
+
+                  class Test {
+                      void catchVariable(boolean stop) {
+                          if (stop) {
+                              return;
+                          } else {
+                              int value = 1;
+                              System.out.println(value);
+                          }
+                          try {
+                              System.out.println("try");
+                          } catch (RuntimeException value) {
+                              System.out.println(value);
+                          }
+                      }
+
+                      void resourceVariable(boolean stop) throws IOException {
+                          if (stop) {
+                              return;
+                          } else {
+                              int reader = 1;
+                              System.out.println(reader);
+                          }
+                          try (StringReader reader = new StringReader("")) {
+                              System.out.println(reader.read());
+                          }
+                      }
+
+                      void lambdaParameter(boolean stop, List<String> values) {
+                          if (stop) {
+                              return;
+                          } else {
+                              int element = 1;
+                              System.out.println(element);
+                          }
+                          values.forEach(element -> System.out.println(element));
+                      }
+
+                      void loopVariable(boolean stop) {
+                          if (stop) {
+                              return;
+                          } else {
+                              int index = 1;
+                              System.out.println(index);
+                          }
+                          for (int index = 0; index < 2; index++) {
+                              System.out.println(index);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotUnwrapWhenElseLocalClassCollidesWithLaterLocalClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void foo(boolean stop) {
+                          if (stop) {
+                              return;
+                          } else {
+                              class Helper {
+                              }
+                              System.out.println(new Helper());
+                          }
+                          class Helper {
+                          }
+                          System.out.println(new Helper());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotUnwrapWhenElseDeclarationCollidesWithLaterPatternVariable() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                    class Test {
+                        void foo(boolean stop, Object o) {
+                            if (stop) {
+                                return;
+                            } else {
+                                String text = "1";
+                                System.out.println(text);
+                            }
+                            if (o instanceof String text) {
+                                System.out.println(text);
+                            }
+                        }
+                    }
+                    """
+                ), 17
+              )
+            );
+        }
+
+        @Test
+        void keepElseAfterBreakOrContinue() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void drain(java.util.Iterator<String> it) {
+                          while (it.hasNext()) {
+                              String line = it.next();
+                              if (line.isEmpty()) {
+                                  break;
+                              } else {
+                                  System.out.println(line);
+                              }
+                              if (line.startsWith("#")) {
+                                  continue;
+                              } else {
+                                  System.out.println("text");
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepElseAfterDoWhileThatContinues() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      int m(boolean b, java.util.Iterator<String> it) {
+                          if (b) {
+                              do {
+                                  if (it.next().isEmpty()) {
+                                      continue;
+                                  }
+                                  return 1;
+                              } while (it.hasNext());
+                          } else {
+                              System.out.println("else");
+                          }
+                          return 0;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

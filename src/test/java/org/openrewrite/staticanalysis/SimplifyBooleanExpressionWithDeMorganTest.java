@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -102,60 +103,6 @@ class SimplifyBooleanExpressionWithDeMorganTest implements RewriteTest {
                 void test(String s1, String s2) {
                     if (!s1.isEmpty() || !s2.isEmpty()) {
                         System.out.println("At least one not empty");
-                    }
-                }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
-    void noChangeWhenNoParentheses() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(boolean a, boolean b) {
-                    if (!a && b) {
-                        System.out.println("Already simplified");
-                    }
-                }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
-    void noChangeWhenNotNegatedBinaryExpression() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(boolean a, boolean b) {
-                    if ((a && b)) {
-                        System.out.println("No negation");
-                    }
-                }
-            }
-            """
-          )
-        );
-    }
-
-    @Test
-    void noChangeWhenNegatingComparison() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(int x, int y) {
-                    if (!(x > y)) {
-                        System.out.println("Not greater");
                     }
                 }
             }
@@ -331,5 +278,63 @@ class SimplifyBooleanExpressionWithDeMorganTest implements RewriteTest {
             """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void noChangeWhenNoParentheses() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class Test {
+                    void test(boolean a, boolean b) {
+                        if (!a && b) {
+                            System.out.println("Already simplified");
+                        }
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @Test
+        void noChangeWhenNotNegatedBinaryExpression() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class Test {
+                    void test(boolean a, boolean b) {
+                        if ((a && b)) {
+                            System.out.println("No negation");
+                        }
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @Test
+        void noChangeWhenNegatingComparison() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class Test {
+                    void test(int x, int y) {
+                        if (!(x > y)) {
+                            System.out.println("Not greater");
+                        }
+                    }
+                }
+                """
+              )
+            );
+        }
     }
 }

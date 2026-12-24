@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -55,57 +56,6 @@ class RemoveRedundantTypeCastConditionalControlsTest implements RewriteTest {
     }
 
     @Test
-    void retainNumberCastOnFalseBranch() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  Number choose(boolean flag, Integer value, Double fallback) {
-                      Number selected = flag ? fallback : (Number) value;
-                      return selected;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainParenthesizedCastsAndOperandsOnBothBranches() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  Number choose(boolean flag, Integer value, Double fallback) {
-                      Number selected = flag ? ((Number) (value)) : ((Number) (fallback));
-                      return selected;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainNumberCastInNestedParenthesizedInitializer() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  Number choose(boolean outer, boolean inner, Integer value, Double fallback) {
-                      Number selected = (outer ? (inner ? (Number) value : fallback) : fallback);
-                      return selected;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void removeWideningCastInParenthesizedDirectInitializer() {
         rewriteRun(
           //language=java
@@ -128,5 +78,60 @@ class RemoveRedundantTypeCastConditionalControlsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void retainNumberCastOnFalseBranch() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      Number choose(boolean flag, Integer value, Double fallback) {
+                          Number selected = flag ? fallback : (Number) value;
+                          return selected;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainParenthesizedCastsAndOperandsOnBothBranches() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      Number choose(boolean flag, Integer value, Double fallback) {
+                          Number selected = flag ? ((Number) (value)) : ((Number) (fallback));
+                          return selected;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainNumberCastInNestedParenthesizedInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      Number choose(boolean outer, boolean inner, Integer value, Double fallback) {
+                          Number selected = (outer ? (inner ? (Number) value : fallback) : fallback);
+                          return selected;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -55,113 +56,6 @@ class AbstractClassPublicConstructorTest implements RewriteTest {
     }
 
     @Test
-    void preserveInheritedPublicNestedConstructor() {
-        rewriteRun(java(
-          """
-          public class Api extends Internal {}
-          class Internal {
-              public abstract static class Nested {
-                  public Nested() {}
-              }
-          }
-          """));
-    }
-
-    @Test
-    void preservePublicLeafNodeConstructor() {
-        rewriteRun(java(
-          """
-          package org.jsoup.nodes;
-          public abstract class LeafNode {
-              Object value;
-              public LeafNode() {
-                  value = "";
-              }
-          }
-          """));
-    }
-
-    @Test
-    void preservePublicNestedEvaluatorConstructors() {
-        rewriteRun(java(
-          """
-          package org.jsoup.select;
-          public abstract class Evaluator {
-              public abstract static class AttributeKeyPair extends Evaluator {
-                  protected final String key;
-                  protected final String value;
-                  public AttributeKeyPair(String key, String value) {
-                      this.key = key;
-                      this.value = value;
-                  }
-              }
-              public abstract static class IndexEvaluator extends Evaluator {
-                  final int index;
-                  public IndexEvaluator(int index) {
-                      this.index = index;
-                  }
-              }
-              public abstract static class CssNthEvaluator extends Evaluator {
-                  protected final int a;
-                  protected final int b;
-                  public CssNthEvaluator(int step, int offset) {
-                      this.a = step;
-                      this.b = offset;
-                  }
-                  public CssNthEvaluator(int offset) {
-                      this(0, offset);
-                  }
-              }
-          }
-          """));
-    }
-
-    @Test
-    void preserveKotlinInferredReturnTypeMethodVisibility() {
-        rewriteRun(
-          kotlin(
-            """
-              abstract class Dispatcher : AutoCloseable {
-                  public open override fun close() {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveKotlinPublicSecondaryConstructorVisibility() {
-        rewriteRun(
-          kotlin(
-            """
-              abstract class Base {
-                  public constructor()
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preserveProtectedAndImplicitPublicNestedClasses() {
-        rewriteRun(
-          java(
-            """
-            public class Api {
-                protected abstract static class ProtectedBase {
-                    public ProtectedBase() {}
-                }
-                public interface Contract {
-                    abstract class ImplicitlyPublic {
-                        public ImplicitlyPublic() {}
-                    }
-                }
-            }
-            """
-          ));
-    }
-
-    @Test
     void restrictConstructorsInInternalNestedClasses() {
         rewriteRun(java(
           """
@@ -194,51 +88,162 @@ class AbstractClassPublicConstructorTest implements RewriteTest {
           """ ));
     }
 
-    @Test
-    void noReplaceOnNonAbstractClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                public Test() {
-                }
-            }
-            """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void noReplaceOnPackageProtectedConstructor() {
-        rewriteRun(
-          //language=java
-          java(
+        @Test
+        void preserveInheritedPublicNestedConstructor() {
+            rewriteRun(java(
+              """
+              public class Api extends Internal {}
+              class Internal {
+                  public abstract static class Nested {
+                      public Nested() {}
+                  }
+              }
+              """));
+        }
+
+        @Test
+        void preservePublicLeafNodeConstructor() {
+            rewriteRun(java(
+              """
+              package org.jsoup.nodes;
+              public abstract class LeafNode {
+                  Object value;
+                  public LeafNode() {
+                      value = "";
+                  }
+              }
+              """));
+        }
+
+        @Test
+        void preservePublicNestedEvaluatorConstructors() {
+            rewriteRun(java(
+              """
+              package org.jsoup.select;
+              public abstract class Evaluator {
+                  public abstract static class AttributeKeyPair extends Evaluator {
+                      protected final String key;
+                      protected final String value;
+                      public AttributeKeyPair(String key, String value) {
+                          this.key = key;
+                          this.value = value;
+                      }
+                  }
+                  public abstract static class IndexEvaluator extends Evaluator {
+                      final int index;
+                      public IndexEvaluator(int index) {
+                          this.index = index;
+                      }
+                  }
+                  public abstract static class CssNthEvaluator extends Evaluator {
+                      protected final int a;
+                      protected final int b;
+                      public CssNthEvaluator(int step, int offset) {
+                          this.a = step;
+                          this.b = offset;
+                      }
+                      public CssNthEvaluator(int offset) {
+                          this(0, offset);
+                      }
+                  }
+              }
+              """));
+        }
+
+        @Test
+        void preserveKotlinInferredReturnTypeMethodVisibility() {
+            rewriteRun(
+              kotlin(
                 """
-            abstract class Test {
-                Test() {
-                }
-            }
-            """
-          )
-        );
-    }
+                  abstract class Dispatcher : AutoCloseable {
+                      public open override fun close() {}
+                  }
+                  """
+              )
+            );
+        }
 
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/449")
-    @Test
-    void noReplaceOnNestedClasses() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            abstract class Test {
-                static class Nested {
-                    public Nested() {
+        @Test
+        void preserveKotlinPublicSecondaryConstructorVisibility() {
+            rewriteRun(
+              kotlin(
+                """
+                  abstract class Base {
+                      public constructor()
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveProtectedAndImplicitPublicNestedClasses() {
+            rewriteRun(
+              java(
+                """
+                public class Api {
+                    protected abstract static class ProtectedBase {
+                        public ProtectedBase() {}
+                    }
+                    public interface Contract {
+                        abstract class ImplicitlyPublic {
+                            public ImplicitlyPublic() {}
+                        }
                     }
                 }
-            }
-            """
-          )
-        );
+                """
+              ));
+        }
+
+        @Test
+        void noReplaceOnNonAbstractClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class Test {
+                    public Test() {
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @Test
+        void noReplaceOnPackageProtectedConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                    """
+                abstract class Test {
+                    Test() {
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/449")
+        @Test
+        void noReplaceOnNestedClasses() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                abstract class Test {
+                    static class Nested {
+                        public Nested() {
+                        }
+                    }
+                }
+                """
+              )
+            );
+        }
     }
 }

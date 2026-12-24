@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -244,85 +245,6 @@ class RemoveMethodsOnlyCallSuperTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeDeprecatedMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  void foo() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Deprecated
-                  @Override
-                  void foo() {
-                      super.foo();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeSynchronizedMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  void foo() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Override
-                  synchronized void foo() {
-                      super.foo();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeDeprecatedMethodWithAnnotationAfterModifier() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  public void foo() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Override
-                  public @Deprecated void foo() {
-                      super.foo();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void removeSynchronizedMethodWhenSuperIsSynchronizedToo() {
         rewriteRun(
           //language=java
@@ -353,135 +275,6 @@ class RemoveMethodsOnlyCallSuperTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeMethodWithJavadoc() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  void foo() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  /**
-                   * Important documentation.
-                   */
-                  @Override
-                  void foo() {
-                      super.foo();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethodWithSemanticAnnotation() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.lang.annotation.ElementType;
-              import java.lang.annotation.Target;
-
-              @Target(ElementType.METHOD)
-              @interface Transactional {}
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Parent {
-                  void save() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Transactional
-                  @Override
-                  void save() {
-                      super.save();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethodsWithSignatureAnnotations() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.lang.annotation.ElementType;
-              import java.lang.annotation.Target;
-
-              @Target({ElementType.PARAMETER, ElementType.TYPE_USE})
-              @interface Nullable {}
-
-              class Parent {
-                  void foo(String s) {
-                  }
-
-                  String[] bar() {
-                      return new String[0];
-                  }
-              }
-
-              class Child extends Parent {
-                  @Override
-                  void foo(@Nullable String s) {
-                      super.foo(s);
-                  }
-
-                  @Override
-                  String @Nullable [] bar() {
-                      return super.bar();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeStrictfpMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  void foo() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Override
-                  strictfp void foo() {
-                      super.foo();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void removeStrictfpMethodWhenSuperIsStrictfpToo() {
         rewriteRun(
           //language=java
@@ -505,190 +298,6 @@ class RemoveMethodsOnlyCallSuperTest implements RewriteTest {
               """,
             """
               class Child extends Parent {
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethodThatWidensVisibility() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  protected void foo() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Override
-                  public void foo() {
-                      super.foo();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethodWithDifferentArgOrder() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  void foo(int a, int b) {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Override
-                  void foo(int a, int b) {
-                      super.foo(b, a);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethodWithExtraLogic() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  void foo() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Override
-                  void foo() {
-                      System.out.println("logging");
-                      super.foo();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethodCallingDifferentSuperMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  void foo() {
-                  }
-                  void bar() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Override
-                  void foo() {
-                      super.bar();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  Parent() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  Child() {
-                      super();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeFinalMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  void foo() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Override
-                  final void foo() {
-                      super.foo();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeMethodNotCallingSuper() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  void foo() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Override
-                  void foo() {
-                      this.toString();
-                  }
               }
               """
           )
@@ -745,5 +354,401 @@ class RemoveMethodsOnlyCallSuperTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeDeprecatedMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void foo() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Deprecated
+                      @Override
+                      void foo() {
+                          super.foo();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeSynchronizedMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void foo() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Override
+                      synchronized void foo() {
+                          super.foo();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeDeprecatedMethodWithAnnotationAfterModifier() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      public void foo() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Override
+                      public @Deprecated void foo() {
+                          super.foo();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodWithJavadoc() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void foo() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      /**
+                       * Important documentation.
+                       */
+                      @Override
+                      void foo() {
+                          super.foo();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodWithSemanticAnnotation() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.lang.annotation.ElementType;
+                  import java.lang.annotation.Target;
+
+                  @Target(ElementType.METHOD)
+                  @interface Transactional {}
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void save() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Transactional
+                      @Override
+                      void save() {
+                          super.save();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodsWithSignatureAnnotations() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.lang.annotation.ElementType;
+                  import java.lang.annotation.Target;
+
+                  @Target({ElementType.PARAMETER, ElementType.TYPE_USE})
+                  @interface Nullable {}
+
+                  class Parent {
+                      void foo(String s) {
+                      }
+
+                      String[] bar() {
+                          return new String[0];
+                      }
+                  }
+
+                  class Child extends Parent {
+                      @Override
+                      void foo(@Nullable String s) {
+                          super.foo(s);
+                      }
+
+                      @Override
+                      String @Nullable [] bar() {
+                          return super.bar();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeStrictfpMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void foo() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Override
+                      strictfp void foo() {
+                          super.foo();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodThatWidensVisibility() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      protected void foo() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Override
+                      public void foo() {
+                          super.foo();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodWithDifferentArgOrder() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void foo(int a, int b) {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Override
+                      void foo(int a, int b) {
+                          super.foo(b, a);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodWithExtraLogic() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void foo() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Override
+                      void foo() {
+                          System.out.println("logging");
+                          super.foo();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodCallingDifferentSuperMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void foo() {
+                      }
+                      void bar() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Override
+                      void foo() {
+                          super.bar();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      Parent() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      Child() {
+                          super();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeFinalMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void foo() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Override
+                      final void foo() {
+                          super.foo();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeMethodNotCallingSuper() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void foo() {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Override
+                      void foo() {
+                          this.toString();
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

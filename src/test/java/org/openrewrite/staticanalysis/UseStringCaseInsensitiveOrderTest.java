@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -85,59 +86,6 @@ class UseStringCaseInsensitiveOrderTest implements RewriteTest {
     }
 
     @Test
-    void reverseOrderUnchanged() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-
-              class Test {
-                  void m(List<String> names) {
-                      names.sort((a, b) -> b.compareToIgnoreCase(a));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void toLowerCaseCompareUnchanged() {
-        // Locale-aware case folding differs from the locale-insensitive String.CASE_INSENSITIVE_ORDER
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-
-              class Test {
-                  void m(List<String> names) {
-                      names.sort((a, b) -> a.toLowerCase().compareTo(b.toLowerCase()));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void nonComparatorContextUnchanged() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.BiFunction;
-
-              class Test {
-                  BiFunction<String, String, Integer> cmp = (a, b) -> a.compareToIgnoreCase(b);
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void wrappedInNullsFirst() {
         rewriteRun(
           //language=java
@@ -164,5 +112,62 @@ class UseStringCaseInsensitiveOrderTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void reverseOrderUnchanged() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+
+                  class Test {
+                      void m(List<String> names) {
+                          names.sort((a, b) -> b.compareToIgnoreCase(a));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void toLowerCaseCompareUnchanged() {
+            // Locale-aware case folding differs from the locale-insensitive String.CASE_INSENSITIVE_ORDER
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+
+                  class Test {
+                      void m(List<String> names) {
+                          names.sort((a, b) -> a.toLowerCase().compareTo(b.toLowerCase()));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nonComparatorContextUnchanged() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.BiFunction;
+
+                  class Test {
+                      BiFunction<String, String, Integer> cmp = (a, b) -> a.compareToIgnoreCase(b);
+                  }
+                  """
+              )
+            );
+        }
     }
 }

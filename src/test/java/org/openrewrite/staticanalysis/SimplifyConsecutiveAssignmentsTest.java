@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -61,82 +62,6 @@ class SimplifyConsecutiveAssignmentsTest implements RewriteTest {
     }
 
     @Test
-    void intermediatePrint() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int test() {
-                      int x = 1;
-                      System.out.println("hi");
-                      x++;
-                      return x;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void assignmentAsLastStatement() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int test() {
-                      int x = 1;
-                      if (true) {
-                          x = 2;
-                      }
-                      return x;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/881")
-    @Test
-    void doNotInlineWhenInitializerWouldBeSelfReferential() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Main {
-                  int swizzle(int state) {
-                      int result = state;
-                      result ^= result >>> 1;
-                      return result;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void preservesCommentBetweenAssignments() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void foo() {
-                      int bar = 1;
-                      // some comment
-                      bar += 2;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void combineTypeScriptAssignments() {
         rewriteRun(
           //language=typescript
@@ -151,22 +76,6 @@ class SimplifyConsecutiveAssignmentsTest implements RewriteTest {
             """
               function f(y: number) {
                   let x = 1 + y;
-                  return x;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeTypeScriptBigintIncrement() {
-        rewriteRun(
-          //language=typescript
-          typescript(
-            """
-              function f() {
-                  let x = 1n;
-                  x++;
                   return x;
               }
               """
@@ -192,5 +101,101 @@ class SimplifyConsecutiveAssignmentsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void intermediatePrint() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int test() {
+                          int x = 1;
+                          System.out.println("hi");
+                          x++;
+                          return x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void assignmentAsLastStatement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int test() {
+                          int x = 1;
+                          if (true) {
+                              x = 2;
+                          }
+                          return x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/881")
+        @Test
+        void doNotInlineWhenInitializerWouldBeSelfReferential() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Main {
+                      int swizzle(int state) {
+                          int result = state;
+                          result ^= result >>> 1;
+                          return result;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preservesCommentBetweenAssignments() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void foo() {
+                          int bar = 1;
+                          // some comment
+                          bar += 2;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeTypeScriptBigintIncrement() {
+            rewriteRun(
+              //language=typescript
+              typescript(
+                """
+                  function f() {
+                      let x = 1n;
+                      x++;
+                      return x;
+                  }
+                  """
+              )
+            );
+        }
     }
 }

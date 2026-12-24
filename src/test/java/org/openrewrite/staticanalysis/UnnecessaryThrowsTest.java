@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -62,257 +63,6 @@ class UnnecessaryThrowsTest implements RewriteTest {
 
                   void unchanged() throws IOException, UncheckedIOException {
                       new FileInputStream("test");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/2144")
-    @Test
-    void genericException() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public <E extends Exception> void accept(Class<E> e) throws E {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/728")
-    @SuppressWarnings("EmptyTryBlock")
-    @Test
-    void necessaryThrowsFromInputStreamClose() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.InputStream;
-
-              class Test {
-                  void customStripSpaceXSL() throws Exception {
-                      try (InputStream is = getClass().getClassLoader().getResourceAsStream("foo.xsl")) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/631")
-    @SuppressWarnings("EmptyTryBlock")
-    @Test
-    void necessaryThrowsFromCloseable() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.net.URL;
-              import java.net.URLClassLoader;
-
-              class Test {
-                  public void closeable() throws IOException {
-                      // URLClassLoader implements Closeable and throws IOException from its close() method
-                      try (URLClassLoader cl = new URLClassLoader(new URL[0])) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void necessaryThrows() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-
-              class Test {
-
-                  void test() throws IOException {
-                      throw new IOException();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/519")
-    @Test
-    void interfaces() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-
-              interface Test {
-                  void test() throws IOException;
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/519")
-    @Test
-    void abstractMethods() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-
-              abstract class Test {
-                  abstract void test() throws IOException;
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/1059")
-    @Test
-    void necessaryThrowsFromStaticMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.xml.datatype.DatatypeFactory;
-
-              class Test {
-                  void test() throws Exception {
-                      DatatypeFactory.newInstance();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/443")
-    @Test
-    void necessaryThrowsFromConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-
-              class Test {
-                  String str = test();
-                  Test() throws IOException {}
-                  String test() throws IOException {
-                      throw new IOException();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/443")
-    @Test
-    void keepUnusedThrowsOnConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.util.concurrent.ExecutionException;
-
-              class Test {
-                  String str = test();
-                  Test() throws IOException, ExecutionException {}
-                  String test() throws IOException {
-                      throw new IOException();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/897")
-    @Test
-    void necessaryThrowsOnInterfaceWithExplicitOverride() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public interface Foo {
-                  void bar() throws Exception;
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              public class FooImpl implements Foo {
-                  @Override
-                  public void bar() throws Exception {
-                      // no-op
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void necessaryThrowsOnInterfaceWithImplicitOverride() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public interface Foo {
-                  void bar() throws Exception;
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              public class FooImpl implements Foo {
-                  public void bar() throws Exception {
-                      // no-op
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotRemoveDocumentedExceptions() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class ParentFoo {
-                  /**
-                   * @throws Exception Throws an exception
-                   */
-                  public void bar() throws Exception { // this throws should not be removed
-                  }
-              }
-
-              class Foo extends ParentFoo {
-                  @Override
-                  public void bar() throws Exception {
-                      // no-op
                   }
               }
               """
@@ -477,50 +227,6 @@ class UnnecessaryThrowsTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/1298")
-    @Test
-    void doNotRemoveExceptionCoveringOtherExceptions() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package com.yourorg;
-
-              import java.io.IOException;
-
-              class A {
-                  void foo() throws Exception {
-                      throw new IOException("");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/2105")
-    @Test
-    void preventTransformationIfAnyThrownExceptionHasNullOrUnknownType() {
-        rewriteRun(
-          // The input refers to `ExceptionWithUnknownType`, which is not on the classpath, so it has no type.
-          spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false).methodInvocations(false)),
-          //language=java
-          java(
-            """
-              package com.yourorg;
-
-              import java.io.IOException;
-
-              class A {
-                  void foo() throws ExceptionWithUnknownType {
-                      someUnknownMethodInvocation();
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/429")
     @Test
     void interfaceWithGenericTypeThrown() {
@@ -618,201 +324,6 @@ class UnnecessaryThrowsTest implements RewriteTest {
               final class C2 extends B {
                   @Override
                   protected void method() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/939")
-    @Test
-    void retainThrowsOnPackagePrivateOverridableMethod() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  void test() throws Exception {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Child extends Parent {
-                  @Override
-                  void test() throws Exception {
-                      throw new Exception("test");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainThrowsOnPublicMethodOverriddenInSameFile() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-                  public void test() throws Exception {
-                  }
-              }
-
-              class Child extends Parent {
-                  @Override
-                  public void test() throws Exception {
-                      throw new Exception("test");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeGroovySources() {
-        rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              class A {
-                  private void quiet() throws IOException {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void necessaryThrowsFromReflection() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private void locateHandler() throws NoSuchMethodException {
-                      Test.class.getDeclaredMethod("locateHandler");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void necessaryThrowsFromInheritedResourceClose() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              abstract class BaseCursor implements AutoCloseable {
-                  @Override
-                  public void close() throws InterruptedException {
-                      throw new InterruptedException();
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              final class Cursor extends BaseCursor {
-                  void collectAll() {}
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Test {
-                  private void drain(Cursor cursor) throws InterruptedException {
-                      try (cursor) {
-                          cursor.collectAll();
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void necessaryThrowsFromThrownExceptionArgument() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private String read() throws InterruptedException {
-                      throw new InterruptedException();
-                  }
-
-                  private void go() throws InterruptedException {
-                      throw new IllegalStateException(read());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainThrowsWhenAnInvocationDoesNotResolve() {
-        rewriteRun(
-          // The input refers to `Unresolved`, which is not on the classpath, so it has no type.
-          spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false)),
-          //language=java
-          java(
-            """
-              class Test {
-                  private void process() throws InterruptedException {
-                      Unresolved.doThing();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainThrowsWhenCalleeThrowsUnresolvedType() {
-        rewriteRun(
-          // The input refers to `Unresolved`, which is not on the classpath, so it has no type.
-          spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false)),
-          //language=java
-          java(
-            """
-              class Test {
-                  private void helper() throws Unresolved {}
-
-                  private void process() throws InterruptedException {
-                      helper();
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainThrowsWhenCalleeSignatureDoesNotResolve() {
-        rewriteRun(
-          // The input refers to `Unresolved`, which is not on the classpath, so it has no type.
-          spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false).methodDeclarations(false)),
-          //language=java
-          java(
-            """
-              class Test {
-                  private void helper(Unresolved u) {}
-
-                  private void process(Unresolved u) throws InterruptedException {
-                      helper(u);
                   }
               }
               """
@@ -960,5 +471,499 @@ class UnnecessaryThrowsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/2144")
+        @Test
+        void genericException() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      public <E extends Exception> void accept(Class<E> e) throws E {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/728")
+        @SuppressWarnings("EmptyTryBlock")
+        @Test
+        void necessaryThrowsFromInputStreamClose() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.InputStream;
+
+                  class Test {
+                      void customStripSpaceXSL() throws Exception {
+                          try (InputStream is = getClass().getClassLoader().getResourceAsStream("foo.xsl")) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/631")
+        @SuppressWarnings("EmptyTryBlock")
+        @Test
+        void necessaryThrowsFromCloseable() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  import java.net.URL;
+                  import java.net.URLClassLoader;
+
+                  class Test {
+                      public void closeable() throws IOException {
+                          // URLClassLoader implements Closeable and throws IOException from its close() method
+                          try (URLClassLoader cl = new URLClassLoader(new URL[0])) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void necessaryThrows() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+
+                  class Test {
+
+                      void test() throws IOException {
+                          throw new IOException();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/519")
+        @Test
+        void interfaces() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+
+                  interface Test {
+                      void test() throws IOException;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/519")
+        @Test
+        void abstractMethods() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+
+                  abstract class Test {
+                      abstract void test() throws IOException;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1059")
+        @Test
+        void necessaryThrowsFromStaticMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import javax.xml.datatype.DatatypeFactory;
+
+                  class Test {
+                      void test() throws Exception {
+                          DatatypeFactory.newInstance();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/443")
+        @Test
+        void necessaryThrowsFromConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+
+                  class Test {
+                      String str = test();
+                      Test() throws IOException {}
+                      String test() throws IOException {
+                          throw new IOException();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/443")
+        @Test
+        void keepUnusedThrowsOnConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+                  import java.util.concurrent.ExecutionException;
+
+                  class Test {
+                      String str = test();
+                      Test() throws IOException, ExecutionException {}
+                      String test() throws IOException {
+                          throw new IOException();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/897")
+        @Test
+        void necessaryThrowsOnInterfaceWithExplicitOverride() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public interface Foo {
+                      void bar() throws Exception;
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  public class FooImpl implements Foo {
+                      @Override
+                      public void bar() throws Exception {
+                          // no-op
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void necessaryThrowsOnInterfaceWithImplicitOverride() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public interface Foo {
+                      void bar() throws Exception;
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  public class FooImpl implements Foo {
+                      public void bar() throws Exception {
+                          // no-op
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveDocumentedExceptions() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class ParentFoo {
+                      /**
+                       * @throws Exception Throws an exception
+                       */
+                      public void bar() throws Exception { // this throws should not be removed
+                      }
+                  }
+
+                  class Foo extends ParentFoo {
+                      @Override
+                      public void bar() throws Exception {
+                          // no-op
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1298")
+        @Test
+        void doNotRemoveExceptionCoveringOtherExceptions() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package com.yourorg;
+
+                  import java.io.IOException;
+
+                  class A {
+                      void foo() throws Exception {
+                          throw new IOException("");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/2105")
+        @Test
+        void preventTransformationIfAnyThrownExceptionHasNullOrUnknownType() {
+            rewriteRun(
+              // The input refers to `ExceptionWithUnknownType`, which is not on the classpath, so it has no type.
+              spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false).methodInvocations(false)),
+              //language=java
+              java(
+                """
+                  package com.yourorg;
+
+                  import java.io.IOException;
+
+                  class A {
+                      void foo() throws ExceptionWithUnknownType {
+                          someUnknownMethodInvocation();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/939")
+        @Test
+        void retainThrowsOnPackagePrivateOverridableMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      void test() throws Exception {
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Child extends Parent {
+                      @Override
+                      void test() throws Exception {
+                          throw new Exception("test");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainThrowsOnPublicMethodOverriddenInSameFile() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Parent {
+                      public void test() throws Exception {
+                      }
+                  }
+
+                  class Child extends Parent {
+                      @Override
+                      public void test() throws Exception {
+                          throw new Exception("test");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeGroovySources() {
+            rewriteRun(
+              //language=groovy
+              groovy(
+                """
+                  class A {
+                      private void quiet() throws IOException {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void necessaryThrowsFromReflection() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      private void locateHandler() throws NoSuchMethodException {
+                          Test.class.getDeclaredMethod("locateHandler");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void necessaryThrowsFromInheritedResourceClose() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  abstract class BaseCursor implements AutoCloseable {
+                      @Override
+                      public void close() throws InterruptedException {
+                          throw new InterruptedException();
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  final class Cursor extends BaseCursor {
+                      void collectAll() {}
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class Test {
+                      private void drain(Cursor cursor) throws InterruptedException {
+                          try (cursor) {
+                              cursor.collectAll();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void necessaryThrowsFromThrownExceptionArgument() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      private String read() throws InterruptedException {
+                          throw new InterruptedException();
+                      }
+
+                      private void go() throws InterruptedException {
+                          throw new IllegalStateException(read());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainThrowsWhenAnInvocationDoesNotResolve() {
+            rewriteRun(
+              // The input refers to `Unresolved`, which is not on the classpath, so it has no type.
+              spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false)),
+              //language=java
+              java(
+                """
+                  class Test {
+                      private void process() throws InterruptedException {
+                          Unresolved.doThing();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainThrowsWhenCalleeThrowsUnresolvedType() {
+            rewriteRun(
+              // The input refers to `Unresolved`, which is not on the classpath, so it has no type.
+              spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false)),
+              //language=java
+              java(
+                """
+                  class Test {
+                      private void helper() throws Unresolved {}
+
+                      private void process() throws InterruptedException {
+                          helper();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainThrowsWhenCalleeSignatureDoesNotResolve() {
+            rewriteRun(
+              // The input refers to `Unresolved`, which is not on the classpath, so it has no type.
+              spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false).methodDeclarations(false)),
+              //language=java
+              java(
+                """
+                  class Test {
+                      private void helper(Unresolved u) {}
+
+                      private void process(Unresolved u) throws InterruptedException {
+                          helper(u);
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

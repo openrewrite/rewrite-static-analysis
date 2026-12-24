@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -309,86 +310,90 @@ class SimplifyForLoopBoundaryComparisonTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeOutsideForLoop() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                boolean test(int a, int b) {
-                    return a <= b - 1;
-                }
-            }
-            """
-          )
-        );
-    }
+    @Nested
+    class NoChange {
 
-    @Test
-    void doNotChangeGreaterThanOrEqual() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(int n) {
-                    for (int i = n; i >= 0 + 1; i--) {
+        @Test
+        void doNotChangeOutsideForLoop() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class Test {
+                    boolean test(int a, int b) {
+                        return a <= b - 1;
                     }
                 }
-            }
-            """
-          )
-        );
-    }
+                """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeDoubleType() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(double n) {
-                    for (int i = 0; i <= n - 1; i++) {
+        @Test
+        void doNotChangeGreaterThanOrEqual() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class Test {
+                    void test(int n) {
+                        for (int i = n; i >= 0 + 1; i--) {
+                        }
                     }
                 }
-            }
-            """
-          )
-        );
-    }
+                """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeLessThan() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(int n) {
-                    for (int i = 0; i < n - 1; i++) {
+        @Test
+        void doNotChangeDoubleType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class Test {
+                    void test(double n) {
+                        for (int i = 0; i <= n - 1; i++) {
+                        }
                     }
                 }
-            }
-            """
-          )
-        );
-    }
+                """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeTypeScriptBigintBoundary() {
-        rewriteRun(
-          //language=typescript
-          typescript(
-            """
-            function f(n: bigint) {
-                for (let i = 0n; i <= n; i++) {
-                    console.log(i);
+        @Test
+        void doNotChangeLessThan() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class Test {
+                    void test(int n) {
+                        for (int i = 0; i < n - 1; i++) {
+                        }
+                    }
                 }
-            }
-            """
-          )
-        );
+                """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeTypeScriptBigintBoundary() {
+            rewriteRun(
+              //language=typescript
+              typescript(
+                """
+                function f(n: bigint) {
+                    for (let i = 0n; i <= n; i++) {
+                        console.log(i);
+                    }
+                }
+                """
+              )
+            );
+        }
     }
 }

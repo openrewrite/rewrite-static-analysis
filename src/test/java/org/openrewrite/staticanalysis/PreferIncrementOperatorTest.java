@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -127,38 +128,6 @@ class PreferIncrementOperatorTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeDifferentVariable() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  int i, j = 0;
-                  Test() {
-                      i = j + 1;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeIfOrderIsReversed() {
-        // No strong feelings here, just documenting the current behavior of not applying the change here.
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(int i) {
-                      i = 1 + i;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void compoundAssignmentForVariousValues() {
         rewriteRun(
           java(
@@ -181,24 +150,6 @@ class PreferIncrementOperatorTest implements RewriteTest {
                       i += 100;
                       l += 2L;
                       n -= 2;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeAssignmentInIfCondition() {
-        // No strong feelings here, just documenting the current behavior of not applying the change here.
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(int i) {
-                      if ((i = i + 1) > 10) {
-                          System.out.println(i);
-                      }
                   }
               }
               """
@@ -252,22 +203,6 @@ class PreferIncrementOperatorTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/696")
-    @Test
-    void doNotChangeChainStartingWithSubtraction() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(int x, int a, int b) {
-                      x = x - a + b;
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void compoundAssignmentWithNonLiterals() {
         rewriteRun(
@@ -314,5 +249,75 @@ class PreferIncrementOperatorTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeDifferentVariable() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      int i, j = 0;
+                      Test() {
+                          i = j + 1;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeIfOrderIsReversed() {
+            // No strong feelings here, just documenting the current behavior of not applying the change here.
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test(int i) {
+                          i = 1 + i;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeAssignmentInIfCondition() {
+            // No strong feelings here, just documenting the current behavior of not applying the change here.
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test(int i) {
+                          if ((i = i + 1) > 10) {
+                              System.out.println(i);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/696")
+        @Test
+        void doNotChangeChainStartingWithSubtraction() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test(int x, int a, int b) {
+                          x = x - a + b;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

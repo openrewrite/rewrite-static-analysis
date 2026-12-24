@@ -16,6 +16,7 @@
 package org.openrewrite.staticanalysis;
 
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaIsoVisitor;
@@ -184,53 +185,6 @@ class UsePortableNewlinesTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenAlreadyUsingPortableNewline() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(String arg) {
-                      String formatString = "hello %s%n";
-                      System.out.print(String.format(formatString, arg));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeNonFormatMethods() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test() {
-                      String message = "Hello\\n";
-                      System.out.println(message);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenNotLiteral() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(String format, String arg) {
-                      System.out.print(String.format(format, arg));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void handleEscapedQuotes() {
         rewriteRun(
           java(
@@ -245,22 +199,6 @@ class UsePortableNewlinesTest implements RewriteTest {
               class Test {
                   void test() {
                       String message = String.format("Say \\"Hello\\"%n");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotReplaceWhenNotLiteral() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(String arg) {
-                      String formatString = "hello %s\\n";
-                      System.out.print(String.format(formatString, arg));
                   }
               }
               """
@@ -301,22 +239,6 @@ class UsePortableNewlinesTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeEscapedBackslashFollowedByN() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test() {
-                      String path = String.format("C:\\\\new %s", 1);
-                      String page = String.format("\\\\newpage %n");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void replaceOnlyNewlineEscapesNotPrecededByEscapedBackslash() {
         rewriteRun(
           java(
@@ -340,20 +262,103 @@ class UsePortableNewlinesTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeExplicitCrLf() {
-        rewriteRun(
-          java(
-            """
-              class Test {
-                  void test() {
-                      String header = String.format("HTTP/1.1 %d OK\\r\\nContent-Length: %d\\r\\n", 200, 0);
-                      String mixed = String.format("a\\r\\nb\\n");
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeWhenAlreadyUsingPortableNewline() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test(String arg) {
+                          String formatString = "hello %s%n";
+                          System.out.print(String.format(formatString, arg));
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeNonFormatMethods() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test() {
+                          String message = "Hello\\n";
+                          System.out.println(message);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenNotLiteral() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test(String format, String arg) {
+                          System.out.print(String.format(format, arg));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotReplaceWhenNotLiteral() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test(String arg) {
+                          String formatString = "hello %s\\n";
+                          System.out.print(String.format(formatString, arg));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeEscapedBackslashFollowedByN() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test() {
+                          String path = String.format("C:\\\\new %s", 1);
+                          String page = String.format("\\\\newpage %n");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeExplicitCrLf() {
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                      void test() {
+                          String header = String.format("HTTP/1.1 %d OK\\r\\nContent-Length: %d\\r\\n", 200, 0);
+                          String mixed = String.format("a\\r\\nb\\n");
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 
     private static @Nullable String formatStringValue(J.CompilationUnit cu) {

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -85,57 +86,6 @@ class AddSerialAnnotationToSerialVersionUIDTest implements RewriteTest {
         );
     }
 
-    @Test
-    void shouldNoopIfAlreadyPresent() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
-              import java.io.Serial;
-
-              class Example implements Serializable {
-                  String var1 = "first variable";
-                  @Serial
-                  private static final long serialVersionUID = 1L;
-                  int var3 = 666;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void shouldNotAnnotateNonSerializableClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Example {
-                  private static final long serialVersionUID = 1L;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void shouldNotAnnotateOnJava11() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
-
-              class Example implements Serializable {
-                  private static final long serialVersionUID = 1L;
-              }
-              """,
-            spec -> spec.markers(javaVersion(11))
-          )
-        );
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {
       "static final long",
@@ -193,5 +143,60 @@ class AddSerialAnnotationToSerialVersionUIDTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void shouldNoopIfAlreadyPresent() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Serializable;
+                  import java.io.Serial;
+
+                  class Example implements Serializable {
+                      String var1 = "first variable";
+                      @Serial
+                      private static final long serialVersionUID = 1L;
+                      int var3 = 666;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void shouldNotAnnotateNonSerializableClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Example {
+                      private static final long serialVersionUID = 1L;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void shouldNotAnnotateOnJava11() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Serializable;
+
+                  class Example implements Serializable {
+                      private static final long serialVersionUID = 1L;
+                  }
+                  """,
+                spec -> spec.markers(javaVersion(11))
+              )
+            );
+        }
     }
 }

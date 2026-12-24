@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -58,42 +59,6 @@ class ReplaceDuplicateStringLiteralsTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doesNotMeetCharacterLimit() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  final String val1 = "val";
-                  final String val2 = "val";
-                  final String val3 = "val";
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/1740")
-    @Test
-    void doesNotApplyToTest() {
-        rewriteRun(
-          spec -> spec.recipe(new ReplaceDuplicateStringLiterals(false)),
-          srcTestJava(
-            //language=java
-            java(
-              """
-                class A {
-                    final String val1 = "value";
-                    final String val2 = "value";
-                    final String val3 = "value";
-                }
-                """
-            )
-          )
-        );
-    }
-
     @Issue("https://github.com/openrewrite/rewrite/issues/1740")
     @Test
     void sourcesEnabled() {
@@ -117,33 +82,6 @@ class ReplaceDuplicateStringLiteralsTest implements RewriteTest {
                 }
                 """
             )
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeLiteralsInAnnotations() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public @interface Example {
-                  String value() default "";
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class A {
-                  @Example(value = "value")
-                  void method1() {}
-                  @Example(value = "value")
-                  void method2() {}
-                  @Example(value = "value")
-                  void method3() {}
-              }
-              """
           )
         );
     }
@@ -687,24 +625,6 @@ class ReplaceDuplicateStringLiteralsTest implements RewriteTest {
     }
 
     @Test
-    void enumCannotReplaceConstructorArgument() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              enum Scratch {
-                  A("value"),
-                  B("value"),
-                  C("value");
-                  Scratch(String s) {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void interfaceLiteralsCannotBePrivate() {
         rewriteRun(
           //language=java
@@ -728,22 +648,107 @@ class ReplaceDuplicateStringLiteralsTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/384")
-    @Test
-    void staticWithObjectArray() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-           class A {
-               public void method() {
-                   Object[] args = null;
-                   args = new Object[] {"value"};
+    @Nested
+    class NoChange {
+
+        @Test
+        void doesNotMeetCharacterLimit() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      final String val1 = "val";
+                      final String val2 = "val";
+                      final String val3 = "val";
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1740")
+        @Test
+        void doesNotApplyToTest() {
+            rewriteRun(
+              spec -> spec.recipe(new ReplaceDuplicateStringLiterals(false)),
+              srcTestJava(
+                //language=java
+                java(
+                  """
+                    class A {
+                        final String val1 = "value";
+                        final String val2 = "value";
+                        final String val3 = "value";
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeLiteralsInAnnotations() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public @interface Example {
+                      String value() default "";
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class A {
+                      @Example(value = "value")
+                      void method1() {}
+                      @Example(value = "value")
+                      void method2() {}
+                      @Example(value = "value")
+                      void method3() {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void enumCannotReplaceConstructorArgument() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  enum Scratch {
+                      A("value"),
+                      B("value"),
+                      C("value");
+                      Scratch(String s) {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/384")
+        @Test
+        void staticWithObjectArray() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+               class A {
+                   public void method() {
+                       Object[] args = null;
+                       args = new Object[] {"value"};
+                   }
                }
-           }
-           """
-          )
-        );
+               """
+              )
+            );
+        }
     }
 
 }

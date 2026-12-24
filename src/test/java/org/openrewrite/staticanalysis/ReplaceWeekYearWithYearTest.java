@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junitpioneer.jupiter.Issue;
 import org.openrewrite.DocumentExample;
@@ -125,23 +126,6 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
     }
 
     @Test
-    void onlyRunsWhenFormatAndDateTypesAreUsed() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              class Test {
-                public static void main(String[] args) {
-                  String pattern = "YYYY/MM/dd";
-                  System.out.println(pattern);
-                }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void standaloneNewClassCall() {
         //language=java
         rewriteRun(
@@ -227,44 +211,6 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
                 public void formatDate() throws java.text.ParseException {
                   SimpleDateFormat format = new SimpleDateFormat("'Your date is:' yyyy-MM-dd, 'yy'");
                   Date date = format.parse("2015/12/31");
-                }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotChangeYInSingleQuotes() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              import java.text.SimpleDateFormat;
-              import java.util.Date;
-
-              class Test {
-                public void formatDate() throws java.text.ParseException {
-                  SimpleDateFormat format = new SimpleDateFormat("'Y' dd-MM");
-                  Date date = format.parse("2015/12/31");
-                }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doesNotChangeYWhenUsedWithWeekOfYear() {
-        //language=java
-        rewriteRun(
-          java(
-            """
-              import java.time.format.DateTimeFormatter;
-
-              class Test {
-                public void formatDate() {
-                  DateTimeFormatter result = DateTimeFormatter.ofPattern("YYYY-ww");
                 }
               }
               """
@@ -379,5 +325,64 @@ class ReplaceWeekYearWithYearTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void onlyRunsWhenFormatAndDateTypesAreUsed() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  class Test {
+                    public static void main(String[] args) {
+                      String pattern = "YYYY/MM/dd";
+                      System.out.println(pattern);
+                    }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeYInSingleQuotes() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  import java.text.SimpleDateFormat;
+                  import java.util.Date;
+
+                  class Test {
+                    public void formatDate() throws java.text.ParseException {
+                      SimpleDateFormat format = new SimpleDateFormat("'Y' dd-MM");
+                      Date date = format.parse("2015/12/31");
+                    }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeYWhenUsedWithWeekOfYear() {
+            //language=java
+            rewriteRun(
+              java(
+                """
+                  import java.time.format.DateTimeFormatter;
+
+                  class Test {
+                    public void formatDate() {
+                      DateTimeFormatter result = DateTimeFormatter.ofPattern("YYYY-ww");
+                    }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

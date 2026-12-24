@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -59,53 +60,6 @@ class FinalClassTest implements RewriteTest {
     }
 
     @Test
-    void preserveInheritedPublicNestedClass() {
-        rewriteRun(java(
-          """
-          public class Api extends Internal {}
-          class Internal {
-              public static class Nested {
-                  private Nested() {}
-              }
-          }
-          """));
-    }
-
-    @Test
-    void preservePublicRangeModifiers() {
-        rewriteRun(java(
-          """
-          package org.jsoup.nodes;
-          public class Range {
-              private Range(int startPos, int endPos) {}
-              public static class Position {
-                  private Position(int pos, int line, int column) {}
-              }
-              public static class AttributeRange {
-                  private AttributeRange(Range nameRange, Range valueRange) {}
-              }
-          }
-          """));
-    }
-
-    @Test
-    void preserveProtectedAndImplicitPublicNestedClasses() {
-        rewriteRun(java(
-          """
-          public class Api {
-              protected static class ProtectedType {
-                  private ProtectedType() {}
-              }
-              public interface Contract {
-                  class ImplicitlyPublic {
-                      private ImplicitlyPublic() {}
-                  }
-              }
-          }
-          """));
-    }
-
-    @Test
     void finalizeInternalNestedClasses() {
         rewriteRun(java(
           """
@@ -138,66 +92,6 @@ class FinalClassTest implements RewriteTest {
           """ ));
     }
 
-    @Issue("https://github.com/openrewrite/rewrite/issues/2954")
-    @Test
-    void nestedClassWithSubclass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private A() {
-                  }
-
-                  private static class C extends B {
-                      private C() {
-                      }
-
-                      private static class D extends C {
-                      }
-                  }
-
-                  private static class B extends A {
-                      private B() {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void hasPublicConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  private A(String s) {
-                  }
-
-                  public A() {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void hasImplicitConstructor() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void innerClass() {
         rewriteRun(
@@ -216,25 +110,6 @@ class FinalClassTest implements RewriteTest {
 
                   final class B {
                       private B() {}
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite/issues/1061")
-    @Test
-    void abstractClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public abstract class A {
-                  public static void foo() {
-                  }
-
-                  private A() {
                   }
               }
               """
@@ -270,117 +145,247 @@ class FinalClassTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/729")
-    @Test
-    void doNotFinalizeSpringConfigurationClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package org.springframework.context.annotation;
-              public @interface Configuration {}
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.springframework.context.annotation.Configuration;
+    @Nested
+    class NoChange {
 
-              @Configuration
-              class MyConfig {
-                  private MyConfig() {}
-              }
+        @Test
+        void preserveInheritedPublicNestedClass() {
+            rewriteRun(java(
               """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/729")
-    @Test
-    void doNotFinalizeSpringTestConfigurationClass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package org.springframework.context.annotation;
-              public @interface Configuration {}
-              """
-          ),
-          //language=java
-          java(
-            """
-              package org.springframework.boot.test.context;
-              import org.springframework.context.annotation.Configuration;
-              @Configuration
-              public @interface TestConfiguration {}
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.springframework.boot.test.context.TestConfiguration;
-
-              @TestConfiguration
-              class MyTestConfig {
-                  private MyTestConfig() {}
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/372")
-    @Test
-    void doNotFinalizeClassWithNestedStaticFinalSubclass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class Reproducer {
-                  private Reproducer() {}
-
-                  public static final class Sub extends Reproducer {
+              public class Api extends Internal {}
+              class Internal {
+                  public static class Nested {
+                      private Nested() {}
                   }
               }
+              """));
+        }
+
+        @Test
+        void preservePublicRangeModifiers() {
+            rewriteRun(java(
               """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/885")
-    @Test
-    void doNotFinalizeClassWithAnonymousSubclass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Factory {
-                  private Factory() {}
-
-                  static Factory create() {
-                      return new Factory() {};
+              package org.jsoup.nodes;
+              public class Range {
+                  private Range(int startPos, int endPos) {}
+                  public static class Position {
+                      private Position(int pos, int line, int column) {}
+                  }
+                  public static class AttributeRange {
+                      private AttributeRange(Range nameRange, Range valueRange) {}
                   }
               }
+              """));
+        }
+
+        @Test
+        void preserveProtectedAndImplicitPublicNestedClasses() {
+            rewriteRun(java(
               """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/372")
-    @Test
-    void doNotFinalizeClassWithNestedStaticSubclass() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              public class Reproducer {
-                  private Reproducer() {}
-
-                  public static class Sub extends Reproducer {
+              public class Api {
+                  protected static class ProtectedType {
+                      private ProtectedType() {}
+                  }
+                  public interface Contract {
+                      class ImplicitlyPublic {
+                          private ImplicitlyPublic() {}
+                      }
                   }
               }
-              """
-          )
-        );
+              """));
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/2954")
+        @Test
+        void nestedClassWithSubclass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      private A() {
+                      }
+
+                      private static class C extends B {
+                          private C() {
+                          }
+
+                          private static class D extends C {
+                          }
+                      }
+
+                      private static class B extends A {
+                          private B() {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void hasPublicConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                      private A(String s) {
+                      }
+
+                      public A() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void hasImplicitConstructor() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class A {
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite/issues/1061")
+        @Test
+        void abstractClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public abstract class A {
+                      public static void foo() {
+                      }
+
+                      private A() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/729")
+        @Test
+        void doNotFinalizeSpringConfigurationClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package org.springframework.context.annotation;
+                  public @interface Configuration {}
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.springframework.context.annotation.Configuration;
+
+                  @Configuration
+                  class MyConfig {
+                      private MyConfig() {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/729")
+        @Test
+        void doNotFinalizeSpringTestConfigurationClass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package org.springframework.context.annotation;
+                  public @interface Configuration {}
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  package org.springframework.boot.test.context;
+                  import org.springframework.context.annotation.Configuration;
+                  @Configuration
+                  public @interface TestConfiguration {}
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.springframework.boot.test.context.TestConfiguration;
+
+                  @TestConfiguration
+                  class MyTestConfig {
+                      private MyTestConfig() {}
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/372")
+        @Test
+        void doNotFinalizeClassWithNestedStaticFinalSubclass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class Reproducer {
+                      private Reproducer() {}
+
+                      public static final class Sub extends Reproducer {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/885")
+        @Test
+        void doNotFinalizeClassWithAnonymousSubclass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Factory {
+                      private Factory() {}
+
+                      static Factory create() {
+                          return new Factory() {};
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/372")
+        @Test
+        void doNotFinalizeClassWithNestedStaticSubclass() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  public class Reproducer {
+                      private Reproducer() {}
+
+                      public static class Sub extends Reproducer {
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -70,25 +71,6 @@ class RenameExceptionInEmptyCatchTest implements RewriteTest {
                       try {
                           int ignored6 = 0; // scope does not apply.
                       } catch (Exception ignored3) {
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void notEmpty() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (Exception ex) {
-                          // comment
                       }
                   }
               }
@@ -156,32 +138,6 @@ class RenameExceptionInEmptyCatchTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/701")
-    @Test
-    void kotlinImportOnly() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              import nebula.plugin.contacts.Contact
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/701")
-    @Test
-    void groovyTopLevelStatement() {
-        rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              def file = new File("test")
-              """
-          )
-        );
-    }
-
     @Test
     void avoidLocalOfAnEarlierSwitchCase() {
         rewriteRun(
@@ -223,5 +179,54 @@ class RenameExceptionInEmptyCatchTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void notEmpty() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void method() {
+                          try {
+                          } catch (Exception ex) {
+                              // comment
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/701")
+        @Test
+        void kotlinImportOnly() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  import nebula.plugin.contacts.Contact
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/701")
+        @Test
+        void groovyTopLevelStatement() {
+            rewriteRun(
+              //language=groovy
+              groovy(
+                """
+                  def file = new File("test")
+                  """
+              )
+            );
+        }
     }
 }

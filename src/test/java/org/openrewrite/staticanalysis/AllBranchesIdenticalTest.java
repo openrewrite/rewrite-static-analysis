@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -156,86 +157,6 @@ class AllBranchesIdenticalTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeDifferentBodies() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a) {
-                      if (a) {
-                          System.out.println("yes");
-                      } else {
-                          System.out.println("no");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeIfWithoutElse() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a) {
-                      if (a) {
-                          System.out.println("hello");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeIfElseIfWithoutFinalElse() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x) {
-                      if (x > 0) {
-                          System.out.println("same");
-                      } else if (x < 0) {
-                          System.out.println("same");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenOneBranchDiffers() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x) {
-                      if (x > 0) {
-                          System.out.println("same");
-                      } else if (x < 0) {
-                          System.out.println("different");
-                      } else {
-                          System.out.println("same");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void collapseIdenticalBranchesKotlin() {
         rewriteRun(
           //language=kotlin
@@ -319,32 +240,6 @@ class AllBranchesIdenticalTest implements RewriteTest {
             """
               def test(a):
                   print("hello")
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
-    @Test
-    void doNotChangeWhenConditionHasSideEffects() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Iterator;
-
-              class Test {
-                  void p(String s) {
-                  }
-
-                  void test(Iterator<String> it) {
-                      if (it.next() != null) {
-                          p("x");
-                      } else {
-                          p("x");
-                      }
-                  }
-              }
               """
           )
         );
@@ -712,79 +607,6 @@ class AllBranchesIdenticalTest implements RewriteTest {
     }
 
     @Test
-    void doNotHoistScopingBlockKotlin() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              fun test(it: Iterator<String>) {
-                  if (it.hasNext()) {
-                      val s = "a"
-                      println(s)
-                  } else {
-                      val s = "a"
-                      println(s)
-                  }
-                  println("done")
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotHoistNonBareCallCondition() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean consume() {
-                      System.out.println("side effect");
-                      return true;
-                  }
-
-                  void test() {
-                      if (consume() && false) {
-                          System.out.println("hello");
-                      } else {
-                          System.out.println("hello");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotHoistThreeBranchChainWithSideEffect() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean consume(int x) {
-                      System.out.println(x);
-                      return true;
-                  }
-
-                  void test() {
-                      if (consume(1)) {
-                          System.out.println("hello");
-                      } else if (consume(2)) {
-                          System.out.println("hello");
-                      } else {
-                          System.out.println("hello");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void collapseIdenticalBranchesGo() {
         rewriteRun(
           //language=go
@@ -813,5 +635,188 @@ class AllBranchesIdenticalTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeDifferentBodies() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(boolean a) {
+                          if (a) {
+                              System.out.println("yes");
+                          } else {
+                              System.out.println("no");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeIfWithoutElse() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(boolean a) {
+                          if (a) {
+                              System.out.println("hello");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeIfElseIfWithoutFinalElse() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(int x) {
+                          if (x > 0) {
+                              System.out.println("same");
+                          } else if (x < 0) {
+                              System.out.println("same");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenOneBranchDiffers() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(int x) {
+                          if (x > 0) {
+                              System.out.println("same");
+                          } else if (x < 0) {
+                              System.out.println("different");
+                          } else {
+                              System.out.println("same");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
+        @Test
+        void doNotChangeWhenConditionHasSideEffects() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Iterator;
+
+                  class Test {
+                      void p(String s) {
+                      }
+
+                      void test(Iterator<String> it) {
+                          if (it.next() != null) {
+                              p("x");
+                          } else {
+                              p("x");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotHoistScopingBlockKotlin() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  fun test(it: Iterator<String>) {
+                      if (it.hasNext()) {
+                          val s = "a"
+                          println(s)
+                      } else {
+                          val s = "a"
+                          println(s)
+                      }
+                      println("done")
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotHoistNonBareCallCondition() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      boolean consume() {
+                          System.out.println("side effect");
+                          return true;
+                      }
+
+                      void test() {
+                          if (consume() && false) {
+                              System.out.println("hello");
+                          } else {
+                              System.out.println("hello");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotHoistThreeBranchChainWithSideEffect() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      boolean consume(int x) {
+                          System.out.println(x);
+                          return true;
+                      }
+
+                      void test() {
+                          if (consume(1)) {
+                              System.out.println("hello");
+                          } else if (consume(2)) {
+                              System.out.println("hello");
+                          } else {
+                              System.out.println("hello");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

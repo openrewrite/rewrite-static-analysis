@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledForJreRange;
 import org.junit.jupiter.api.condition.JRE;
@@ -97,27 +98,6 @@ class InterruptedExceptionHandlingTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeWhenInterruptAlreadyPresent() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void foo() {
-                      try {
-                          Thread.sleep(1000);
-                      } catch (InterruptedException e) {
-                          Thread.currentThread().interrupt();
-                          System.out.println("interrupted");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void multiCatchWithInterruptedException() {
         rewriteRun(
           //language=java
@@ -158,28 +138,6 @@ class InterruptedExceptionHandlingTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeForNonInterruptedException() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-
-              class Test {
-                  void foo() {
-                      try {
-                          System.out.println("hello");
-                      } catch (IOException e) {
-                          System.out.println("error");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void interruptOnDifferentThreadDoesNotSatisfyRule() {
         rewriteRun(
           //language=java
@@ -203,30 +161,6 @@ class InterruptedExceptionHandlingTest implements RewriteTest {
                       } catch (InterruptedException e) {
                           Thread.currentThread().interrupt();
                           other.interrupt();
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeWhenInterruptExistsInMultiCatch() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-
-              class Test {
-                  void foo() {
-                      try {
-                          Thread.sleep(1000);
-                      } catch (IOException | InterruptedException e) {
-                          if (e instanceof InterruptedException) {
-                              Thread.currentThread().interrupt();
-                          }
                       }
                   }
               }
@@ -351,5 +285,76 @@ class InterruptedExceptionHandlingTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeWhenInterruptAlreadyPresent() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void foo() {
+                          try {
+                              Thread.sleep(1000);
+                          } catch (InterruptedException e) {
+                              Thread.currentThread().interrupt();
+                              System.out.println("interrupted");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeForNonInterruptedException() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+
+                  class Test {
+                      void foo() {
+                          try {
+                              System.out.println("hello");
+                          } catch (IOException e) {
+                              System.out.println("error");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenInterruptExistsInMultiCatch() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.IOException;
+
+                  class Test {
+                      void foo() {
+                          try {
+                              Thread.sleep(1000);
+                          } catch (IOException | InterruptedException e) {
+                              if (e instanceof InterruptedException) {
+                                  Thread.currentThread().interrupt();
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -93,71 +94,6 @@ class RemoveUnconditionalValueOverwriteTest implements RewriteTest {
                   void test(String key) {
                       Map<String, Integer> map = new HashMap<>();
                       map.put(key, 2);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeDifferentKeys() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.HashMap;
-              import java.util.Map;
-
-              class Test {
-                  void test() {
-                      Map<String, Integer> map = new HashMap<>();
-                      map.put("key1", 1);
-                      map.put("key2", 2);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeDifferentMaps() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.HashMap;
-              import java.util.Map;
-
-              class Test {
-                  void test() {
-                      Map<String, Integer> map1 = new HashMap<>();
-                      Map<String, Integer> map2 = new HashMap<>();
-                      map1.put("key", 1);
-                      map2.put("key", 2);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeNonConsecutivePuts() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.HashMap;
-              import java.util.Map;
-
-              class Test {
-                  void test() {
-                      Map<String, Integer> map = new HashMap<>();
-                      map.put("key", 1);
-                      System.out.println("between");
-                      map.put("key", 2);
                   }
               }
               """
@@ -260,63 +196,6 @@ class RemoveUnconditionalValueOverwriteTest implements RewriteTest {
         );
     }
 
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
-    @Test
-    void doNotChangeWhenOverwrittenValueHasSideEffects() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.HashMap;
-              import java.util.Map;
-
-              class Test {
-                  int calls = 0;
-
-                  int register() {
-                      return ++calls;
-                  }
-
-                  void test() {
-                      Map<String, Integer> map = new HashMap<>();
-                      map.put("key", register());
-                      map.put("key", 2);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
-    @Test
-    void doNotChangeWhenKeyHasSideEffects() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.HashMap;
-              import java.util.Map;
-
-              class Test {
-                  int calls = 0;
-
-                  String key() {
-                      calls++;
-                      return "key";
-                  }
-
-                  void test() {
-                      Map<String, Integer> map = new HashMap<>();
-                      map.put(key(), 1);
-                      map.put(key(), 2);
-                  }
-              }
-              """
-          )
-        );
-    }
-
     @Test
     void removeOverwrittenSubscriptPython() {
         rewriteRun(
@@ -367,5 +246,131 @@ class RemoveUnconditionalValueOverwriteTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeDifferentKeys() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.HashMap;
+                  import java.util.Map;
+
+                  class Test {
+                      void test() {
+                          Map<String, Integer> map = new HashMap<>();
+                          map.put("key1", 1);
+                          map.put("key2", 2);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeDifferentMaps() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.HashMap;
+                  import java.util.Map;
+
+                  class Test {
+                      void test() {
+                          Map<String, Integer> map1 = new HashMap<>();
+                          Map<String, Integer> map2 = new HashMap<>();
+                          map1.put("key", 1);
+                          map2.put("key", 2);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeNonConsecutivePuts() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.HashMap;
+                  import java.util.Map;
+
+                  class Test {
+                      void test() {
+                          Map<String, Integer> map = new HashMap<>();
+                          map.put("key", 1);
+                          System.out.println("between");
+                          map.put("key", 2);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
+        @Test
+        void doNotChangeWhenOverwrittenValueHasSideEffects() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.HashMap;
+                  import java.util.Map;
+
+                  class Test {
+                      int calls = 0;
+
+                      int register() {
+                          return ++calls;
+                      }
+
+                      void test() {
+                          Map<String, Integer> map = new HashMap<>();
+                          map.put("key", register());
+                          map.put("key", 2);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
+        @Test
+        void doNotChangeWhenKeyHasSideEffects() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.HashMap;
+                  import java.util.Map;
+
+                  class Test {
+                      int calls = 0;
+
+                      String key() {
+                          calls++;
+                          return "key";
+                      }
+
+                      void test() {
+                          Map<String, Integer> map = new HashMap<>();
+                          map.put(key(), 1);
+                          map.put(key(), 2);
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

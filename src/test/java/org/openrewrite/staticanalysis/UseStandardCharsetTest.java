@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.Issue;
@@ -65,22 +66,6 @@ class UseStandardCharsetTest implements RewriteTest {
         );
     }
 
-    @Test
-    void notAStandardCharset() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.nio.charset.Charset;
-
-              class Test {
-                  Charset WINDOWS_1252 = Charset.forName("Windows-1252");
-              }
-              """
-          )
-        );
-    }
-
     @Issue("https://github.com/openrewrite/rewrite/issues/2450")
     @Test
     void convertAnyValidName() {
@@ -110,41 +95,61 @@ class UseStandardCharsetTest implements RewriteTest {
         );
     }
 
-    // Charset name is not a compile-time constant
-    @Test
-    void nonConstantCharset() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.nio.charset.Charset;
+    @Nested
+    class NoChange {
 
-              class Test {
-                  void m(String charsetName) {
-                      Charset cs = Charset.forName(charsetName);
+        @Test
+        void notAStandardCharset() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.nio.charset.Charset;
+
+                  class Test {
+                      Charset WINDOWS_1252 = Charset.forName("Windows-1252");
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    @Test
-    void doNotChangeExpressionStatement() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.nio.charset.Charset;
+        // Charset name is not a compile-time constant
+        @Test
+        void nonConstantCharset() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.nio.charset.Charset;
 
-              class A {
-                  void foo() {
-                      Charset.forName("UTF-8");
+                  class Test {
+                      void m(String charsetName) {
+                          Charset cs = Charset.forName(charsetName);
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @SuppressWarnings("ResultOfMethodCallIgnored")
+        @Test
+        void doNotChangeExpressionStatement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.nio.charset.Charset;
+
+                  class A {
+                      void foo() {
+                          Charset.forName("UTF-8");
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

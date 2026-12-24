@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -72,97 +73,6 @@ class NoEmptyCollectionWithRawTypeCastControlsTest implements RewriteTest {
     }
 
     @Test
-    void retainParameterizedMapAndSetCasts() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collections;
-              import java.util.Map;
-              import java.util.Set;
-
-              class A {
-                  @SuppressWarnings("unchecked")
-                  Map<String, Integer> map() {
-                      return (Map<String, Integer>) Collections.EMPTY_MAP;
-                  }
-
-                  @SuppressWarnings("unchecked")
-                  Set<String> set() {
-                      return (Set<String>) Collections.EMPTY_SET;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainFullyQualifiedCollectionCasts() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.Map;
-              import java.util.Set;
-
-              @SuppressWarnings("unchecked")
-              class A {
-                  List<String> list = (List<String>) java.util.Collections.EMPTY_LIST;
-                  Map<String, Integer> map = (Map<String, Integer>) java.util.Collections.EMPTY_MAP;
-                  Set<String> set = (Set<String>) java.util.Collections.EMPTY_SET;
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainParenthesizedCastOperands() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collections;
-              import java.util.List;
-
-              @SuppressWarnings("unchecked")
-              class A {
-                  List<String> parenthesizedOperand = (List<String>) ((Collections.EMPTY_LIST));
-                  List<String> parenthesizedCast = ((List<String>) Collections.EMPTY_LIST);
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void retainStaticImportedCollectionCasts() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.Map;
-              import java.util.Set;
-
-              import static java.util.Collections.EMPTY_LIST;
-              import static java.util.Collections.EMPTY_MAP;
-              import static java.util.Collections.EMPTY_SET;
-
-              @SuppressWarnings("unchecked")
-              class A {
-                  List<String> list = (List<String>) EMPTY_LIST;
-                  Map<String, Integer> map = (Map<String, Integer>) EMPTY_MAP;
-                  Set<String> set = (Set<String>) (EMPTY_SET);
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void retainForeignFieldWhileConvertingGenuineJdkField() {
         rewriteRun(
           //language=java
@@ -195,5 +105,100 @@ class NoEmptyCollectionWithRawTypeCastControlsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void retainParameterizedMapAndSetCasts() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Collections;
+                  import java.util.Map;
+                  import java.util.Set;
+
+                  class A {
+                      @SuppressWarnings("unchecked")
+                      Map<String, Integer> map() {
+                          return (Map<String, Integer>) Collections.EMPTY_MAP;
+                      }
+
+                      @SuppressWarnings("unchecked")
+                      Set<String> set() {
+                          return (Set<String>) Collections.EMPTY_SET;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainFullyQualifiedCollectionCasts() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+                  import java.util.Map;
+                  import java.util.Set;
+
+                  @SuppressWarnings("unchecked")
+                  class A {
+                      List<String> list = (List<String>) java.util.Collections.EMPTY_LIST;
+                      Map<String, Integer> map = (Map<String, Integer>) java.util.Collections.EMPTY_MAP;
+                      Set<String> set = (Set<String>) java.util.Collections.EMPTY_SET;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainParenthesizedCastOperands() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Collections;
+                  import java.util.List;
+
+                  @SuppressWarnings("unchecked")
+                  class A {
+                      List<String> parenthesizedOperand = (List<String>) ((Collections.EMPTY_LIST));
+                      List<String> parenthesizedCast = ((List<String>) Collections.EMPTY_LIST);
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void retainStaticImportedCollectionCasts() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.List;
+                  import java.util.Map;
+                  import java.util.Set;
+
+                  import static java.util.Collections.EMPTY_LIST;
+                  import static java.util.Collections.EMPTY_MAP;
+                  import static java.util.Collections.EMPTY_SET;
+
+                  @SuppressWarnings("unchecked")
+                  class A {
+                      List<String> list = (List<String>) EMPTY_LIST;
+                      Map<String, Integer> map = (Map<String, Integer>) EMPTY_MAP;
+                      Set<String> set = (Set<String>) (EMPTY_SET);
+                  }
+                  """
+              )
+            );
+        }
     }
 }
