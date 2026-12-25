@@ -40,492 +40,492 @@ class CollapsibleIfStatementsTest implements RewriteTest {
     @Test
     void mergeNestedIfs() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b) {
-                      if (a) {
-                          if (b) {
-                              System.out.println();
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean a, boolean b) {
-                      if (a && b) {
-                          System.out.println();
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b) {
+                                        if (a) {
+                                            if (b) {
+                                                System.out.println();
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b) {
+                                        if (a && b) {
+                                            System.out.println();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mergeWithComparisonOperators() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x, int y) {
-                      if (x > 0) {
-                          if (y < 10) {
-                              System.out.println();
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(int x, int y) {
-                      if (x > 0 && y < 10) {
-                          System.out.println();
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(int x, int y) {
+                                        if (x > 0) {
+                                            if (y < 10) {
+                                                System.out.println();
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(int x, int y) {
+                                        if (x > 0 && y < 10) {
+                                            System.out.println();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void wrapOrConditionInParens() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a) {
-                          if (b || c) {
-                              System.out.println();
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a && (b || c)) {
-                          System.out.println();
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a) {
+                                            if (b || c) {
+                                                System.out.println();
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a && (b || c)) {
+                                            System.out.println();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void wrapOuterOrConditionInParens() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a || b) {
-                          if (c) {
-                              System.out.println();
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if ((a || b) && c) {
-                          System.out.println();
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a || b) {
+                                            if (c) {
+                                                System.out.println();
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if ((a || b) && c) {
+                                            System.out.println();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mergeTripleNestedIfs() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a) {
-                          if (b) {
-                              if (c) {
-                                  System.out.println();
-                              }
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a && b && c) {
-                          System.out.println();
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a) {
+                                            if (b) {
+                                                if (c) {
+                                                    System.out.println();
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a && b && c) {
+                                            System.out.println();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mergeNestedIfsKotlin() {
         rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              fun test(a: Boolean, b: Boolean) {
-                  if (a) {
-                      if (b) {
-                          println()
-                      }
-                  }
-              }
-              """,
-            """
-              fun test(a: Boolean, b: Boolean) {
-                  if (a && b) {
-                      println()
-                  }
-              }
-              """
-          )
+                //language=kotlin
+                kotlin(
+                        """
+                                fun test(a: Boolean, b: Boolean) {
+                                    if (a) {
+                                        if (b) {
+                                            println()
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                fun test(a: Boolean, b: Boolean) {
+                                    if (a && b) {
+                                        println()
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mergeNestedIfsGroovy() {
         rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              void test(boolean a, boolean b) {
-                  if (a) {
-                      if (b) {
-                          println()
-                      }
-                  }
-              }
-              """,
-            """
-              void test(boolean a, boolean b) {
-                  if (a && b) {
-                      println()
-                  }
-              }
-              """
-          )
+                //language=groovy
+                groovy(
+                        """
+                                void test(boolean a, boolean b) {
+                                    if (a) {
+                                        if (b) {
+                                            println()
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                void test(boolean a, boolean b) {
+                                    if (a && b) {
+                                        println()
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mergeNestedIfsTypeScript() {
         rewriteRun(
-          //language=typescript
-          typescript(
-            """
-              function test(a: boolean, b: boolean) {
-                  if (a) {
-                      if (b) {
-                          f();
-                      }
-                  }
-              }
-              """,
-            """
-              function test(a: boolean, b: boolean) {
-                  if (a && b) {
-                      f();
-                  }
-              }
-              """
-          )
+                //language=typescript
+                typescript(
+                        """
+                                function test(a: boolean, b: boolean) {
+                                    if (a) {
+                                        if (b) {
+                                            f();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                function test(a: boolean, b: boolean) {
+                                    if (a && b) {
+                                        f();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mergeNestedIfsPython() {
         rewriteRun(
-          //language=python
-          python(
-            """
-              def test(a, b):
-                  if a:
-                      if b:
-                          print()
-              """,
-            """
-              def test(a, b):
-                  if a and b:
-                      print()
-              """
-          )
+                //language=python
+                python(
+                        """
+                                def test(a, b):
+                                    if a:
+                                        if b:
+                                            print()
+                                """,
+                        """
+                                def test(a, b):
+                                    if a and b:
+                                        print()
+                                """
+                )
         );
     }
 
     @Test
     void mergeNestedIfsGo() {
         rewriteRun(
-          //language=go
-          go(
-            """
-              package main
+                //language=go
+                go(
+                        """
+                                package main
 
-              type User struct {
-                  Active        bool
-                  EmailVerified bool
-              }
+                                type User struct {
+                                    Active        bool
+                                    EmailVerified bool
+                                }
 
-              func welcome(user User) {
-                  if user.Active {
-                      if user.EmailVerified {
-                          sendWelcome(user)
-                      }
-                  }
-              }
+                                func welcome(user User) {
+                                    if user.Active {
+                                        if user.EmailVerified {
+                                            sendWelcome(user)
+                                        }
+                                    }
+                                }
 
-              func sendWelcome(user User) {}
-              """,
-            """
-              package main
+                                func sendWelcome(user User) {}
+                                """,
+                        """
+                                package main
 
-              type User struct {
-                  Active        bool
-                  EmailVerified bool
-              }
+                                type User struct {
+                                    Active        bool
+                                    EmailVerified bool
+                                }
 
-              func welcome(user User) {
-                  if user.Active && user.EmailVerified {
-                      sendWelcome(user)
-                  }
-              }
+                                func welcome(user User) {
+                                    if user.Active && user.EmailVerified {
+                                        sendWelcome(user)
+                                    }
+                                }
 
-              func sendWelcome(user User) {}
-              """
-          )
+                                func sendWelcome(user User) {}
+                                """
+                )
         );
     }
 
     @Test
     void mergeNestedIfsScala() {
         rewriteRun(
-          //language=scala
-          scala(
-            """
-              class A {
-                def foo(a: Boolean, b: Boolean): Unit = {
-                  if (a) {
-                    if (b) {
-                      println("x")
-                    }
-                  }
-                }
-              }
-              """,
-            """
-              class A {
-                def foo(a: Boolean, b: Boolean): Unit = {
-                  if (a && b) {
-                    println("x")
-                  }
-                }
-              }
-              """
-          )
+                //language=scala
+                scala(
+                        """
+                                class A {
+                                  def foo(a: Boolean, b: Boolean): Unit = {
+                                    if (a) {
+                                      if (b) {
+                                        println("x")
+                                      }
+                                    }
+                                  }
+                                }
+                                """,
+                        """
+                                class A {
+                                  def foo(a: Boolean, b: Boolean): Unit = {
+                                    if (a && b) {
+                                      println("x")
+                                    }
+                                  }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void wrapInnerTernaryBeforeAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c, boolean d) {
-                      if (a) {
-                          if (b ? c : d) {
-                              System.out.println(a);
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c, boolean d) {
-                      if (a && (b ? c : d)) {
-                          System.out.println(a);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c, boolean d) {
+                                        if (a) {
+                                            if (b ? c : d) {
+                                                System.out.println(a);
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c, boolean d) {
+                                        if (a && (b ? c : d)) {
+                                            System.out.println(a);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void wrapOuterTernaryBeforeAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c, boolean d) {
-                      if (a ? b : c) {
-                          if (d) {
-                              System.out.println(a);
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c, boolean d) {
-                      if ((a ? b : c) && d) {
-                          System.out.println(a);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c, boolean d) {
+                                        if (a ? b : c) {
+                                            if (d) {
+                                                System.out.println(a);
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c, boolean d) {
+                                        if ((a ? b : c) && d) {
+                                            System.out.println(a);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void wrapInnerAssignmentBeforeAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a) {
-                          if (b = c) {
-                              System.out.println(a);
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a && (b = c)) {
-                          System.out.println(a);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a) {
+                                            if (b = c) {
+                                                System.out.println(a);
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a && (b = c)) {
+                                            System.out.println(a);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void wrapOuterAssignmentBeforeAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a = b) {
-                          if (c) {
-                              System.out.println(a);
-                          }
-                      }
-                      System.out.println(a);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if ((a = b) && c) {
-                          System.out.println(a);
-                      }
-                      System.out.println(a);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a = b) {
+                                            if (c) {
+                                                System.out.println(a);
+                                            }
+                                        }
+                                        System.out.println(a);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if ((a = b) && c) {
+                                            System.out.println(a);
+                                        }
+                                        System.out.println(a);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void wrapInnerCompoundAssignmentBeforeAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a) {
-                          if (b |= c) {
-                              System.out.println(a);
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a && (b |= c)) {
-                          System.out.println(a);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a) {
+                                            if (b |= c) {
+                                                System.out.println(a);
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a && (b |= c)) {
+                                            System.out.println(a);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void wrapOuterCompoundAssignmentBeforeAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if (a &= b) {
-                          if (c) {
-                              System.out.println(a);
-                          }
-                      }
-                      System.out.println(a);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean a, boolean b, boolean c) {
-                      if ((a &= b) && c) {
-                          System.out.println(a);
-                      }
-                      System.out.println(a);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (a &= b) {
+                                            if (c) {
+                                                System.out.println(a);
+                                            }
+                                        }
+                                        System.out.println(a);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if ((a &= b) && c) {
+                                            System.out.println(a);
+                                        }
+                                        System.out.println(a);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -535,65 +535,65 @@ class CollapsibleIfStatementsTest implements RewriteTest {
         @Test
         void doNotChangeOuterIfWithElse() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(boolean a, boolean b) {
-                          if (a) {
-                              if (b) {
-                                  System.out.println("yes");
-                              }
-                          } else {
-                              System.out.println("no");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(boolean a, boolean b) {
+                                            if (a) {
+                                                if (b) {
+                                                    System.out.println("yes");
+                                                }
+                                            } else {
+                                                System.out.println("no");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeInnerIfWithElse() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(boolean a, boolean b) {
-                          if (a) {
-                              if (b) {
-                                  System.out.println("yes");
-                              } else {
-                                  System.out.println("no");
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(boolean a, boolean b) {
+                                            if (a) {
+                                                if (b) {
+                                                    System.out.println("yes");
+                                                } else {
+                                                    System.out.println("no");
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenBlockHasMultipleStatements() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(boolean a, boolean b) {
-                          if (a) {
-                              System.out.println("before");
-                              if (b) {
-                                  System.out.println("inner");
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(boolean a, boolean b) {
+                                            if (a) {
+                                                System.out.println("before");
+                                                if (b) {
+                                                    System.out.println("inner");
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

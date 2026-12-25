@@ -33,225 +33,225 @@ class NoEmptyCollectionWithRawTypeTest implements RewriteTest {
     @Test
     void emptyListFullyQualified() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  List<Integer> l = java.util.Collections.EMPTY_LIST;
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    List<Integer> l = java.util.Collections.EMPTY_LIST;
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  List<Integer> l = java.util.Collections.emptyList();
-              }
-              """
-          )
+                                class Test {
+                                    List<Integer> l = java.util.Collections.emptyList();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void emptyListStaticImport() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              import static java.util.Collections.EMPTY_LIST;
+                                import static java.util.Collections.EMPTY_LIST;
 
-              class Test {
-                  List<Integer> l = EMPTY_LIST;
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    List<Integer> l = EMPTY_LIST;
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              import static java.util.Collections.emptyList;
+                                import static java.util.Collections.emptyList;
 
-              class Test {
-                  List<Integer> l = emptyList();
-              }
-              """
-          )
+                                class Test {
+                                    List<Integer> l = emptyList();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void emptyListFieldAccess() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collections;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.Collections;
+                                import java.util.List;
 
-              class Test {
-                  List<Integer> l = Collections.EMPTY_LIST;
-              }
-              """,
-            """
-              import java.util.Collections;
-              import java.util.List;
+                                class Test {
+                                    List<Integer> l = Collections.EMPTY_LIST;
+                                }
+                                """,
+                        """
+                                import java.util.Collections;
+                                import java.util.List;
 
-              class Test {
-                  List<Integer> l = Collections.emptyList();
-              }
-              """
-          )
+                                class Test {
+                                    List<Integer> l = Collections.emptyList();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void emptyMapFullyQualified() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Map;
+                //language=java
+                java(
+                        """
+                                import java.util.Map;
 
-              class Test {
-                  Map<Integer, Integer> m = java.util.Collections.EMPTY_MAP;
-              }
-              """,
-            """
-              import java.util.Map;
+                                class Test {
+                                    Map<Integer, Integer> m = java.util.Collections.EMPTY_MAP;
+                                }
+                                """,
+                        """
+                                import java.util.Map;
 
-              class Test {
-                  Map<Integer, Integer> m = java.util.Collections.emptyMap();
-              }
-              """
-          )
+                                class Test {
+                                    Map<Integer, Integer> m = java.util.Collections.emptyMap();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void emptyMapStaticImport() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Map;
+                //language=java
+                java(
+                        """
+                                import java.util.Map;
 
-              import static java.util.Collections.EMPTY_MAP;
+                                import static java.util.Collections.EMPTY_MAP;
 
-              class Test {
-                  Map<Integer, Integer> l = EMPTY_MAP;
-              }
-              """,
-            """
-              import java.util.Map;
+                                class Test {
+                                    Map<Integer, Integer> l = EMPTY_MAP;
+                                }
+                                """,
+                        """
+                                import java.util.Map;
 
-              import static java.util.Collections.emptyMap;
+                                import static java.util.Collections.emptyMap;
 
-              class Test {
-                  Map<Integer, Integer> l = emptyMap();
-              }
-              """
-          )
+                                class Test {
+                                    Map<Integer, Integer> l = emptyMap();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void emptyMapFieldAccess() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collections;
-              import java.util.Map;
+                //language=java
+                java(
+                        """
+                                import java.util.Collections;
+                                import java.util.Map;
 
-              class Test {
-                  Map<Integer, Integer> m = Collections.EMPTY_MAP;
-              }
-              """,
-            """
-              import java.util.Collections;
-              import java.util.Map;
+                                class Test {
+                                    Map<Integer, Integer> m = Collections.EMPTY_MAP;
+                                }
+                                """,
+                        """
+                                import java.util.Collections;
+                                import java.util.Map;
 
-              class Test {
-                  Map<Integer, Integer> m = Collections.emptyMap();
-              }
-              """
-          )
+                                class Test {
+                                    Map<Integer, Integer> m = Collections.emptyMap();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void emptySetFullyQualified() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Set;
+                //language=java
+                java(
+                        """
+                                import java.util.Set;
 
-              class Test {
-                  Set<Integer> m = java.util.Collections.EMPTY_SET;
-              }
-              """,
-            """
-              import java.util.Set;
+                                class Test {
+                                    Set<Integer> m = java.util.Collections.EMPTY_SET;
+                                }
+                                """,
+                        """
+                                import java.util.Set;
 
-              class Test {
-                  Set<Integer> m = java.util.Collections.emptySet();
-              }
-              """
-          )
+                                class Test {
+                                    Set<Integer> m = java.util.Collections.emptySet();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void emptySetStaticImport() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Set;
+                //language=java
+                java(
+                        """
+                                import java.util.Set;
 
-              import static java.util.Collections.EMPTY_SET;
+                                import static java.util.Collections.EMPTY_SET;
 
-              class Test {
-                  Set<Integer> l = EMPTY_SET;
-              }
-              """,
-            """
-              import java.util.Set;
+                                class Test {
+                                    Set<Integer> l = EMPTY_SET;
+                                }
+                                """,
+                        """
+                                import java.util.Set;
 
-              import static java.util.Collections.emptySet;
+                                import static java.util.Collections.emptySet;
 
-              class Test {
-                  Set<Integer> l = emptySet();
-              }
-              """
-          )
+                                class Test {
+                                    Set<Integer> l = emptySet();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void emptySetFieldAccess() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collections;
-              import java.util.Set;
+                //language=java
+                java(
+                        """
+                                import java.util.Collections;
+                                import java.util.Set;
 
-              class Test {
-                  Set<Integer> s = Collections.EMPTY_SET;
-              }
-              """,
-            """
-              import java.util.Collections;
-              import java.util.Set;
+                                class Test {
+                                    Set<Integer> s = Collections.EMPTY_SET;
+                                }
+                                """,
+                        """
+                                import java.util.Collections;
+                                import java.util.Set;
 
-              class Test {
-                  Set<Integer> s = Collections.emptySet();
-              }
-              """
-          )
+                                class Test {
+                                    Set<Integer> s = Collections.emptySet();
+                                }
+                                """
+                )
         );
     }
 }

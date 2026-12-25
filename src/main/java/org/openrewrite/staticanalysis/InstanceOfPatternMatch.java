@@ -54,13 +54,13 @@ public class InstanceOfPatternMatch extends Recipe {
     String displayName = "Change code to use Java 17's `instanceof` pattern matching";
 
     String description = "Adds pattern variables to `instanceof` expressions wherever " +
-               "the same (side effect free) expression is referenced in a " +
-               "corresponding type cast expression within the flow scope of the " +
-               "`instanceof`. Currently, this recipe supports `if` statements " +
-               "and ternary operator expressions. Pattern matching for " +
-               "`instanceof` collapses the type check, cast, and variable " +
-               "declaration into a single expression, reducing boilerplate and " +
-               "eliminating the risk of an incorrect cast.";
+            "the same (side effect free) expression is referenced in a " +
+            "corresponding type cast expression within the flow scope of the " +
+            "`instanceof`. Currently, this recipe supports `if` statements " +
+            "and ternary operator expressions. Pattern matching for " +
+            "`instanceof` collapses the type check, cast, and variable " +
+            "declaration into a single expression, reducing boilerplate and " +
+            "eliminating the risk of an incorrect cast.";
 
     Set<String> tags = singleton("RSPEC-S6201");
 
@@ -93,7 +93,7 @@ public class InstanceOfPatternMatch extends Recipe {
             public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, ExecutionContext ctx) {
                 instanceOf = (J.InstanceOf) super.visitInstanceOf(instanceOf, ctx);
                 if (instanceOf.getPattern() != null || !instanceOf.getSideEffects().isEmpty() ||
-                    isUnconditionalPatternNotAllowed(instanceOf)) {
+                        isUnconditionalPatternNotAllowed(instanceOf)) {
                     return instanceOf;
                 }
 
@@ -101,7 +101,7 @@ public class InstanceOfPatternMatch extends Recipe {
                 // is a statement to the tree, as `i++` is, and is passed over.
                 Cursor root = getCursor().getParentTreeCursor();
                 while (!(root.getValue() instanceof Statement) && !(root.getValue() instanceof SourceFile) ||
-                       root.getValue() instanceof J.Unary) {
+                        root.getValue() instanceof J.Unary) {
                     root = root.getParentTreeCursor();
                 }
                 boolean inIf = root.getValue() instanceof J.If;
@@ -112,8 +112,8 @@ public class InstanceOfPatternMatch extends Recipe {
                     int next = statements.indexOf(root.<Statement>getValue()) + 1;
                     // A later check in that block joins it, so that names are given out in source order
                     if (block.getMessage("flowTypeScope") != null ||
-                        next > 0 && next < statements.size() &&
-                        isMatchedAt(getCursor(), new Cursor(block, statements.get(next)))) {
+                            next > 0 && next < statements.size() &&
+                                    isMatchedAt(getCursor(), new Cursor(block, statements.get(next)))) {
                         root = block;
                     }
                 }
@@ -135,7 +135,7 @@ public class InstanceOfPatternMatch extends Recipe {
                 JavaType testedType = ((TypedTree) instanceOf.getClazz()).getType();
                 JavaType expressionType = instanceOf.getExpression().getType();
                 if (testedType == null || expressionType == null ||
-                    !TypeUtils.isAssignableTo(testedType, expressionType)) {
+                        !TypeUtils.isAssignableTo(testedType, expressionType)) {
                     return false;
                 }
                 JavaSourceFile sourceFile = getCursor().firstEnclosing(JavaSourceFile.class);
@@ -209,22 +209,22 @@ public class InstanceOfPatternMatch extends Recipe {
             } else if (parent instanceof J.WhileLoop) {
                 J.WhileLoop loop = (J.WhileLoop) parent;
                 return loop.getCondition() == child &&
-                       (whenTrue ? position.isScopeInPath(loop.getBody()) :
-                               !breaksTo(c, loop.getBody()) && isInLaterStatement(c, position));
+                        (whenTrue ? position.isScopeInPath(loop.getBody()) :
+                                !breaksTo(c, loop.getBody()) && isInLaterStatement(c, position));
             } else if (parent instanceof J.DoWhileLoop) {
                 J.DoWhileLoop loop = (J.DoWhileLoop) parent;
                 return loop.getWhileCondition() == child && !whenTrue && !breaksTo(c, loop.getBody()) &&
-                       isInLaterStatement(c, position);
+                        isInLaterStatement(c, position);
             } else if (parent instanceof J.ForLoop.Control) {
                 J.ForLoop.Control control = (J.ForLoop.Control) parent;
                 return control.getCondition() == child && whenTrue &&
-                       (position.isScopeInPath(c.getParentTreeCursor().<J.ForLoop>getValue().getBody()) ||
-                        control.getUpdate().stream().anyMatch(position::isScopeInPath));
+                        (position.isScopeInPath(c.getParentTreeCursor().<J.ForLoop>getValue().getBody()) ||
+                                control.getUpdate().stream().anyMatch(position::isScopeInPath));
             } else if (parent instanceof J.Case) {
                 J.Case case_ = (J.Case) parent;
                 return case_.getGuard() == child && whenTrue &&
-                       (case_.getBody() != null && position.isScopeInPath(case_.getBody()) ||
-                        case_.getStatements().stream().anyMatch(position::isScopeInPath));
+                        (case_.getBody() != null && position.isScopeInPath(case_.getBody()) ||
+                                case_.getStatements().stream().anyMatch(position::isScopeInPath));
             } else {
                 return false;
             }
@@ -299,7 +299,7 @@ public class InstanceOfPatternMatch extends Recipe {
 
             Optional<ExpressionAndType> existing = instanceOfs.keySet().stream()
                     .filter(k -> TypeUtils.isAssignableTo(type, k.getType()) &&
-                                 SemanticallyEqual.areEqual(k.getExpression(), expression))
+                            SemanticallyEqual.areEqual(k.getExpression(), expression))
                     .findAny();
             if (!existing.isPresent()) {
                 instanceOfs.put(new ExpressionAndType(expression, type), instanceOf);
@@ -317,8 +317,8 @@ public class InstanceOfPatternMatch extends Recipe {
 
             Optional<ExpressionAndType> match = instanceOfs.keySet().stream()
                     .filter(k -> hasSameRawType(castType, k.getType()) &&
-                                 isCheckedCastCompatible(castType) &&
-                                 SemanticallyEqual.areEqual(k.getExpression(), expression))
+                            isCheckedCastCompatible(castType) &&
+                            SemanticallyEqual.areEqual(k.getExpression(), expression))
                     .findAny();
             if (match.isPresent()) {
                 Cursor parent = cursor.getParentTreeCursor();
@@ -356,7 +356,7 @@ public class InstanceOfPatternMatch extends Recipe {
         }
 
         private JavaType getRawType(JavaType type) {
-            if(type instanceof JavaType.Parameterized) {
+            if (type instanceof JavaType.Parameterized) {
                 return ((JavaType.Parameterized) type).getType();
             }
 
@@ -364,7 +364,7 @@ public class InstanceOfPatternMatch extends Recipe {
         }
 
         private boolean isCheckedCastCompatible(JavaType castType) {
-            if(!(castType instanceof JavaType.Parameterized)) {
+            if (!(castType instanceof JavaType.Parameterized)) {
                 return true;
             }
 
@@ -424,8 +424,8 @@ public class InstanceOfPatternMatch extends Recipe {
             JavaType currentType = typeExpression.getType();
             JavaType primaryType = primaryVariable.getType().getType();
             return namedVariable.getSimpleName().equals(primaryVariable.getVariable().getSimpleName()) &&
-                   ((currentType != null && primaryType != null && hasSameRawType(currentType, primaryType)) ||
-                    SemanticallyEqual.areEqual(typeExpression, primaryVariable.getType()));
+                    ((currentType != null && primaryType != null && hasSameRawType(currentType, primaryType)) ||
+                            SemanticallyEqual.areEqual(typeExpression, primaryVariable.getType()));
         }
 
         public J.InstanceOf processInstanceOf(J.InstanceOf instanceOf, Cursor cursor, Set<String> usedNames) {
@@ -465,13 +465,13 @@ public class InstanceOfPatternMatch extends Recipe {
 
         private TypeTree computeTypeTreeFromTypeCasts(J.InstanceOf instanceOf) {
             List<TypeTree> candidateTypes = Stream.concat(
-                            replacements.entrySet().stream()
-                                    .filter(e -> e.getValue() == instanceOf)
-                                    .map(e -> e.getKey().getClazz().getTree()),
-                            variablesToDelete.getOrDefault(instanceOf, emptyList()).stream()
-                                    .map(VariableAndTypeTree::getType)
-                    )
-                    .collect(toList());
+                    replacements.entrySet().stream()
+                            .filter(e -> e.getValue() == instanceOf)
+                            .map(e -> e.getKey().getClazz().getTree()),
+                    variablesToDelete.getOrDefault(instanceOf, emptyList()).stream()
+                            .map(VariableAndTypeTree::getType)
+            )
+            .collect(toList());
             return chooseTypeTree(candidateTypes, (TypeTree) instanceOf.getClazz());
         }
 
@@ -535,8 +535,8 @@ public class InstanceOfPatternMatch extends Recipe {
             boolean allSameRawType = candidates.stream()
                     .map(TypeTree::getType)
                     .allMatch(type -> type != null &&
-                                      hasSameRawType(type, originalType) &&
-                                      hasSameRawType(type, firstType));
+                            hasSameRawType(type, originalType) &&
+                            hasSameRawType(type, firstType));
             if (!allSameRawType) {
                 return originalTypeTree;
             }
@@ -570,8 +570,8 @@ public class InstanceOfPatternMatch extends Recipe {
             }
             return requireNonNull(((JavaType.Parameterized) type).getTypeParameters()).stream()
                     .allMatch(typeParameter -> typeParameter instanceof JavaType.GenericTypeVariable &&
-                                               ((JavaType.GenericTypeVariable) typeParameter).getBounds().isEmpty() &&
-                                               "?".equals(((JavaType.GenericTypeVariable) typeParameter).getName()));
+                            ((JavaType.GenericTypeVariable) typeParameter).getBounds().isEmpty() &&
+                            "?".equals(((JavaType.GenericTypeVariable) typeParameter).getName()));
         }
 
         public @Nullable J processTypeCast(J.TypeCast typeCast, Cursor cursor) {

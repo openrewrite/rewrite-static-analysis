@@ -36,245 +36,245 @@ class SimplifyArraysAsListTest implements RewriteTest {
     @Test
     void simplifyStringArrayCreation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<String> list = Arrays.asList(new String[]{"w", "k", "s"});
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                                class Test {
+                                    void method() {
+                                        List<String> list = Arrays.asList(new String[]{"w", "k", "s"});
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<String> list = Arrays.asList("w", "k", "s");
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() {
+                                        List<String> list = Arrays.asList("w", "k", "s");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyIntegerArrayCreation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<Integer> list = Arrays.asList(new Integer[]{1, 2, 3});
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                                class Test {
+                                    void method() {
+                                        List<Integer> list = Arrays.asList(new Integer[]{1, 2, 3});
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<Integer> list = Arrays.asList(1, 2, 3);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() {
+                                        List<Integer> list = Arrays.asList(1, 2, 3);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyEmptyArray() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<String> list = Arrays.asList(new String[]{});
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                                class Test {
+                                    void method() {
+                                        List<String> list = Arrays.asList(new String[]{});
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<String> list = Arrays.asList();
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() {
+                                        List<String> list = Arrays.asList();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyWithMethodArguments() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method(String a, String b) {
-                      List<String> list = Arrays.asList(new String[]{a, b, "c"});
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                                class Test {
+                                    void method(String a, String b) {
+                                        List<String> list = Arrays.asList(new String[]{a, b, "c"});
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method(String a, String b) {
-                      List<String> list = Arrays.asList(a, b, "c");
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method(String a, String b) {
+                                        List<String> list = Arrays.asList(a, b, "c");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyNestedMethodCall() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      process(Arrays.asList(new String[]{"a", "b"}));
-                  }
+                                class Test {
+                                    void method() {
+                                        process(Arrays.asList(new String[]{"a", "b"}));
+                                    }
 
-                  void process(List<String> list) {
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                                    void process(List<String> list) {
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      process(Arrays.asList("a", "b"));
-                  }
+                                class Test {
+                                    void method() {
+                                        process(Arrays.asList("a", "b"));
+                                    }
 
-                  void process(List<String> list) {
-                  }
-              }
-              """
-          )
+                                    void process(List<String> list) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preserveComments() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<String> list = Arrays.asList(new String[]{
-                          "a", // first
-                          "b", // second
-                          "c"  // third
-                      });
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                                class Test {
+                                    void method() {
+                                        List<String> list = Arrays.asList(new String[]{
+                                            "a", // first
+                                            "b", // second
+                                            "c"  // third
+                                        });
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<String> list = Arrays.asList(
-                          "a", // first
-                          "b", // second
-                          "c");
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() {
+                                        List<String> list = Arrays.asList(
+                                            "a", // first
+                                            "b", // second
+                                            "c");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyArrayWithMultipleNullElements() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<Object> list = Arrays.asList(new Object[]{null, null, null});
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                                class Test {
+                                    void method() {
+                                        List<Object> list = Arrays.asList(new Object[]{null, null, null});
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<Object> list = Arrays.asList(null, null, null);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() {
+                                        List<Object> list = Arrays.asList(null, null, null);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyArrayWithMixedNullAndNonNullElements() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<Object> list = Arrays.asList(new Object[]{"a", null, "b"});
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
-              import java.util.List;
+                                class Test {
+                                    void method() {
+                                        List<Object> list = Arrays.asList(new Object[]{"a", null, "b"});
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
+                                import java.util.List;
 
-              class Test {
-                  void method() {
-                      List<Object> list = Arrays.asList("a", null, "b");
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() {
+                                        List<Object> list = Arrays.asList("a", null, "b");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -284,95 +284,95 @@ class SimplifyArraysAsListTest implements RewriteTest {
         @Test
         void doNotChangeArrayWithExplicitSize() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Arrays;
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Arrays;
+                                    import java.util.List;
 
-                  class Test {
-                      void method() {
-                          List<String> list = Arrays.asList(new String[3]);
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() {
+                                            List<String> list = Arrays.asList(new String[3]);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeExistingVarargs() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Arrays;
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Arrays;
+                                    import java.util.List;
 
-                  class Test {
-                      void method() {
-                          List<String> list = Arrays.asList("a", "b", "c");
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() {
+                                            List<String> list = Arrays.asList("a", "b", "c");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeArrayVariable() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Arrays;
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Arrays;
+                                    import java.util.List;
 
-                  class Test {
-                      void method(String[] args) {
-                          List<String> list = Arrays.asList(args);
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method(String[] args) {
+                                            List<String> list = Arrays.asList(args);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeMultiDimensionalArrayWithInitializer() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Arrays;
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Arrays;
+                                    import java.util.List;
 
-                  class Test {
-                      void method() {
-                          List<String[]> list = Arrays.asList(new String[][]{{"a", "b"}, {"c", "d"}});
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() {
+                                            List<String[]> list = Arrays.asList(new String[][]{{"a", "b"}, {"c", "d"}});
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeMultiDimensionalArrayWithExplicitDimensions() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Arrays;
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Arrays;
+                                    import java.util.List;
 
-                  class Test {
-                      void method() {
-                          List<String[]> list = Arrays.asList(new String[2][3]);
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() {
+                                            List<String[]> list = Arrays.asList(new String[2][3]);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -380,38 +380,38 @@ class SimplifyArraysAsListTest implements RewriteTest {
         @Test
         void doNotChangePrimitiveArray() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Arrays;
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Arrays;
+                                    import java.util.List;
 
-                  class Test {
-                      void method() {
-                          List<int[]> list = Arrays.asList(new int[]{1, 2});
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() {
+                                            List<int[]> list = Arrays.asList(new int[]{1, 2});
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeSingleNullElement() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Arrays;
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Arrays;
+                                    import java.util.List;
 
-                  class Test {
-                      void method() {
-                          List<Object> list = Arrays.asList(new Object[]{null});
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() {
+                                            List<Object> list = Arrays.asList(new Object[]{null});
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

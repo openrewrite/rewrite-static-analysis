@@ -53,8 +53,8 @@ public class WhileInsteadOfFor extends Recipe {
             @Override
             public J visitForLoop(J.ForLoop forLoop, ExecutionContext ctx) {
                 if (forLoop.getControl().getInit().get(0) instanceof J.Empty &&
-                    forLoop.getControl().getUpdate().get(0) instanceof J.Empty &&
-                    !(forLoop.getControl().getCondition() instanceof J.Empty)
+                        forLoop.getControl().getUpdate().get(0) instanceof J.Empty &&
+                        !(forLoop.getControl().getCondition() instanceof J.Empty)
                 ) {
                     J.WhileLoop w = JavaTemplate.apply("while(#{any(boolean)}) {}", getCursor(), forLoop.getCoordinates().replace(), forLoop.getControl().getCondition());
                     return w.withBody(forLoop.getBody());

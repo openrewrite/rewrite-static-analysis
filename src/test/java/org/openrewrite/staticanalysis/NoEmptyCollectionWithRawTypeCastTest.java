@@ -30,19 +30,19 @@ class NoEmptyCollectionWithRawTypeCastTest implements RewriteTest {
     @Test
     void retainParameterizedListCast() {
         rewriteRun(
-          java(
-            """
-              import java.util.Collections;
-              import java.util.List;
+                java(
+                        """
+                                import java.util.Collections;
+                                import java.util.List;
 
-              class A {
-                  @SuppressWarnings("unchecked")
-                  List<String> values() {
-                      return (List<String>) Collections.EMPTY_LIST;
-                  }
-              }
-              """
-          )
+                                class A {
+                                    @SuppressWarnings("unchecked")
+                                    List<String> values() {
+                                        return (List<String>) Collections.EMPTY_LIST;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -33,378 +33,378 @@ class UnnecessaryFinalInTryWithResourcesTest implements RewriteTest {
     @Test
     void removeFinalModifier() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (final var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                                class Test {
+                                    void method() throws IOException {
+                                        try (final var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void cleanupMultiline() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (final
-                           var
-                               input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                                class Test {
+                                    void method() throws IOException {
+                                        try (final
+                                             var
+                                                 input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeFinalWithExplicitType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (final ByteArrayInputStream input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                                class Test {
+                                    void method() throws IOException {
+                                        try (final ByteArrayInputStream input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (ByteArrayInputStream input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (ByteArrayInputStream input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeFinalFromEachOfMultipleResources() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (final var a = new ByteArrayInputStream(new byte[0]); final var b = new ByteArrayInputStream(new byte[0])) {
-                          int x = a.read() + b.read();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                                class Test {
+                                    void method() throws IOException {
+                                        try (final var a = new ByteArrayInputStream(new byte[0]); final var b = new ByteArrayInputStream(new byte[0])) {
+                                            int x = a.read() + b.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (var a = new ByteArrayInputStream(new byte[0]); var b = new ByteArrayInputStream(new byte[0])) {
-                          int x = a.read() + b.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (var a = new ByteArrayInputStream(new byte[0]); var b = new ByteArrayInputStream(new byte[0])) {
+                                            int x = a.read() + b.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeFinalOnlyFromTheResourceThatHasIt() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (var a = new ByteArrayInputStream(new byte[0]); final var b = new ByteArrayInputStream(new byte[0])) {
-                          int x = a.read() + b.read();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                                class Test {
+                                    void method() throws IOException {
+                                        try (var a = new ByteArrayInputStream(new byte[0]); final var b = new ByteArrayInputStream(new byte[0])) {
+                                            int x = a.read() + b.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (var a = new ByteArrayInputStream(new byte[0]); var b = new ByteArrayInputStream(new byte[0])) {
-                          int x = a.read() + b.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (var a = new ByteArrayInputStream(new byte[0]); var b = new ByteArrayInputStream(new byte[0])) {
+                                            int x = a.read() + b.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainLeadingAnnotationWhenRemovingFinal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (@SuppressWarnings("unused") final var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                                class Test {
+                                    void method() throws IOException {
+                                        try (@SuppressWarnings("unused") final var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (@SuppressWarnings("unused") var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (@SuppressWarnings("unused") var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeResourceWithoutFinal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeResourceReferencingExistingVariable() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method(ByteArrayInputStream input) throws IOException {
-                      try (input) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method(ByteArrayInputStream input) throws IOException {
+                                        try (input) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainCommentBetweenFinalAndType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (final /* why */ var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                                class Test {
+                                    void method() throws IOException {
+                                        try (final /* why */ var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (/* why */ var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (/* why */ var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainCommentBetweenAnnotationAndFinal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (@SuppressWarnings("unused") /* keep */ final var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                                class Test {
+                                    void method() throws IOException {
+                                        try (@SuppressWarnings("unused") /* keep */ final var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (@SuppressWarnings("unused") /* keep */ var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (@SuppressWarnings("unused") /* keep */ var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainLineCommentAndItsLineBreak() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (final // trailing
-                           var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                                class Test {
+                                    void method() throws IOException {
+                                        try (final // trailing
+                                             var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (// trailing
-                           var input = new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (// trailing
+                                             var input = new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotReflowInitializerAcrossLines() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (final var input =
-                               new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.ByteArrayInputStream;
-              import java.io.IOException;
+                                class Test {
+                                    void method() throws IOException {
+                                        try (final var input =
+                                                 new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.ByteArrayInputStream;
+                                import java.io.IOException;
 
-              class Test {
-                  void method() throws IOException {
-                      try (var input =
-                               new ByteArrayInputStream(new byte[0])) {
-                          int x = input.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (var input =
+                                                 new ByteArrayInputStream(new byte[0])) {
+                                            int x = input.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

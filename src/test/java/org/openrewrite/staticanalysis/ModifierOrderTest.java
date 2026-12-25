@@ -39,38 +39,38 @@ class ModifierOrderTest implements RewriteTest {
     @Test
     void changeModifierOrder() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  static /* comment */ public strictfp @Nullable transient Integer test() {
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  public /* comment */ static transient @Nullable strictfp Integer test() {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    static /* comment */ public strictfp @Nullable transient Integer test() {
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    public /* comment */ static transient @Nullable strictfp Integer test() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dontChangeOrderedModifiers() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public static void main(String[] args) {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    public static void main(String[] args) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -79,40 +79,40 @@ class ModifierOrderTest implements RewriteTest {
     void putDefaultModifierAtJLSRightPosition() {
         // default modifier must be placed between abstract and static modifiers
         rewriteRun(
-          //language=java
-          java(
-            """
-              interface Foo {
-                  public static default void bar() {
-                      int i = 5;
-                  }
+                //language=java
+                java(
+                        """
+                                interface Foo {
+                                    public static default void bar() {
+                                        int i = 5;
+                                    }
 
-                  default private static void baz() {
-                      int i = 5;
-                  }
+                                    default private static void baz() {
+                                        int i = 5;
+                                    }
 
-                  static default protected void qux() {
-                      int i = 5;
-                  }
-              }
-              """
-          ,
-                """
-              interface Foo {
-                  public default static void bar() {
-                      int i = 5;
-                  }
+                                    static default protected void qux() {
+                                        int i = 5;
+                                    }
+                                }
+                                """
+                ,
+                        """
+                                interface Foo {
+                                    public default static void bar() {
+                                        int i = 5;
+                                    }
 
-                  private default static void baz() {
-                      int i = 5;
-                  }
+                                    private default static void baz() {
+                                        int i = 5;
+                                    }
 
-                  protected default static void qux() {
-                      int i = 5;
-                  }
-              }
-              """
-          )
+                                    protected default static void qux() {
+                                        int i = 5;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -121,32 +121,32 @@ class ModifierOrderTest implements RewriteTest {
         @Test
         void constModifier() {
             rewriteRun(
-              kotlin(
-                """
-                  object Test {
-                      private const val CLIENT = "ABC"
-                  }
-                  """
-              )
+                    kotlin(
+                            """
+                                    object Test {
+                                        private const val CLIENT = "ABC"
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void overrideModifier() {
             rewriteRun(
-              kotlin(
-                """
-                  open class Shape {
-                      public open fun draw() {
-                      }
-                  }
+                    kotlin(
+                            """
+                                    open class Shape {
+                                        public open fun draw() {
+                                        }
+                                    }
 
-                  class Circle : Shape() {
-                      public override fun draw() {
-                      }
-                  }
-                  """
-              )
+                                    class Circle : Shape() {
+                                        public override fun draw() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -156,13 +156,13 @@ class ModifierOrderTest implements RewriteTest {
         @Test
         void dontChangeAsyncDef() {
             rewriteRun(
-              python(
-                """
-                  class Foo:
-                      async def bar(self):
-                          pass
-                  """
-              )
+                    python(
+                            """
+                                    class Foo:
+                                        async def bar(self):
+                                            pass
+                                    """
+                    )
             );
         }
     }

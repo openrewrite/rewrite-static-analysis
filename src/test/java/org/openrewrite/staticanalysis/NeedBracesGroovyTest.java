@@ -42,21 +42,22 @@ class NeedBracesGroovyTest implements RewriteTest {
     @Test
     void ordinaryGroovyIfGetsBraces() {
         rewriteRun(spec -> spec.recipe(new NeedBraces()),
-          groovy(
-            "if (true) assert false",
-            """
-              if (true) {
-                  assert false
-              }
-              """
-          ));
+                groovy(
+                        "if (true) assert false",
+                        """
+                                if (true) {
+                                    assert false
+                                }
+                                """
+                ));
     }
+
     @ParameterizedTest
     @ValueSource(strings = {"setup:", "when:", "expect:", "cleanup:", "custom:", "legacy-token"})
     void preserveLegacyNonWhitespaceIfPrefix(String label) {
         var ctx = new InMemoryExecutionContext();
         var parsed = (G.CompilationUnit) GroovyParser.builder().build()
-          .parse(ctx, "class Spec {\n    def feature() {\n        if (true) assert false\n    }\n}").findFirst().orElseThrow();
+                .parse(ctx, "class Spec {\n    def feature() {\n        if (true) assert false\n    }\n}").findFirst().orElseThrow();
         // Serialized models made by the old parser store the label as whitespace, not J.Label.
         // Mutate after parsing: RewriteTest correctly rejects non-whitespace prefixes up front.
         var legacy = (G.CompilationUnit) new GroovyIsoVisitor<InMemoryExecutionContext>() {
@@ -77,13 +78,13 @@ class NeedBracesGroovyTest implements RewriteTest {
     void freshLabelNodesGetBraces(String label) {
         var ctx = new InMemoryExecutionContext();
         var parsed = (G.CompilationUnit) GroovyParser.builder().build()
-          .parse(ctx, "if (true) assert false").findFirst().orElseThrow();
+                .parse(ctx, "if (true) assert false").findFirst().orElseThrow();
         // Construct the fixed parser's shape from an ordinary parsed if. The standalone recipe
         // dependency can predate the parser fix; this control must test the visitor independently.
         var iff = (J.If) parsed.getStatements().getFirst();
         var labeled = new J.Label(randomId(), iff.getPrefix(), Markers.EMPTY,
-          JRightPadded.build(new J.Identifier(randomId(), Space.EMPTY, Markers.EMPTY,
-                  List.of(), label, null, null)), iff.withPrefix(Space.SINGLE_SPACE));
+                JRightPadded.build(new J.Identifier(randomId(), Space.EMPTY, Markers.EMPTY,
+                        List.of(), label, null, null)), iff.withPrefix(Space.SINGLE_SPACE));
         var fresh = parsed.withStatements(List.of(labeled));
         String before = label + ": if (true) assert false";
         assertThat(fresh.printAll()).isEqualTo(before);

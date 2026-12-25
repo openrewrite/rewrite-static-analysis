@@ -37,14 +37,14 @@ class SimplifyBooleanExpressionPythonTest {
         // Python may use J.Unary directly in a statement list because it implements Statement.
         // Replacing it with J.Literal makes that list impossible to deserialize as statements.
         J.Literal literal = new J.Literal(randomId(), Space.SINGLE_SPACE, Markers.EMPTY,
-          value, value ? "True" : "False", null, JavaType.Primitive.Boolean);
+                value, value ? "True" : "False", null, JavaType.Primitive.Boolean);
         J.Unary unary = new J.Unary(randomId(), Space.EMPTY, Markers.EMPTY,
-          JLeftPadded.build(J.Unary.Type.Not), literal, JavaType.Primitive.Boolean);
+                JLeftPadded.build(J.Unary.Type.Not), literal, JavaType.Primitive.Boolean);
         Py.CompilationUnit source = new Py.CompilationUnit(randomId(), Space.EMPTY, Markers.EMPTY,
-          Path.of("example.py"), null, "UTF-8", false, null, emptyList(),
-          singletonList(JRightPadded.build(unary)), Space.format("\n"));
+                Path.of("example.py"), null, "UTF-8", false, null, emptyList(),
+                singletonList(JRightPadded.build(unary)), Space.format("\n"));
 
         assertThat(new SimplifyBooleanExpression().getVisitor().visit(source, new InMemoryExecutionContext()))
-          .isSameAs(source);
+                .isSameAs(source);
     }
 }

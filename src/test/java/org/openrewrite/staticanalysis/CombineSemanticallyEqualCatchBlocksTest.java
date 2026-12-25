@@ -37,35 +37,35 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
     @Test
     void blocksContainSameComments() {
         rewriteRun(
-          //language=java
-          java("class A extends RuntimeException {}"),
-          //language=java
-          java("class B extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A ex) {
-                          // Same
-                      } catch (B ex) {
-                          // Same
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B ex) {
-                          // Same
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java("class A extends RuntimeException {}"),
+                //language=java
+                java("class B extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A ex) {
+                                            // Same
+                                        } catch (B ex) {
+                                            // Same
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B ex) {
+                                            // Same
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -74,355 +74,355 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
     @Test
     void combineSameSemanticallyEquivalentMethodTypes() {
         rewriteRun(
-          //language=java
-          java("class A extends BaseException {}"),
-          //language=java
-          java("class B extends BaseException {}"),
-          //language=java
-          java("class BaseException extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A ex) {
-                          base(ex);
-                      } catch (B ex) {
-                          base(ex);
-                      }
-                  }
-                  void base(BaseException ex) {}
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B ex) {
-                          base(ex);
-                      }
-                  }
-                  void base(BaseException ex) {}
-              }
-              """
-          )
+                //language=java
+                java("class A extends BaseException {}"),
+                //language=java
+                java("class B extends BaseException {}"),
+                //language=java
+                java("class BaseException extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A ex) {
+                                            base(ex);
+                                        } catch (B ex) {
+                                            base(ex);
+                                        }
+                                    }
+                                    void base(BaseException ex) {}
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B ex) {
+                                            base(ex);
+                                        }
+                                    }
+                                    void base(BaseException ex) {}
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void combineCatchesIntoNewMultiCatch() {
         rewriteRun(
-          //language=java
-          java("class A extends RuntimeException {}"),
-          //language=java
-          java("class B extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A ex) {
-                      } catch (B ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B ex) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java("class A extends RuntimeException {}"),
+                //language=java
+                java("class B extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A ex) {
+                                        } catch (B ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B ex) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fromMultiCatchCombineWithCatch() {
         rewriteRun(
-          //language=java
-          java("class A extends RuntimeException {}"),
-          //language=java
-          java("class B extends RuntimeException {}"),
-          //language=java
-          java("class C extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A ex) {
-                      } catch (B | C ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B | C ex) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java("class A extends RuntimeException {}"),
+                //language=java
+                java("class B extends RuntimeException {}"),
+                //language=java
+                java("class C extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A ex) {
+                                        } catch (B | C ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B | C ex) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fromCatchCombineWithMultiCatch() {
         rewriteRun(
-          //language=java
-          java("class A extends RuntimeException {}"),
-          //language=java
-          java("class B extends RuntimeException {}"),
-          //language=java
-          java("class C extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B ex) {
-                      } catch (C ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B | C ex) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java("class A extends RuntimeException {}"),
+                //language=java
+                java("class B extends RuntimeException {}"),
+                //language=java
+                java("class C extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B ex) {
+                                        } catch (C ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B | C ex) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fromMultiCatchCombineWithMultiCatch() {
         rewriteRun(
-          //language=java
-          java("class A extends RuntimeException {}"),
-          //language=java
-          java("class B extends RuntimeException {}"),
-          //language=java
-          java("class C extends RuntimeException {}"),
-          //language=java
-          java("class D extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B ex) {
-                      } catch (C | D ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B | C | D ex) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java("class A extends RuntimeException {}"),
+                //language=java
+                java("class B extends RuntimeException {}"),
+                //language=java
+                java("class C extends RuntimeException {}"),
+                //language=java
+                java("class D extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B ex) {
+                                        } catch (C | D ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B | C | D ex) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preserveOrderOfCatchesWhenPossible() {
         rewriteRun(
-          //language=java
-          java("class A extends RuntimeException {}"),
-          //language=java
-          java("class B extends BaseException {}"),
-          //language=java
-          java("class C extends BaseException {}"),
-          //language=java
-          java("class BaseException extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A ex) {
-                      } catch (B ex) {
-                          String diff;
-                      } catch (C ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | C ex) {
-                      } catch (B ex) {
-                          String diff;
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java("class A extends RuntimeException {}"),
+                //language=java
+                java("class B extends BaseException {}"),
+                //language=java
+                java("class C extends BaseException {}"),
+                //language=java
+                java("class BaseException extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A ex) {
+                                        } catch (B ex) {
+                                            String diff;
+                                        } catch (C ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | C ex) {
+                                        } catch (B ex) {
+                                            String diff;
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeRedundantChildClasses() {
         rewriteRun(
-          //language=java
-          java("class A extends BaseException {}"),
-          //language=java
-          java("class B extends RuntimeException {}"),
-          //language=java
-          java("class BaseException extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A ex) {
-                      } catch (B ex) {
-                      } catch (BaseException ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (B | BaseException ex) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java("class A extends BaseException {}"),
+                //language=java
+                java("class B extends RuntimeException {}"),
+                //language=java
+                java("class BaseException extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A ex) {
+                                        } catch (B ex) {
+                                        } catch (BaseException ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (B | BaseException ex) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeRedundantChildClassesWithExistingMultiCatches() {
         rewriteRun(
-          //language=java
-          java("class A extends BaseException {}"),
-          //language=java
-          java("class B extends RuntimeException {}"),
-          //language=java
-          java("class BaseException extends RuntimeException {}"),
-          //language=java
-          java("class Other extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B ex) {
-                      } catch (BaseException | Other ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (B | BaseException | Other ex) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java("class A extends BaseException {}"),
+                //language=java
+                java("class B extends RuntimeException {}"),
+                //language=java
+                java("class BaseException extends RuntimeException {}"),
+                //language=java
+                java("class Other extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B ex) {
+                                        } catch (BaseException | Other ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (B | BaseException | Other ex) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeRedundantChildClassesOfMultiCatch() {
         rewriteRun(
-          //language=java
-          java("class A extends BaseException {}"),
-          //language=java
-          java("class B extends BaseException {}"),
-          //language=java
-          java("class BaseException extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B ex) {
-                      } catch (BaseException ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (BaseException ex) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java("class A extends BaseException {}"),
+                //language=java
+                java("class B extends BaseException {}"),
+                //language=java
+                java("class BaseException extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B ex) {
+                                        } catch (BaseException ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (BaseException ex) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void combineSameCatchBlocksWithVariableDeclaration() {
         rewriteRun(
-          //language=java
-          java("class A extends RuntimeException {}"),
-          //language=java
-          java("class B extends RuntimeException {}"),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A ex) {
-                          String s = "foo";
-                      } catch (B ex) {
-                          String s = "foo";
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A | B ex) {
-                          String s = "foo";
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java("class A extends RuntimeException {}"),
+                //language=java
+                java("class B extends RuntimeException {}"),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A ex) {
+                                            String s = "foo";
+                                        } catch (B ex) {
+                                            String s = "foo";
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A | B ex) {
+                                            String s = "foo";
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -430,38 +430,38 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
     void catchingNestedClassName() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class A {
-                  public static class Exception extends RuntimeException {}
-              }
+                java(
+                        """
+                                class A {
+                                    public static class Exception extends RuntimeException {}
+                                }
 
-              class B {
-                  public static class Exception extends RuntimeException {}
-              }
-              """
-          ),
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A.Exception ex) {
-                      } catch (B.Exception ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (A.Exception | B.Exception ex) {
-                      }
-                  }
-              }
-              """
-          )
+                                class B {
+                                    public static class Exception extends RuntimeException {}
+                                }
+                                """
+                ),
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A.Exception ex) {
+                                        } catch (B.Exception ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (A.Exception | B.Exception ex) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -469,38 +469,38 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
     @Test
     void removeRedundantInnerExceptionWhenParentIsCaught() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Outer {
-                  public static class InnerException extends Exception {}
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                          throw new Outer.InnerException();
-                      } catch (Outer.InnerException e) {
-                      } catch (Exception e) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                          throw new Outer.InnerException();
-                      } catch (Exception e) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Outer {
+                                    public static class InnerException extends Exception {}
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                            throw new Outer.InnerException();
+                                        } catch (Outer.InnerException e) {
+                                        } catch (Exception e) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                            throw new Outer.InnerException();
+                                        } catch (Exception e) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -510,99 +510,99 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
         @Test
         void doNotCombineDifferentCatchBlocks() {
             rewriteRun(
-              //language=java
-              java("class A extends RuntimeException {}"),
-              //language=java
-              java("class B extends RuntimeException {}"),
-              //language=java
-              java(
-                """
-                  class Test {
-                      void method() {
-                          try {
-                          } catch (A ex) {
-                              String s = "foo";
-                          } catch (B ex) {
-                              String s = "bar";
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java("class A extends RuntimeException {}"),
+                    //language=java
+                    java("class B extends RuntimeException {}"),
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void method() {
+                                            try {
+                                            } catch (A ex) {
+                                                String s = "foo";
+                                            } catch (B ex) {
+                                                String s = "bar";
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void childClassIsCaughtBeforeParentClass() {
             rewriteRun(
-              //language=java
-              java("class A extends RuntimeException {}"),
-              //language=java
-              java("class B extends BaseException {}"),
-              //language=java
-              java("class BaseException extends RuntimeException {}"),
-              //language=java
-              java(
-                """
-                  class Test {
-                      void method() {
-                          try {
-                          } catch (A ex) {
-                          } catch (B ex) { // Is subtype of BaseException with a unique block.
-                              String diff;
-                          } catch (BaseException ex) {
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java("class A extends RuntimeException {}"),
+                    //language=java
+                    java("class B extends BaseException {}"),
+                    //language=java
+                    java("class BaseException extends RuntimeException {}"),
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void method() {
+                                            try {
+                                            } catch (A ex) {
+                                            } catch (B ex) { // Is subtype of BaseException with a unique block.
+                                                String diff;
+                                            } catch (BaseException ex) {
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void blocksContainDifferentComments() {
             rewriteRun(
-              //language=java
-              java("class A extends RuntimeException {}"),
-              //language=java
-              java("class B extends RuntimeException {}"),
-              //language=java
-              java(
-                """
-                  class Test {
-                      void method() {
-                          try {
-                          } catch (A ex) {
-                              // Comment 1
-                          } catch (B ex) {
-                              // Comment 2
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java("class A extends RuntimeException {}"),
+                    //language=java
+                    java("class B extends RuntimeException {}"),
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void method() {
+                                            try {
+                                            } catch (A ex) {
+                                                // Comment 1
+                                            } catch (B ex) {
+                                                // Comment 2
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void dontCombineCatchBlocksWithDifferentMethodInvocationParameters() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test() {
-                          try {
-                          } catch (IllegalStateException e) {
-                              log("ise" + e.getMessage());
-                          } catch (RuntimeException e) {
-                              log(e.getMessage());
-                          }
-                      }
-                      void log(String msg) {}
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test() {
+                                            try {
+                                            } catch (IllegalStateException e) {
+                                                log("ise" + e.getMessage());
+                                            } catch (RuntimeException e) {
+                                                log(e.getMessage());
+                                            }
+                                        }
+                                        void log(String msg) {}
+                                    }
+                                    """
+                    )
             );
         }
     }

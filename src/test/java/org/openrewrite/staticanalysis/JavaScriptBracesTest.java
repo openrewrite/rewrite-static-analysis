@@ -38,17 +38,17 @@ class JavaScriptBracesTest {
     void preserveSemicolonPlacementAroundElse() {
         InMemoryExecutionContext ctx = new InMemoryExecutionContext();
         J.CompilationUnit javaSource = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(ctx, "class Example { void f(boolean b) { if (b) System.out.println(1); else System.out.println(2); } }")
-          .findFirst().orElseThrow();
+                .parse(ctx, "class Example { void f(boolean b) { if (b) System.out.println(1); else System.out.println(2); } }")
+                .findFirst().orElseThrow();
         J.MethodDeclaration method = (J.MethodDeclaration) javaSource.getClasses().getFirst().getBody().getStatements().getFirst();
         J.If iff = (J.If) method.getBody().getStatements().getFirst();
         // JS stores the semicolon on the padded statement. Java-only block wrapping leaves it outside the new block.
         iff = iff.getPadding().withThenPart(iff.getPadding().getThenPart()
-          .withMarkers(Markers.EMPTY.add(new Semicolon(randomId()))));
+                .withMarkers(Markers.EMPTY.add(new Semicolon(randomId()))));
         method = method.withBody(method.getBody().withStatements(singletonList(iff)));
         JS.CompilationUnit source = new JS.CompilationUnit(randomId(), Space.EMPTY, Markers.EMPTY,
-          Path.of("example.ts"), null, "UTF-8", false, null, emptyList(),
-          singletonList(JRightPadded.build(method)), Space.format("\n"));
+                Path.of("example.ts"), null, "UTF-8", false, null, emptyList(),
+                singletonList(JRightPadded.build(method)), Space.format("\n"));
         assertThat(new NeedBraces().getVisitor().visit(source, ctx)).isSameAs(source);
     }
 }

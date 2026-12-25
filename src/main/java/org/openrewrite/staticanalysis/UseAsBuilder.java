@@ -42,7 +42,7 @@ public class UseAsBuilder extends Recipe {
     @Option(
             displayName = "Immutable state",
             description = "The builder is immutable if you must assign the result of calls to intermediate variables " +
-                          "or use directly. Defaults to true as many purpose-built builders will be immutable.",
+                    "or use directly. Defaults to true as many purpose-built builders will be immutable.",
             required = false)
     @Nullable
     Boolean immutable;
@@ -177,11 +177,11 @@ public class UseAsBuilder extends Recipe {
 
             private boolean matchesBuilder(@Nullable Expression j) {
                 return builderCall.matches(j) || (builderCreator != null &&
-                                                  new MethodMatcher(builderCreator).matches(j));
+                        new MethodMatcher(builderCreator).matches(j));
             }
 
             private J.VariableDeclarations consolidateBuilder(J.VariableDeclarations consolidatedBuilder,
-                                                              J.MethodInvocation builderCall) {
+                    J.MethodInvocation builderCall) {
                 J.VariableDeclarations cb = consolidatedBuilder.withVariables(
                         ListUtils.map(consolidatedBuilder.getVariables(), nv -> {
                             Expression init = nv.getInitializer();

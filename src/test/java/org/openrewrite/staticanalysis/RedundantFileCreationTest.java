@@ -34,26 +34,26 @@ class RedundantFileCreationTest implements RewriteTest {
     @Test
     void redundantFileCreation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
-              class Test {
-                  void test() throws IOException {
-                      new FileInputStream(new File("test"));
-                  }
-              }
-              """,
-            """
-              import java.io.FileInputStream;
-              import java.io.IOException;
-              class Test {
-                  void test() throws IOException {
-                      new FileInputStream("test");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import java.io.*;
+                                class Test {
+                                    void test() throws IOException {
+                                        new FileInputStream(new File("test"));
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.FileInputStream;
+                                import java.io.IOException;
+                                class Test {
+                                    void test() throws IOException {
+                                        new FileInputStream("test");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -62,19 +62,19 @@ class RedundantFileCreationTest implements RewriteTest {
     @Test
     void doNotChangeFileFromUriOrAnonymousSubclass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
-              import java.net.URI;
-              class Test {
-                  void test(URI uri) throws IOException {
-                      new FileInputStream(new File(uri));
-                      new FileInputStream(new File("test") {});
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import java.io.*;
+                                import java.net.URI;
+                                class Test {
+                                    void test(URI uri) throws IOException {
+                                        new FileInputStream(new File(uri));
+                                        new FileInputStream(new File("test") {});
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

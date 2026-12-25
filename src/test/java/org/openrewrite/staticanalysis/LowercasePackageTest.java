@@ -39,55 +39,55 @@ class LowercasePackageTest implements RewriteTest {
     @Test
     void lowerCasePackage() {
         rewriteRun(
-          java(
-            //language=java
-            """
-              package com.UPPERCASE.CamelCase;
-              class A {}
-              """,
-            """
-              package com.uppercase.camelcase;
-              class A {}
-              """,
-            spec -> spec.afterRecipe(cu ->
-              assertThat(PathUtils.equalIgnoringSeparators(cu.getSourcePath(), Path.of("com/uppercase/camelcase/A.java"))).isTrue())
-          )
+                java(
+                        //language=java
+                        """
+                                package com.UPPERCASE.CamelCase;
+                                class A {}
+                                """,
+                        """
+                                package com.uppercase.camelcase;
+                                class A {}
+                                """,
+                        spec -> spec.afterRecipe(cu ->
+                                assertThat(PathUtils.equalIgnoringSeparators(cu.getSourcePath(), Path.of("com/uppercase/camelcase/A.java"))).isTrue())
+                )
         );
     }
 
     @Test
     void noChange() {
         rewriteRun(
-          java(
-            //language=java
-            """
-              package com.lowercase;
-              class A {}
-              """,
-            spec -> spec.afterRecipe(cu ->
-              assertThat(PathUtils.equalIgnoringSeparators(cu.getSourcePath(), Path.of("com/lowercase/A.java"))).isTrue())
-          )
+                java(
+                        //language=java
+                        """
+                                package com.lowercase;
+                                class A {}
+                                """,
+                        spec -> spec.afterRecipe(cu ->
+                                assertThat(PathUtils.equalIgnoringSeparators(cu.getSourcePath(), Path.of("com/lowercase/A.java"))).isTrue())
+                )
         );
     }
 
     @Test
     void scalaUppercasePackage() {
         rewriteRun(
-          //language=scala
-          scala(
-            """
-              package Com.Example
+                //language=scala
+                scala(
+                        """
+                                package Com.Example
 
-              class A {
-              }
-              """,
-            """
-              package com.example
+                                class A {
+                                }
+                                """,
+                        """
+                                package com.example
 
-              class A {
-              }
-              """
-          )
+                                class A {
+                                }
+                                """
+                )
         );
     }
 }

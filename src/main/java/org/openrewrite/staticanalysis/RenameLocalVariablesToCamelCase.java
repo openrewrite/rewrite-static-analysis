@@ -73,7 +73,7 @@ public class RenameLocalVariablesToCamelCase extends Recipe {
                 // A local is also kept from hiding a field of the new name, which would compile
                 boolean safe = Scope.bindingOf(getCursor(), variable)
                         .filter(binding -> !Scope.at(binding.getCursor()).lookup(toName).isPresent() &&
-                                             binding.canRenameTo(toName))
+                                binding.canRenameTo(toName))
                         .isPresent();
                 if (safe) {
                     taken.add(key);
@@ -124,14 +124,14 @@ public class RenameLocalVariablesToCamelCase extends Recipe {
 
             private boolean isInMethodDeclarationBody() {
                 return getCursor().dropParentUntil(p -> p instanceof J.MethodDeclaration ||
-                                                        p instanceof J.ClassDeclaration ||
-                                                        p instanceof J.NewClass ||
-                                                        p == Cursor.ROOT_VALUE).getValue() instanceof J.MethodDeclaration;
+                        p instanceof J.ClassDeclaration ||
+                        p instanceof J.NewClass ||
+                        p == Cursor.ROOT_VALUE).getValue() instanceof J.MethodDeclaration;
             }
 
             private boolean isDeclaredInForLoopControl() {
                 return getCursor().getParentTreeCursor()
-                    .getValue() instanceof J.ForLoop.Control;
+                        .getValue() instanceof J.ForLoop.Control;
             }
 
             private boolean isDeclaredInCatch() {

@@ -198,9 +198,9 @@ public class CombineSemanticallyEqualCatchBlocks extends Recipe {
                         List<JRightPadded<NameTree>> combinedCatches = combineEquivalentCatches();
                         TypeTree onlyType = onlyType(combinedCatches);
                         c = maybeAutoFormat(c, c.withParameter(c.getParameter()
-                                .withTree(c.getParameter().getTree()
-                                        .withTypeExpression(onlyType != null ? onlyType :
-                                                new J.MultiCatch(Tree.randomId(), EMPTY, Markers.EMPTY, combinedCatches)))),
+                                        .withTree(c.getParameter().getTree()
+                                                .withTypeExpression(onlyType != null ? onlyType :
+                                                        new J.MultiCatch(Tree.randomId(), EMPTY, Markers.EMPTY, combinedCatches)))),
                                 ctx);
                     }
                 }

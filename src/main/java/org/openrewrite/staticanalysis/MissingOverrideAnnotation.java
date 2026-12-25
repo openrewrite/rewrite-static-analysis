@@ -45,8 +45,8 @@ public class MissingOverrideAnnotation extends Recipe {
     String displayName = "Add missing `@Override` to overriding and implementing methods";
 
     String description = "Adds `@Override` to methods overriding superclass methods or implementing interface methods. " +
-                "Annotating methods improves readability by showing the author's intent to override. " +
-                "Additionally, when annotated, the compiler will emit an error when a signature of the overridden method does not match the superclass method.";
+            "Annotating methods improves readability by showing the author's intent to override. " +
+            "Additionally, when annotated, the compiler will emit an error when a signature of the overridden method does not match the superclass method.";
 
     Set<String> tags = singleton("RSPEC-S1161");
 
@@ -72,7 +72,7 @@ public class MissingOverrideAnnotation extends Recipe {
                     !service(AnnotationService.class).matches(getCursor(), OVERRIDE_ANNOTATION) &&
                     TypeUtils.isOverride(method.getMethodType()) &&
                     !(Boolean.TRUE.equals(ignoreAnonymousClassMethods) &&
-                    getCursorToParentScope(getCursor()).getValue() instanceof J.NewClass)) {
+                            getCursorToParentScope(getCursor()).getValue() instanceof J.NewClass)) {
 
                 method = JavaTemplate.apply("@Override", getCursor(), method.getCoordinates().addAnnotation(Comparator.comparing(J.Annotation::getSimpleName)));
             }

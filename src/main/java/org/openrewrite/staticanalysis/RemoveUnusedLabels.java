@@ -51,7 +51,7 @@ public class RemoveUnusedLabels extends Recipe {
                     @Override
                     public J visitBreak(J.Break breakStatement, AtomicBoolean u) {
                         if (breakStatement.getLabel() != null &&
-                            labelName.equals(breakStatement.getLabel().getSimpleName())) {
+                                labelName.equals(breakStatement.getLabel().getSimpleName())) {
                             u.set(true);
                         }
                         return super.visitBreak(breakStatement, u);
@@ -60,7 +60,7 @@ public class RemoveUnusedLabels extends Recipe {
                     @Override
                     public J visitContinue(J.Continue continueStatement, AtomicBoolean u) {
                         if (continueStatement.getLabel() != null &&
-                            labelName.equals(continueStatement.getLabel().getSimpleName())) {
+                                labelName.equals(continueStatement.getLabel().getSimpleName())) {
                             u.set(true);
                         }
                         return super.visitContinue(continueStatement, u);

@@ -47,123 +47,123 @@ class DefaultComesLastTest implements RewriteTest {
     @Test
     void moveDefaultToLastAlongWithItsStatementsAndAddBreakIfNecessary() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                              break;
-                          default:
-                              System.out.println("default");
-                              break;
-                          case 3:
-                              System.out.println("case3");
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                              break;
-                          case 3:
-                              System.out.println("case3");
-                              break;
-                          default:
-                              System.out.println("default");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        switch (n) {
+                                            case 1:
+                                                break;
+                                            case 2:
+                                                break;
+                                            default:
+                                                System.out.println("default");
+                                                break;
+                                            case 3:
+                                                System.out.println("case3");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        switch (n) {
+                                            case 1:
+                                                break;
+                                            case 2:
+                                                break;
+                                            case 3:
+                                                System.out.println("case3");
+                                                break;
+                                            default:
+                                                System.out.println("default");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void moveDefaultToLastWhenSharedWithAnotherCaseStatement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                              break;
-                          case 3:
-                          default:
-                              break;
-                          case 4:
-                          case 5:
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                              break;
-                          case 4:
-                          case 5:
-                              break;
-                          case 3:
-                          default:
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        switch (n) {
+                                            case 1:
+                                                break;
+                                            case 2:
+                                                break;
+                                            case 3:
+                                            default:
+                                                break;
+                                            case 4:
+                                            case 5:
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        switch (n) {
+                                            case 1:
+                                                break;
+                                            case 2:
+                                                break;
+                                            case 4:
+                                            case 5:
+                                                break;
+                                            case 3:
+                                            default:
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void defaultIsNotLastAndReturnsNonVoid() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public int foo(int n) {
-                      switch (n) {
-                          default:
-                              return 2;
-                          case 1:
-                              return 1;
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  public int foo(int n) {
-                      switch (n) {
-                          case 1:
-                              return 1;
-                          default:
-                              return 2;
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    public int foo(int n) {
+                                        switch (n) {
+                                            default:
+                                                return 2;
+                                            case 1:
+                                                return 1;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    public int foo(int n) {
+                                        switch (n) {
+                                            case 1:
+                                                return 1;
+                                            default:
+                                                return 2;
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -171,41 +171,41 @@ class DefaultComesLastTest implements RewriteTest {
     @Test
     void moveDefaultToLastWithFallThrough() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                              break;
-                          default:
-                          case 3:
-                              System.out.println("case3");
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                              break;
-                          case 3:
-                          default:
-                              System.out.println("case3");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        switch (n) {
+                                            case 1:
+                                                break;
+                                            case 2:
+                                                break;
+                                            default:
+                                            case 3:
+                                                System.out.println("case3");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        switch (n) {
+                                            case 1:
+                                                break;
+                                            case 2:
+                                                break;
+                                            case 3:
+                                            default:
+                                                System.out.println("case3");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -213,48 +213,48 @@ class DefaultComesLastTest implements RewriteTest {
     @Test
     void moveFallThroughBlockWithDefaultWithStatements() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 3:
-                              System.out.println("case3");
-                          default:
-                              System.out.println("default");
-                          case 4:
-                              System.out.println("case4");
-                              break;
-                          case 2:
-                              break;
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                              break;
-                          case 3:
-                              System.out.println("case3");
-                          default:
-                              System.out.println("default");
-                          case 4:
-                              System.out.println("case4");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        switch (n) {
+                                            case 1:
+                                                break;
+                                            case 3:
+                                                System.out.println("case3");
+                                            default:
+                                                System.out.println("default");
+                                            case 4:
+                                                System.out.println("case4");
+                                                break;
+                                            case 2:
+                                                break;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        switch (n) {
+                                            case 1:
+                                                break;
+                                            case 2:
+                                                break;
+                                            case 3:
+                                                System.out.println("case3");
+                                            default:
+                                                System.out.println("default");
+                                            case 4:
+                                                System.out.println("case4");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -262,92 +262,92 @@ class DefaultComesLastTest implements RewriteTest {
     @Test
     void moveFallThroughBlockWithDefaultWithoutStatements() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 3:
-                              System.out.println("case3");
-                          default:
-                          case 4:
-                              System.out.println("case4");
-                              break;
-                          case 2:
-                              break;
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int n;
-                  {
-                      switch (n) {
-                          case 1:
-                              break;
-                          case 2:
-                              break;
-                          case 3:
-                              System.out.println("case3");
-                          case 4:
-                          default:
-                              System.out.println("case4");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        switch (n) {
+                                            case 1:
+                                                break;
+                                            case 3:
+                                                System.out.println("case3");
+                                            default:
+                                            case 4:
+                                                System.out.println("case4");
+                                                break;
+                                            case 2:
+                                                break;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        switch (n) {
+                                            case 1:
+                                                break;
+                                            case 2:
+                                                break;
+                                            case 3:
+                                                System.out.println("case3");
+                                            case 4:
+                                            default:
+                                                System.out.println("case4");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void breakOuterLoop() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n;
-                  {
-                      loop: for (;;) {
-                          switch (n) {
-                              default:
-                                  break loop;
-                              case 1:
-                              case 2:
-                                  break;
-                              case 3:
-                              case 4:
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int n;
-                  {
-                      loop: for (;;) {
-                          switch (n) {
-                              case 1:
-                              case 2:
-                                  break;
-                              case 3:
-                              case 4:
-                                  break;
-                              default:
-                                  break loop;
-                          }
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        loop: for (;;) {
+                                            switch (n) {
+                                                default:
+                                                    break loop;
+                                                case 1:
+                                                case 2:
+                                                    break;
+                                                case 3:
+                                                case 4:
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int n;
+                                    {
+                                        loop: for (;;) {
+                                            switch (n) {
+                                                case 1:
+                                                case 2:
+                                                    break;
+                                                case 3:
+                                                case 4:
+                                                    break;
+                                                default:
+                                                    break loop;
+                                            }
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -355,36 +355,36 @@ class DefaultComesLastTest implements RewriteTest {
     void casesContainBlocks() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Test {
-                  void test (int state) {
-                      switch (state) {
-                          default:
-                          case 1: {
-                              break;
-                          }
-                          case 2:
-                              break;
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test (int state) {
-                      switch (state) {
-                          case 2:
-                              break;
-                          case 1:
-                          default: {
-                              break;
-                          }
-                      }
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                    void test (int state) {
+                                        switch (state) {
+                                            default:
+                                            case 1: {
+                                                break;
+                                            }
+                                            case 2:
+                                                break;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test (int state) {
+                                        switch (state) {
+                                            case 2:
+                                                break;
+                                            case 1:
+                                            default: {
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -392,36 +392,36 @@ class DefaultComesLastTest implements RewriteTest {
     void addBreakToBlockCase() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Test {
-                  void test (int state) {
-                      switch (state) {
-                          default:
-                              System.out.println();
-                              break;
-                          case 1: {
-                              System.out.println();
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test (int state) {
-                      switch (state) {
-                          case 1: {
-                              System.out.println();
-                              break;
-                          }
-                          default:
-                              System.out.println();
-                      }
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                    void test (int state) {
+                                        switch (state) {
+                                            default:
+                                                System.out.println();
+                                                break;
+                                            case 1: {
+                                                System.out.println();
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test (int state) {
+                                        switch (state) {
+                                            case 1: {
+                                                System.out.println();
+                                                break;
+                                            }
+                                            default:
+                                                System.out.println();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -429,36 +429,36 @@ class DefaultComesLastTest implements RewriteTest {
     void differentIndentation() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Test {
-                void test (int state) {
-                  switch (state) {
-                    default:
-                      System.out.println();
-                      break;
-                    case 1: {
-                      System.out.println();
-                    }
-                  }
-                }
-              }
-              """,
-            """
-              class Test {
-                void test (int state) {
-                  switch (state) {
-                    case 1: {
-                      System.out.println();
-                      break;
-                    }
-                    default:
-                      System.out.println();
-                  }
-                }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                  void test (int state) {
+                                    switch (state) {
+                                      default:
+                                        System.out.println();
+                                        break;
+                                      case 1: {
+                                        System.out.println();
+                                      }
+                                    }
+                                  }
+                                }
+                                """,
+                        """
+                                class Test {
+                                  void test (int state) {
+                                    switch (state) {
+                                      case 1: {
+                                        System.out.println();
+                                        break;
+                                      }
+                                      default:
+                                        System.out.println();
+                                    }
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -466,34 +466,34 @@ class DefaultComesLastTest implements RewriteTest {
     void groupedCases() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Test {
-                void test (int state) {
-                  switch (state) {
-                    default:
-                      System.out.println();
-                      break;
-                    case 0: case 1: case 2:
-                      System.out.println();
-                  }
-                }
-              }
-              """,
-            """
-              class Test {
-                void test (int state) {
-                  switch (state) {
-                    case 0: case 1: case 2:
-                      System.out.println();
-                      break;
-                    default:
-                      System.out.println();
-                  }
-                }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                  void test (int state) {
+                                    switch (state) {
+                                      default:
+                                        System.out.println();
+                                        break;
+                                      case 0: case 1: case 2:
+                                        System.out.println();
+                                    }
+                                  }
+                                }
+                                """,
+                        """
+                                class Test {
+                                  void test (int state) {
+                                    switch (state) {
+                                      case 0: case 1: case 2:
+                                        System.out.println();
+                                        break;
+                                      default:
+                                        System.out.println();
+                                    }
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -501,34 +501,34 @@ class DefaultComesLastTest implements RewriteTest {
     void defaultPartOfGroupedCases() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Test {
-                void test (int state) {
-                  switch (state) {
-                    case 0: case 1: case 2: default: case 3:
-                      System.out.println();
-                      break;
-                    case 4: case 5: case 6:
-                      System.out.println();
-                  }
-                }
-              }
-              """,
-            """
-              class Test {
-                void test (int state) {
-                  switch (state) {
-                    case 4: case 5: case 6:
-                      System.out.println();
-                      break;
-                    case 0: case 1: case 2: case 3: default:
-                      System.out.println();
-                  }
-                }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                  void test (int state) {
+                                    switch (state) {
+                                      case 0: case 1: case 2: default: case 3:
+                                        System.out.println();
+                                        break;
+                                      case 4: case 5: case 6:
+                                        System.out.println();
+                                    }
+                                  }
+                                }
+                                """,
+                        """
+                                class Test {
+                                  void test (int state) {
+                                    switch (state) {
+                                      case 4: case 5: case 6:
+                                        System.out.println();
+                                        break;
+                                      case 0: case 1: case 2: case 3: default:
+                                        System.out.println();
+                                    }
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -538,138 +538,138 @@ class DefaultComesLastTest implements RewriteTest {
         @Test
         void skipIfLastAndSharedWithCase() {
             rewriteRun(
-              spec -> spec.parser(
-                JavaParser.fromJavaVersion().styles(List.of(new NamedStyles(
-                  Tree.randomId(), "test", "test", "test", Set.of(),
-                  List.of(new DefaultComesLastStyle(true)))))
-              ),
-              //language=java
-              java(
-                """
-                  class Test {
-                      int n;
-                      {
-                          switch (n) {
-                              case 1:
-                                  break;
-                              case 2:
-                              default:
-                                  break;
-                              case 3:
-                                  break;
-                          }
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(
+                            JavaParser.fromJavaVersion().styles(List.of(new NamedStyles(
+                                    Tree.randomId(), "test", "test", "test", Set.of(),
+                                    List.of(new DefaultComesLastStyle(true)))))
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int n;
+                                        {
+                                            switch (n) {
+                                                case 1:
+                                                    break;
+                                                case 2:
+                                                default:
+                                                    break;
+                                                case 3:
+                                                    break;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void defaultIsLastAndThrows() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int n;
-                      {
-                          switch (n) {
-                              case 1:
-                                  break;
-                              default:
-                                  throw new RuntimeException("unexpected value");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int n;
+                                        {
+                                            switch (n) {
+                                                case 1:
+                                                    break;
+                                                default:
+                                                    throw new RuntimeException("unexpected value");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void defaultIsLastAndReturnsNonVoid() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      public int foo(int n) {
-                          switch (n) {
-                              case 1:
-                                  return 1;
-                              default:
-                                  return 2;
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        public int foo(int n) {
+                                            switch (n) {
+                                                case 1:
+                                                    return 1;
+                                                default:
+                                                    return 2;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void dontAddBreaksIfCasesArentMoving() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int n;
-                      boolean foo() {
-                          switch (n) {
-                              case 1:
-                              case 2:
-                                  System.out.println("side effect");
-                              default:
-                                  return true;
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int n;
+                                        boolean foo() {
+                                            switch (n) {
+                                                case 1:
+                                                case 2:
+                                                    System.out.println("side effect");
+                                                default:
+                                                    return true;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void dontRemoveExtraneousDefaultCaseBreaks() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int n;
-                      void foo() {
-                          switch (n) {
-                              default:
-                                  break;
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int n;
+                                        void foo() {
+                                            switch (n) {
+                                                default:
+                                                    break;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void allCasesGroupedWithDefault() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int n;
-                      boolean foo() {
-                          switch (n) {
-                              case 1:
-                              case 2:
-                              default:
-                                  return true;
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int n;
+                                        boolean foo() {
+                                            switch (n) {
+                                                case 1:
+                                                case 2:
+                                                default:
+                                                    return true;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -677,29 +677,29 @@ class DefaultComesLastTest implements RewriteTest {
         void defensivelySkipSwitchExpressionsForNow() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  enum Product {
-                      A, B, C
-                  }
-                  """,
-                SourceSpec::skip
-              ),
-              java(
-                """
-                  class Foo {
-                      int bar(Product product) {
-                          int var = 0;
-                          switch (product) {
-                              default -> var = 1;
-                              case B -> { var = 2; }
-                              case C -> { var = 3; }
-                          }
-                          return var;
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    enum Product {
+                                        A, B, C
+                                    }
+                                    """,
+                            SourceSpec::skip
+                    ),
+                    java(
+                            """
+                                    class Foo {
+                                        int bar(Product product) {
+                                            int var = 0;
+                                            switch (product) {
+                                                default -> var = 1;
+                                                case B -> { var = 2; }
+                                                case C -> { var = 3; }
+                                            }
+                                            return var;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -709,19 +709,19 @@ class DefaultComesLastTest implements RewriteTest {
         void exhaustiveSwitch() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  public class ExhaustiveSwitch {
-                      static int coverage(Object obj) {
-                          return switch (obj) {
-                              case String s -> s.length();
-                              case Integer i -> i;
-                              default -> 0;
-                          };
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    public class ExhaustiveSwitch {
+                                        static int coverage(Object obj) {
+                                            return switch (obj) {
+                                                case String s -> s.length();
+                                                case Integer i -> i;
+                                                default -> 0;
+                                            };
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -729,28 +729,28 @@ class DefaultComesLastTest implements RewriteTest {
         @Test
         void dontMoveDefaultToLastWithFallThroughAndStatements() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int n;
-                      {
-                          switch (n) {
-                              case 1:
-                                  break;
-                              case 2:
-                                  break;
-                              default:
-                                  System.out.println("default");
-                              case 3:
-                                  System.out.println("case3");
-                              case 4:
-                                  System.out.println("case4");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int n;
+                                        {
+                                            switch (n) {
+                                                case 1:
+                                                    break;
+                                                case 2:
+                                                    break;
+                                                default:
+                                                    System.out.println("default");
+                                                case 3:
+                                                    System.out.println("case3");
+                                                case 4:
+                                                    System.out.println("case4");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -758,48 +758,48 @@ class DefaultComesLastTest implements RewriteTest {
         @Test
         void dontMoveDefaultToLastFromMiddleWithFallThroughAndStatements() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int n;
-                      {
-                          switch (n) {
-                              case 1:
-                                  break;
-                              case 2:
-                                  break;
-                              case 3:
-                                  System.out.println("case3");
-                              default:
-                                  System.out.println("default");
-                              case 4:
-                                  System.out.println("case4");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int n;
+                                        {
+                                            switch (n) {
+                                                case 1:
+                                                    break;
+                                                case 2:
+                                                    break;
+                                                case 3:
+                                                    System.out.println("case3");
+                                                default:
+                                                    System.out.println("default");
+                                                case 4:
+                                                    System.out.println("case4");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeNonJavaLanguages() {
             rewriteRun(
-              typescript(
-                """
-                  function test(n) {
-                      switch (n) {
-                          default:
-                              console.log("default");
-                              break;
-                          case 1:
-                              console.log("one");
-                              break;
-                      }
-                  }
-                  """
-              )
+                    typescript(
+                            """
+                                    function test(n) {
+                                        switch (n) {
+                                            default:
+                                                console.log("default");
+                                                break;
+                                            case 1:
+                                                console.log("one");
+                                                break;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -35,446 +35,446 @@ class ReplaceTextBlockWithStringTest implements RewriteTest {
     @Test
     void newLine() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void singleLine() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        line1
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            line1
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "line1\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "line1\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void singleLineNoNewLineAtEnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        line1\"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            line1\"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "line1";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "line1";
+                                }
+                                """
+                ));
     }
 
     @Test
     void multipleLines() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        line1
-                        line2
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            line1
+                                            line2
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "line1\\n" +
-                        "line2\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "line1\\n" +
+                                            "line2\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void multipleLinesNoNewLineAtEnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        line1
-                        line2\"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            line1
+                                            line2\"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "line1\\n" +
-                        "line2";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "line1\\n" +
+                                            "line2";
+                                }
+                                """
+                ));
     }
 
     @Test
     void indent() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        line1
-                            line2
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            line1
+                                                line2
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "line1\\n" +
-                        "    line2\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "line1\\n" +
+                                            "    line2\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void startingEmptyLines() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
+                                public class Test {
+                                    String str =
+                                            \"\"\"
 
 
-                        line1
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                            line1
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "\\n" +
-                        "\\n" +
-                        "line1\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "\\n" +
+                                            "\\n" +
+                                            "line1\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void endingEmptyLines() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        line1
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            line1
 
 
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "line1\\n" +
-                        "\\n" +
-                        "\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "line1\\n" +
+                                            "\\n" +
+                                            "\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void middleEmptyLines() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        line1
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            line1
 
 
-                        line2
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                            line2
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "line1\\n" +
-                        "\\n" +
-                        "\\n" +
-                        "line2\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "line1\\n" +
+                                            "\\n" +
+                                            "\\n" +
+                                            "line2\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void assignmentAndBlockSameLine() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str = \"\"\"
-                        line1
-                        line2
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str = \"\"\"
+                                            line1
+                                            line2
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str = "line1\\n" +
-                        "line2\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str = "line1\\n" +
+                                            "line2\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void singleLineComment() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        // Comment
-                        \"\"\"
-                        line1
-                        line2
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            // Comment
+                                            \"\"\"
+                                            line1
+                                            line2
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        // Comment
-                        "line1\\n" +
-                        "line2\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            // Comment
+                                            "line1\\n" +
+                                            "line2\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void multiLineComment() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        /* Comment
-                         * Next line
-                         */
-                        \"\"\"
-                        line1
-                        line2
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            /* Comment
+                                             * Next line
+                                             */
+                                            \"\"\"
+                                            line1
+                                            line2
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        /* Comment
-                         * Next line
-                         */
-                        "line1\\n" +
-                        "line2\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            /* Comment
+                                             * Next line
+                                             */
+                                            "line1\\n" +
+                                            "line2\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void doubleQuote() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        "line1"
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            "line1"
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "\\"line1\\"\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "\\"line1\\"\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void threeDoubleQuotes() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        \\"\\"\\"line1\\"\\"\\"
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            \\"\\"\\"line1\\"\\"\\"
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "\\"\\"\\"line1\\"\\"\\"\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "\\"\\"\\"line1\\"\\"\\"\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void backslash() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        C:\\\\line1
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            C:\\\\line1
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "C:\\\\line1\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "C:\\\\line1\\n";
+                                }
+                                """
+                ));
     }
 
     @Test
     void unicode() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        \"\"\"
-                        Γειά σου Κόσμε
-                        \"\"\";
-            }
-            """,
-            """
-            package com.example;
+                                public class Test {
+                                    String str =
+                                            \"\"\"
+                                            Γειά σου Κόσμε
+                                            \"\"\";
+                                }
+                                """,
+                        """
+                                package com.example;
 
-            public class Test {
-                String str =
-                        "Γειά σου Κόσμε\\n";
-            }
-            """
-          ));
+                                public class Test {
+                                    String str =
+                                            "Γειά σου Κόσμε\\n";
+                                }
+                                """
+                ));
     }
 
 }

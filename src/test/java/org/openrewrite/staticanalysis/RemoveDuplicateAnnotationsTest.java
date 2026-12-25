@@ -31,163 +31,163 @@ class RemoveDuplicateAnnotationsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new RemoveDuplicateAnnotations("org.jspecify.annotations.*"))
-          .parser(JavaParser.fromJavaVersion().classpath("jspecify"));
+                .recipe(new RemoveDuplicateAnnotations("org.jspecify.annotations.*"))
+                .parser(JavaParser.fromJavaVersion().classpath("jspecify"));
     }
 
     @DocumentExample
     @Test
     void removeDuplicateAnnotationOnMethodParameter() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.jspecify.annotations.Nullable;
+                //language=java
+                java(
+                        """
+                                import org.jspecify.annotations.Nullable;
 
-              class Foo {
-                  public void add(@Nullable @org.jspecify.annotations.Nullable final String bar) {
-                  }
-              }
-              """,
-            """
-              import org.jspecify.annotations.Nullable;
+                                class Foo {
+                                    public void add(@Nullable @org.jspecify.annotations.Nullable final String bar) {
+                                    }
+                                }
+                                """,
+                        """
+                                import org.jspecify.annotations.Nullable;
 
-              class Foo {
-                  public void add(@Nullable final String bar) {
-                  }
-              }
-              """
-          )
+                                class Foo {
+                                    public void add(@Nullable final String bar) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateAnnotationOnField() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.jspecify.annotations.Nullable;
+                //language=java
+                java(
+                        """
+                                import org.jspecify.annotations.Nullable;
 
-              class Foo {
-                  @Nullable
-                  @Nullable
-                  private String bar;
-              }
-              """,
-            """
-              import org.jspecify.annotations.Nullable;
+                                class Foo {
+                                    @Nullable
+                                    @Nullable
+                                    private String bar;
+                                }
+                                """,
+                        """
+                                import org.jspecify.annotations.Nullable;
 
-              class Foo {
-                  @Nullable
-                  private String bar;
-              }
-              """
-          )
+                                class Foo {
+                                    @Nullable
+                                    private String bar;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateAnnotationOnMethodReturnType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.jspecify.annotations.Nullable;
+                //language=java
+                java(
+                        """
+                                import org.jspecify.annotations.Nullable;
 
-              class Foo {
-                  @Nullable
-                  @Nullable
-                  public String bar() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import org.jspecify.annotations.Nullable;
+                                class Foo {
+                                    @Nullable
+                                    @Nullable
+                                    public String bar() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.jspecify.annotations.Nullable;
 
-              class Foo {
-                  @Nullable
-                  public String bar() {
-                      return null;
-                  }
-              }
-              """
-          )
+                                class Foo {
+                                    @Nullable
+                                    public String bar() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateAnnotationOnClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.jspecify.annotations.NullMarked;
+                //language=java
+                java(
+                        """
+                                import org.jspecify.annotations.NullMarked;
 
-              @NullMarked
-              @NullMarked
-              class Foo {
-              }
-              """,
-            """
-              import org.jspecify.annotations.NullMarked;
+                                @NullMarked
+                                @NullMarked
+                                class Foo {
+                                }
+                                """,
+                        """
+                                import org.jspecify.annotations.NullMarked;
 
-              @NullMarked
-              class Foo {
-              }
-              """
-          )
+                                @NullMarked
+                                class Foo {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateTypeUseAnnotation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import org.jspecify.annotations.Nullable;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
+                                import org.jspecify.annotations.Nullable;
 
-              class Foo {
-                  private List<@Nullable @Nullable String> bar;
-              }
-              """,
-            """
-              import java.util.List;
-              import org.jspecify.annotations.Nullable;
+                                class Foo {
+                                    private List<@Nullable @Nullable String> bar;
+                                }
+                                """,
+                        """
+                                import java.util.List;
+                                import org.jspecify.annotations.Nullable;
 
-              class Foo {
-                  private List<@Nullable String> bar;
-              }
-              """
-          )
+                                class Foo {
+                                    private List<@Nullable String> bar;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateAnnotationOfAnyTypeByDefault() {
         rewriteRun(
-          spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
-          //language=java
-          java(
-            """
-              class Foo {
-                  @SuppressWarnings("all")
-                  @SuppressWarnings("all")
-                  public void bar() {
-                  }
-              }
-              """,
-            """
-              class Foo {
-                  @SuppressWarnings("all")
-                  public void bar() {
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
+                //language=java
+                java(
+                        """
+                                class Foo {
+                                    @SuppressWarnings("all")
+                                    @SuppressWarnings("all")
+                                    public void bar() {
+                                    }
+                                }
+                                """,
+                        """
+                                class Foo {
+                                    @SuppressWarnings("all")
+                                    public void bar() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -197,103 +197,103 @@ class RemoveDuplicateAnnotationsTest implements RewriteTest {
         @Test
         void retainSingleAnnotation() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.jspecify.annotations.NonNull;
-                  import org.jspecify.annotations.Nullable;
+                    //language=java
+                    java(
+                            """
+                                    import org.jspecify.annotations.NonNull;
+                                    import org.jspecify.annotations.Nullable;
 
-                  class Foo {
-                      public @Nullable String bar(@NonNull String baz) {
-                          return null;
-                      }
-                  }
-                  """
-              )
+                                    class Foo {
+                                        public @Nullable String bar(@NonNull String baz) {
+                                            return null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainDistinctAnnotations() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.jspecify.annotations.NonNull;
-                  import org.jspecify.annotations.Nullable;
+                    //language=java
+                    java(
+                            """
+                                    import org.jspecify.annotations.NonNull;
+                                    import org.jspecify.annotations.Nullable;
 
-                  class Foo {
-                      public void bar(@Nullable @NonNull String baz) {
-                      }
-                  }
-                  """
-              )
+                                    class Foo {
+                                        public void bar(@Nullable @NonNull String baz) {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainAnnotationsOfOtherTypes() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Foo {
-                      @SuppressWarnings("all")
-                      @SuppressWarnings("all")
-                      public void bar() {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Foo {
+                                        @SuppressWarnings("all")
+                                        @SuppressWarnings("all")
+                                        public void bar() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainAnnotationsWithDifferentArguments() {
             rewriteRun(
-              spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
-              //language=java
-              java(
-                """
-                  @interface Tag {
-                      String value();
-                  }
+                    spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
+                    //language=java
+                    java(
+                            """
+                                    @interface Tag {
+                                        String value();
+                                    }
 
-                  class Foo {
-                      @Tag("a")
-                      @Tag("b")
-                      private String bar;
-                  }
-                  """
-              )
+                                    class Foo {
+                                        @Tag("a")
+                                        @Tag("b")
+                                        private String bar;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainRepeatableAnnotations() {
             rewriteRun(
-              spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
-              //language=java
-              java(
-                """
-                  import java.lang.annotation.Repeatable;
+                    spec -> spec.recipe(new RemoveDuplicateAnnotations(null)),
+                    //language=java
+                    java(
+                            """
+                                    import java.lang.annotation.Repeatable;
 
-                  @Repeatable(Tags.class)
-                  @interface Tag {
-                      String value();
-                  }
+                                    @Repeatable(Tags.class)
+                                    @interface Tag {
+                                        String value();
+                                    }
 
-                  @interface Tags {
-                      Tag[] value();
-                  }
+                                    @interface Tags {
+                                        Tag[] value();
+                                    }
 
-                  class Foo {
-                      @Tag("a")
-                      @Tag("a")
-                      private String bar;
-                  }
-                  """
-              )
+                                    class Foo {
+                                        @Tag("a")
+                                        @Tag("a")
+                                        private String bar;
+                                    }
+                                    """
+                    )
             );
         }
     }

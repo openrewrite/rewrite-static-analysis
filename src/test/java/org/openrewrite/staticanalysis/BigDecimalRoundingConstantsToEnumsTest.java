@@ -36,40 +36,40 @@ class BigDecimalRoundingConstantsToEnumsTest implements RewriteTest {
     @Test
     void bigDecimalRoundingChangeRoundingMode() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.math.BigDecimal;
+                //language=java
+                java(
+                        """
+                                import java.math.BigDecimal;
 
-              class A {
-                  void divide() {
-                      BigDecimal bd = BigDecimal.valueOf(10);
-                      BigDecimal bd2 = BigDecimal.valueOf(2);
-                      BigDecimal bd3 = bd.divide(bd2, BigDecimal.ROUND_DOWN);
-                      bd.divide(bd2, 1);
-                      bd.divide(bd2, 1, BigDecimal.ROUND_CEILING);
-                      bd.divide(bd2, 1, 1);
-                      bd.setScale(2, 1);
-                  }
-              }
-              """,
-            """
-              import java.math.BigDecimal;
-              import java.math.RoundingMode;
+                                class A {
+                                    void divide() {
+                                        BigDecimal bd = BigDecimal.valueOf(10);
+                                        BigDecimal bd2 = BigDecimal.valueOf(2);
+                                        BigDecimal bd3 = bd.divide(bd2, BigDecimal.ROUND_DOWN);
+                                        bd.divide(bd2, 1);
+                                        bd.divide(bd2, 1, BigDecimal.ROUND_CEILING);
+                                        bd.divide(bd2, 1, 1);
+                                        bd.setScale(2, 1);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.math.BigDecimal;
+                                import java.math.RoundingMode;
 
-              class A {
-                  void divide() {
-                      BigDecimal bd = BigDecimal.valueOf(10);
-                      BigDecimal bd2 = BigDecimal.valueOf(2);
-                      BigDecimal bd3 = bd.divide(bd2, RoundingMode.DOWN);
-                      bd.divide(bd2, RoundingMode.DOWN);
-                      bd.divide(bd2, 1, RoundingMode.CEILING);
-                      bd.divide(bd2, 1, RoundingMode.DOWN);
-                      bd.setScale(2, RoundingMode.DOWN);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void divide() {
+                                        BigDecimal bd = BigDecimal.valueOf(10);
+                                        BigDecimal bd2 = BigDecimal.valueOf(2);
+                                        BigDecimal bd3 = bd.divide(bd2, RoundingMode.DOWN);
+                                        bd.divide(bd2, RoundingMode.DOWN);
+                                        bd.divide(bd2, 1, RoundingMode.CEILING);
+                                        bd.divide(bd2, 1, RoundingMode.DOWN);
+                                        bd.setScale(2, RoundingMode.DOWN);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -77,85 +77,85 @@ class BigDecimalRoundingConstantsToEnumsTest implements RewriteTest {
     @Test
     void groovyCastReceiver() {
         rewriteRun(
-          groovy(
-            """
-              import java.math.BigDecimal
+                groovy(
+                        """
+                                import java.math.BigDecimal
 
-              def getNodeArgs(int nodeCount, int gpuCount) {
-                  int gpusPerNode = ((gpuCount / nodeCount) as BigDecimal).setScale(0, BigDecimal.ROUND_CEILING).intValue()
-                  return gpusPerNode
-              }
-              """,
-            """
-              import java.math.BigDecimal
-              import java.math.RoundingMode
+                                def getNodeArgs(int nodeCount, int gpuCount) {
+                                    int gpusPerNode = ((gpuCount / nodeCount) as BigDecimal).setScale(0, BigDecimal.ROUND_CEILING).intValue()
+                                    return gpusPerNode
+                                }
+                                """,
+                        """
+                                import java.math.BigDecimal
+                                import java.math.RoundingMode
 
-              def getNodeArgs(int nodeCount, int gpuCount) {
-                  int gpusPerNode = ((gpuCount / nodeCount) as BigDecimal).setScale(0, RoundingMode.CEILING).intValue()
-                  return gpusPerNode
-              }
-              """
-          )
+                                def getNodeArgs(int nodeCount, int gpuCount) {
+                                    int gpusPerNode = ((gpuCount / nodeCount) as BigDecimal).setScale(0, RoundingMode.CEILING).intValue()
+                                    return gpusPerNode
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void groovyCastReceiverAllOverloads() {
         rewriteRun(
-          groovy(
-            """
-              import java.math.BigDecimal
+                groovy(
+                        """
+                                import java.math.BigDecimal
 
-              def round(int value, int scale) {
-                  return (value as BigDecimal).setScale(scale, 6)
-                      .divide(BigDecimal.TEN, BigDecimal.ROUND_DOWN)
-                      .divide(BigDecimal.TEN, scale, BigDecimal.ROUND_UP)
-              }
-              """,
-            """
-              import java.math.BigDecimal
-              import java.math.RoundingMode
+                                def round(int value, int scale) {
+                                    return (value as BigDecimal).setScale(scale, 6)
+                                        .divide(BigDecimal.TEN, BigDecimal.ROUND_DOWN)
+                                        .divide(BigDecimal.TEN, scale, BigDecimal.ROUND_UP)
+                                }
+                                """,
+                        """
+                                import java.math.BigDecimal
+                                import java.math.RoundingMode
 
-              def round(int value, int scale) {
-                  return (value as BigDecimal).setScale(scale, RoundingMode.HALF_EVEN)
-                      .divide(BigDecimal.TEN, RoundingMode.DOWN)
-                      .divide(BigDecimal.TEN, scale, RoundingMode.UP)
-              }
-              """
-          )
+                                def round(int value, int scale) {
+                                    return (value as BigDecimal).setScale(scale, RoundingMode.HALF_EVEN)
+                                        .divide(BigDecimal.TEN, RoundingMode.DOWN)
+                                        .divide(BigDecimal.TEN, scale, RoundingMode.UP)
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinPrimaryConstructorAndCompanion() {
         rewriteRun(
-          kotlin(
-            """
-              import java.math.BigDecimal
+                kotlin(
+                        """
+                                import java.math.BigDecimal
 
-              class Test(val value: Int) {
-                  companion object {
-                      fun round(decimal: BigDecimal, scale: Int) = decimal
-                          .setScale(scale, BigDecimal.ROUND_HALF_EVEN)
-                          .divide(BigDecimal.TEN, BigDecimal.ROUND_DOWN)
-                          .divide(BigDecimal.TEN, scale, BigDecimal.ROUND_UP)
-                  }
-              }
-              """,
-            """
-              import java.math.BigDecimal
-              import java.math.RoundingMode
+                                class Test(val value: Int) {
+                                    companion object {
+                                        fun round(decimal: BigDecimal, scale: Int) = decimal
+                                            .setScale(scale, BigDecimal.ROUND_HALF_EVEN)
+                                            .divide(BigDecimal.TEN, BigDecimal.ROUND_DOWN)
+                                            .divide(BigDecimal.TEN, scale, BigDecimal.ROUND_UP)
+                                    }
+                                }
+                                """,
+                        """
+                                import java.math.BigDecimal
+                                import java.math.RoundingMode
 
-              class Test(val value: Int) {
-                  companion object {
-                      fun round(decimal: BigDecimal, scale: Int) = decimal
-                          .setScale(scale, RoundingMode.HALF_EVEN)
-                          .divide(BigDecimal.TEN, RoundingMode.DOWN)
-                          .divide(BigDecimal.TEN, scale, RoundingMode.UP)
-                  }
-              }
-              """
-          )
+                                class Test(val value: Int) {
+                                    companion object {
+                                        fun round(decimal: BigDecimal, scale: Int) = decimal
+                                            .setScale(scale, RoundingMode.HALF_EVEN)
+                                            .divide(BigDecimal.TEN, RoundingMode.DOWN)
+                                            .divide(BigDecimal.TEN, scale, RoundingMode.UP)
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -163,19 +163,19 @@ class BigDecimalRoundingConstantsToEnumsTest implements RewriteTest {
     @Test
     void bigDecimalRoundingNoChange() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.math.BigDecimal;import java.math.RoundingMode;class A {
-                  void divide() {
-                      BigDecimal bd = BigDecimal.valueOf(10);
-                      BigDecimal bd2 = BigDecimal.valueOf(2);
-                      BigDecimal bd3 = bd.divide(bd2, RoundingMode.DOWN);
-                      bd3.setScale(2, RoundingMode.HALF_EVEN);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import java.math.BigDecimal;import java.math.RoundingMode;class A {
+                                    void divide() {
+                                        BigDecimal bd = BigDecimal.valueOf(10);
+                                        BigDecimal bd2 = BigDecimal.valueOf(2);
+                                        BigDecimal bd3 = bd.divide(bd2, RoundingMode.DOWN);
+                                        bd3.setScale(2, RoundingMode.HALF_EVEN);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

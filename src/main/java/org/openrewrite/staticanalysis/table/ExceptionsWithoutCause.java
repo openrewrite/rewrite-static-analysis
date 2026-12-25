@@ -46,7 +46,7 @@ public class ExceptionsWithoutCause extends DataTable<ExceptionsWithoutCause.Row
 
         @Column(displayName = "Type resolved",
                 description = "Whether the caught and thrown types were read from type attribution. When `false` " +
-                              "both are the names as written in the source, which may be simple rather than qualified.")
+                        "both are the names as written in the source, which may be simple rather than qualified.")
         boolean typeResolved;
 
         @Column(displayName = "Line number",

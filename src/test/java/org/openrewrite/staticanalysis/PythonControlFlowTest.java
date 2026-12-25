@@ -39,10 +39,10 @@ import static org.openrewrite.Tree.randomId;
 class PythonControlFlowTest {
     static Stream<Object[]> cases() {
         return Stream.of(
-          new Object[]{new SimplifyBooleanReturn(), "boolean f(boolean a) { if (a) { return true; } else { return false; } }"},
-          new Object[]{new BooleanChecksNotInverted(), "boolean f(boolean a) { return !(!a); }"},
-          new Object[]{new NoRedundantJumpStatements(), "void f(int y) { for (int i = 0; i < 100; i++) { if (i < y) { continue; } else { System.out.println(i); } } }"},
-          new Object[]{new SimplifyBooleanExpression(), "boolean f() { return !true; }"}
+                new Object[]{new SimplifyBooleanReturn(), "boolean f(boolean a) { if (a) { return true; } else { return false; } }"},
+                new Object[]{new BooleanChecksNotInverted(), "boolean f(boolean a) { return !(!a); }"},
+                new Object[]{new NoRedundantJumpStatements(), "void f(int y) { for (int i = 0; i < 100; i++) { if (i < y) { continue; } else { System.out.println(i); } } }"},
+                new Object[]{new SimplifyBooleanExpression(), "boolean f() { return !true; }"}
         );
     }
 
@@ -51,11 +51,11 @@ class PythonControlFlowTest {
     void preservePythonSemantics(Recipe recipe, String methodText) {
         InMemoryExecutionContext ctx = new InMemoryExecutionContext();
         J.CompilationUnit javaSource = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(ctx, "class Example { " + methodText + " }").findFirst().orElseThrow();
+                .parse(ctx, "class Example { " + methodText + " }").findFirst().orElseThrow();
         J.MethodDeclaration method = (J.MethodDeclaration) javaSource.getClasses().getFirst().getBody().getStatements().getFirst();
         Py.CompilationUnit source = new Py.CompilationUnit(randomId(), Space.EMPTY, Markers.EMPTY,
-          Path.of("example.py"), null, "UTF-8", false, null, emptyList(),
-          singletonList(JRightPadded.build(method)), Space.format("\n"));
+                Path.of("example.py"), null, "UTF-8", false, null, emptyList(),
+                singletonList(JRightPadded.build(method)), Space.format("\n"));
         assertThat(recipe.getVisitor().visit(source, ctx)).isSameAs(source);
         Py.CompilationUnit marked = SearchResult.found(source);
         assertThat(recipe.getVisitor().visit(marked, ctx)).isSameAs(marked);
@@ -66,7 +66,7 @@ class PythonControlFlowTest {
     void stillCleansMarkedJavaFiles(Recipe recipe, String methodText) {
         InMemoryExecutionContext ctx = new InMemoryExecutionContext();
         J.CompilationUnit source = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(ctx, "class Example { " + methodText + " }").findFirst().orElseThrow();
+                .parse(ctx, "class Example { " + methodText + " }").findFirst().orElseThrow();
         source = SearchResult.found(source);
         assertThat(recipe.getVisitor().visit(source, ctx)).isNotSameAs(source);
     }

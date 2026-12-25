@@ -33,99 +33,99 @@ class ReplaceCollectionToArrayArgWithEmptyArrayTest implements RewriteTest {
     @Test
     void replaceSizeArgumentWithZero() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collection;
+                //language=java
+                java(
+                        """
+                                import java.util.Collection;
 
-              class A {
-                  void test(Collection<Integer> args){
-                      Integer [] array = args.toArray(new Integer[args.size()]);
-                  }
-              }
-              """,
-            """
-              import java.util.Collection;
+                                class A {
+                                    void test(Collection<Integer> args){
+                                        Integer [] array = args.toArray(new Integer[args.size()]);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Collection;
 
-              class A {
-                  void test(Collection<Integer> args){
-                      Integer [] array = args.toArray(new Integer[0]);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void test(Collection<Integer> args){
+                                        Integer [] array = args.toArray(new Integer[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceConstantValueWithZero() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collection;
+                //language=java
+                java(
+                        """
+                                import java.util.Collection;
 
-              class A {
-                  void test(Collection<Integer> args){
-                      Integer[] array = args.toArray(new Integer[4]);
-                  }
-              }
-              """,
-            """
-              import java.util.Collection;
+                                class A {
+                                    void test(Collection<Integer> args){
+                                        Integer[] array = args.toArray(new Integer[4]);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Collection;
 
-              class A {
-                  void test(Collection<Integer> args){
-                      Integer[] array = args.toArray(new Integer[0]);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void test(Collection<Integer> args){
+                                        Integer[] array = args.toArray(new Integer[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceEmptyArrayInitializerWithZero() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collection;
+                //language=java
+                java(
+                        """
+                                import java.util.Collection;
 
-              class A {
-                  void test(Collection<Integer> args){
-                      Integer[] array = args.toArray(new Integer[]{});
-                  }
-              }
-              """,
-            """
-              import java.util.Collection;
+                                class A {
+                                    void test(Collection<Integer> args){
+                                        Integer[] array = args.toArray(new Integer[]{});
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Collection;
 
-              class A {
-                  void test(Collection<Integer> args){
-                      Integer[] array = args.toArray(new Integer[0]);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void test(Collection<Integer> args){
+                                        Integer[] array = args.toArray(new Integer[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dontChangeNonEmptyInitializer() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collection;
+                //language=java
+                java(
+                        """
+                                import java.util.Collection;
 
-              class A {
-                  void test(Collection<Integer> args){
-                      Integer[] array = args.toArray(new Integer[]{1, 2, 3});
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void test(Collection<Integer> args){
+                                        Integer[] array = args.toArray(new Integer[]{1, 2, 3});
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

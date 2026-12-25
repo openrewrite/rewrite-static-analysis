@@ -35,34 +35,34 @@ class UseStandardCharsetTest implements RewriteTest {
     @Test
     void changeCharsetForName() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.nio.charset.Charset;
+                //language=java
+                java(
+                        """
+                                import java.nio.charset.Charset;
 
-              class Test {
-                  Charset US_ASCII = Charset.forName("US-ASCII");
-                  Charset ISO_8859_1 = Charset.forName("ISO-8859-1");
-                  Charset UTF_8 = Charset.forName("UTF-8");
-                  Charset UTF_16 = Charset.forName("UTF-16");
-                  Charset UTF_16BE = Charset.forName("UTF-16BE");
-                  Charset UTF_16LE = Charset.forName("UTF-16LE");
-              }
-              """,
-            """
-              import java.nio.charset.Charset;
-              import java.nio.charset.StandardCharsets;
+                                class Test {
+                                    Charset US_ASCII = Charset.forName("US-ASCII");
+                                    Charset ISO_8859_1 = Charset.forName("ISO-8859-1");
+                                    Charset UTF_8 = Charset.forName("UTF-8");
+                                    Charset UTF_16 = Charset.forName("UTF-16");
+                                    Charset UTF_16BE = Charset.forName("UTF-16BE");
+                                    Charset UTF_16LE = Charset.forName("UTF-16LE");
+                                }
+                                """,
+                        """
+                                import java.nio.charset.Charset;
+                                import java.nio.charset.StandardCharsets;
 
-              class Test {
-                  Charset US_ASCII = StandardCharsets.US_ASCII;
-                  Charset ISO_8859_1 = StandardCharsets.ISO_8859_1;
-                  Charset UTF_8 = StandardCharsets.UTF_8;
-                  Charset UTF_16 = StandardCharsets.UTF_16;
-                  Charset UTF_16BE = StandardCharsets.UTF_16BE;
-                  Charset UTF_16LE = StandardCharsets.UTF_16LE;
-              }
-              """
-          )
+                                class Test {
+                                    Charset US_ASCII = StandardCharsets.US_ASCII;
+                                    Charset ISO_8859_1 = StandardCharsets.ISO_8859_1;
+                                    Charset UTF_8 = StandardCharsets.UTF_8;
+                                    Charset UTF_16 = StandardCharsets.UTF_16;
+                                    Charset UTF_16BE = StandardCharsets.UTF_16BE;
+                                    Charset UTF_16LE = StandardCharsets.UTF_16LE;
+                                }
+                                """
+                )
         );
     }
 
@@ -70,28 +70,28 @@ class UseStandardCharsetTest implements RewriteTest {
     @Test
     void convertAnyValidName() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.nio.charset.Charset;
+                //language=java
+                java(
+                        """
+                                import java.nio.charset.Charset;
 
-              class Test {
-                  Charset UTF_8_A = Charset.forName("utf-8");
-                  Charset UTF_8_B = Charset.forName("utf8");
-                  Charset UTF_8_C = Charset.forName("UTF8");
-              }
-              """,
-            """
-              import java.nio.charset.Charset;
-              import java.nio.charset.StandardCharsets;
+                                class Test {
+                                    Charset UTF_8_A = Charset.forName("utf-8");
+                                    Charset UTF_8_B = Charset.forName("utf8");
+                                    Charset UTF_8_C = Charset.forName("UTF8");
+                                }
+                                """,
+                        """
+                                import java.nio.charset.Charset;
+                                import java.nio.charset.StandardCharsets;
 
-              class Test {
-                  Charset UTF_8_A = StandardCharsets.UTF_8;
-                  Charset UTF_8_B = StandardCharsets.UTF_8;
-                  Charset UTF_8_C = StandardCharsets.UTF_8;
-              }
-              """
-          )
+                                class Test {
+                                    Charset UTF_8_A = StandardCharsets.UTF_8;
+                                    Charset UTF_8_B = StandardCharsets.UTF_8;
+                                    Charset UTF_8_C = StandardCharsets.UTF_8;
+                                }
+                                """
+                )
         );
     }
 
@@ -101,16 +101,16 @@ class UseStandardCharsetTest implements RewriteTest {
         @Test
         void notAStandardCharset() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.nio.charset.Charset;
+                    //language=java
+                    java(
+                            """
+                                    import java.nio.charset.Charset;
 
-                  class Test {
-                      Charset WINDOWS_1252 = Charset.forName("Windows-1252");
-                  }
-                  """
-              )
+                                    class Test {
+                                        Charset WINDOWS_1252 = Charset.forName("Windows-1252");
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -118,18 +118,18 @@ class UseStandardCharsetTest implements RewriteTest {
         @Test
         void nonConstantCharset() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.nio.charset.Charset;
+                    //language=java
+                    java(
+                            """
+                                    import java.nio.charset.Charset;
 
-                  class Test {
-                      void m(String charsetName) {
-                          Charset cs = Charset.forName(charsetName);
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void m(String charsetName) {
+                                            Charset cs = Charset.forName(charsetName);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -137,18 +137,18 @@ class UseStandardCharsetTest implements RewriteTest {
         @Test
         void doNotChangeExpressionStatement() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.nio.charset.Charset;
+                    //language=java
+                    java(
+                            """
+                                    import java.nio.charset.Charset;
 
-                  class A {
-                      void foo() {
-                          Charset.forName("UTF-8");
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        void foo() {
+                                            Charset.forName("UTF-8");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

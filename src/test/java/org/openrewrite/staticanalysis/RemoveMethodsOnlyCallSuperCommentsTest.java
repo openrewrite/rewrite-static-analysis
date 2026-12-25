@@ -29,43 +29,43 @@ class RemoveMethodsOnlyCallSuperCommentsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new RemoveMethodsOnlyCallSuper())
-          .cycles(2)
-          .expectedCyclesThatMakeChanges(0);
+                .cycles(2)
+                .expectedCyclesThatMakeChanges(0);
     }
 
     @DocumentExample
     @Test
     void removeUncommentedOverrideDespiteUnrelatedParentAndClassComments() {
         rewriteRun(
-          spec -> spec.expectedCyclesThatMakeChanges(1),
-          //language=java
-          java(
-            """
-              // The parent owns the shared implementation.
-              class Parent {
-                  // TODO improve the parent implementation independently.
-                  void foo() {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              // This comment describes the child class, not its override.
-              class Child extends Parent {
-                  @Override
-                  void foo() {
-                      super.foo();
-                  }
-              }
-              """,
-            """
-              // This comment describes the child class, not its override.
-              class Child extends Parent {
-              }
-              """
-          )
+                spec -> spec.expectedCyclesThatMakeChanges(1),
+                //language=java
+                java(
+                        """
+                                // The parent owns the shared implementation.
+                                class Parent {
+                                    // TODO improve the parent implementation independently.
+                                    void foo() {
+                                    }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                // This comment describes the child class, not its override.
+                                class Child extends Parent {
+                                    @Override
+                                    void foo() {
+                                        super.foo();
+                                    }
+                                }
+                                """,
+                        """
+                                // This comment describes the child class, not its override.
+                                class Child extends Parent {
+                                }
+                                """
+                )
         );
     }
 
@@ -75,134 +75,134 @@ class RemoveMethodsOnlyCallSuperCommentsTest implements RewriteTest {
         @Test
         void retainOrdinaryTodoInMethodPrefix() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Parent {
-                      void foo() {
-                      }
-                  }
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  class Child extends Parent {
-                      // TODO implement validation in this override.
-                      @Override
-                      void foo() {
-                          super.foo();
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Parent {
+                                        void foo() {
+                                        }
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    class Child extends Parent {
+                                        // TODO implement validation in this override.
+                                        @Override
+                                        void foo() {
+                                            super.foo();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainBodyLineCommentBeforeSuperCall() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Parent {
-                      void foo() {
-                      }
-                  }
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  class Child extends Parent {
-                      @Override
-                      void foo() {
-                          // TODO replace this placeholder with the real implementation.
-                          super.foo();
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Parent {
+                                        void foo() {
+                                        }
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    class Child extends Parent {
+                                        @Override
+                                        void foo() {
+                                            // TODO replace this placeholder with the real implementation.
+                                            super.foo();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainBodyBlockCommentBeforeSuperCall() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Parent {
-                      void foo() {
-                      }
-                  }
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  class Child extends Parent {
-                      @Override
-                      void foo() {
-                          /* TODO add the child-specific implementation. */
-                          super.foo();
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Parent {
+                                        void foo() {
+                                        }
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    class Child extends Parent {
+                                        @Override
+                                        void foo() {
+                                            /* TODO add the child-specific implementation. */
+                                            super.foo();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainTrailingBodyEndComment() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Parent {
-                      void foo() {
-                      }
-                  }
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  class Child extends Parent {
-                      @Override
-                      void foo() {
-                          super.foo();
-                          // TODO perform child-specific work after the parent call.
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Parent {
+                                        void foo() {
+                                        }
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    class Child extends Parent {
+                                        @Override
+                                        void foo() {
+                                            super.foo();
+                                            // TODO perform child-specific work after the parent call.
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainInlineSuperArgumentComment() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Parent {
-                      void foo(int value) {
-                      }
-                  }
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  class Child extends Parent {
-                      @Override
-                      void foo(int value) {
-                          super.foo(/* TODO validate this value in the child implementation. */ value);
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Parent {
+                                        void foo(int value) {
+                                        }
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    class Child extends Parent {
+                                        @Override
+                                        void foo(int value) {
+                                            super.foo(/* TODO validate this value in the child implementation. */ value);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

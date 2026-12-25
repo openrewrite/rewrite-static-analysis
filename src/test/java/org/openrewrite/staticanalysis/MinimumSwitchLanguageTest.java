@@ -40,14 +40,14 @@ class MinimumSwitchLanguageTest implements RewriteTest {
     void retainGoSourceWithAnyPath(String path) {
         var ctx = new InMemoryExecutionContext();
         var javaSource = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(ctx, "class Example { void f() { switch (0) { default: effect(); } } void effect() {} }")
-          .findFirst().orElseThrow();
+                .parse(ctx, "class Example { void f() { switch (0) { default: effect(); } } void effect() {} }")
+                .findFirst().orElseThrow();
         var method = (J.MethodDeclaration) javaSource.getClasses().getFirst().getBody().getStatements().getFirst();
         J.Identifier packageName = javaSource.getClasses().getFirst().getName().withId(randomId())
-          .withSimpleName("example").withType(null);
+                .withSimpleName("example").withType(null);
         var source = new Go.CompilationUnit(randomId(), Space.EMPTY, Markers.EMPTY,
-          Path.of(path), null, "UTF-8", false, null, JRightPadded.build(packageName), JContainer.empty(),
-          List.of(JRightPadded.build((Statement) method)), Space.format("\n"));
+                Path.of(path), null, "UTF-8", false, null, JRightPadded.build(packageName), JContainer.empty(),
+                List.of(JRightPadded.build((Statement) method)), Space.format("\n"));
         assertThat(new MinimumSwitchCases().getVisitor().visit(source, ctx)).isSameAs(source);
         Go.CompilationUnit marked = SearchResult.found(source);
         assertThat(new MinimumSwitchCases().getVisitor().visit(marked, ctx)).isSameAs(marked);
@@ -57,8 +57,8 @@ class MinimumSwitchLanguageTest implements RewriteTest {
     void rewritesMarkedJavaSource() {
         var ctx = new InMemoryExecutionContext();
         var source = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(ctx, "class Example { void f() { switch (0) { default: effect(); } } void effect() {} }")
-          .findFirst().orElseThrow();
+                .parse(ctx, "class Example { void f() { switch (0) { default: effect(); } } void effect() {} }")
+                .findFirst().orElseThrow();
         J.CompilationUnit marked = SearchResult.found(source);
         assertThat(new MinimumSwitchCases().getVisitor().visit(marked, ctx)).isNotSameAs(marked);
     }
@@ -66,19 +66,19 @@ class MinimumSwitchLanguageTest implements RewriteTest {
     @Test
     void retainScalaMatch() {
         rewriteRun(
-          spec -> spec.recipe(new MinimumSwitchCases()),
-          scala(
-            """
-              class Example {
-                def f(n: Int): Unit = {
-                  n match {
-                    case 1 => println(n)
-                    case _ => println(0)
-                  }
-                }
-              }
-              """
-          )
+                spec -> spec.recipe(new MinimumSwitchCases()),
+                scala(
+                        """
+                                class Example {
+                                  def f(n: Int): Unit = {
+                                    n match {
+                                      case 1 => println(n)
+                                      case _ => println(0)
+                                    }
+                                  }
+                                }
+                                """
+                )
         );
     }
 }

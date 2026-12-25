@@ -33,108 +33,108 @@ class RemoveSystemOutPrintlnTest implements RewriteTest {
     @Test
     void removePrintln() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.PrintStream;
+                //language=java
+                java(
+                        """
+                                import java.io.PrintStream;
 
-              class Test {
-                  void printOut() {
-                      System.out.println("Hello, world!");
-                  }
-                  void printErr() {
-                      System.err.println("Hello, world!");
-                  }
-                  void printStream(PrintStream printStream) {
-                      printStream.println("Hello, world!");
-                  }
-              }
-              """,
-            """
-              import java.io.PrintStream;
+                                class Test {
+                                    void printOut() {
+                                        System.out.println("Hello, world!");
+                                    }
+                                    void printErr() {
+                                        System.err.println("Hello, world!");
+                                    }
+                                    void printStream(PrintStream printStream) {
+                                        printStream.println("Hello, world!");
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.PrintStream;
 
-              class Test {
-                  void printOut() {
-                  }
-                  void printErr() {
-                  }
-                  void printStream(PrintStream printStream) {
-                      printStream.println("Hello, world!");
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void printOut() {
+                                    }
+                                    void printErr() {
+                                    }
+                                    void printStream(PrintStream printStream) {
+                                        printStream.println("Hello, world!");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void lambda() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Consumer;
+                //language=java
+                java(
+                        """
+                                import java.util.function.Consumer;
 
-              class Test {
-                  void test() {
-                      Consumer<String> c = s -> System.out.println(s);
-                  }
-              }
-              """,
-            """
-              import java.util.function.Consumer;
+                                class Test {
+                                    void test() {
+                                        Consumer<String> c = s -> System.out.println(s);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.function.Consumer;
 
-              class Test {
-                  void test() {
-                      Consumer<String> c = s -> {};
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test() {
+                                        Consumer<String> c = s -> {};
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceSoleBodyStatementWithEmptyBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class A {
-                  void m(boolean d, String x, List<String> xs, int n) {
-                      if (d) System.out.println(x); else log(x);
-                      if (d) log(x); else System.err.println(x);
-                      for (String s : xs) System.out.println(s);
-                      while (d)
-                          System.out.println(x);
-                      switch (n) {
-                          case 1 -> System.out.println(x);
-                          default -> log(x);
-                      }
-                  }
-                  void log(String s) {}
-              }
-              """,
-            """
-              import java.util.List;
+                                class A {
+                                    void m(boolean d, String x, List<String> xs, int n) {
+                                        if (d) System.out.println(x); else log(x);
+                                        if (d) log(x); else System.err.println(x);
+                                        for (String s : xs) System.out.println(s);
+                                        while (d)
+                                            System.out.println(x);
+                                        switch (n) {
+                                            case 1 -> System.out.println(x);
+                                            default -> log(x);
+                                        }
+                                    }
+                                    void log(String s) {}
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class A {
-                  void m(boolean d, String x, List<String> xs, int n) {
-                      if (d) {} else log(x);
-                      if (d) log(x); else {}
-                      for (String s : xs) {}
-                      while (d) {}
-                      switch (n) {
-                          case 1 -> {}
-                          default -> log(x);
-                      }
-                  }
-                  void log(String s) {}
-              }
-              """
-          )
+                                class A {
+                                    void m(boolean d, String x, List<String> xs, int n) {
+                                        if (d) {} else log(x);
+                                        if (d) log(x); else {}
+                                        for (String s : xs) {}
+                                        while (d) {}
+                                        switch (n) {
+                                            case 1 -> {}
+                                            default -> log(x);
+                                        }
+                                    }
+                                    void log(String s) {}
+                                }
+                                """
+                )
         );
     }
 }

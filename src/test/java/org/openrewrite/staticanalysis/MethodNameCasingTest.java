@@ -49,23 +49,23 @@ class MethodNameCasingTest implements RewriteTest {
     @Test
     void changeMethodDeclaration() {
         rewriteRun(
-          srcMainJava(
-            //language=java
-            java(
-              """
-                class Test {
-                    void MyMethod_with_über() {
-                    }
-                }
-                """,
-              """
-                class Test {
-                    void myMethodWithUber() {
-                    }
-                }
-                """
-            )
-          )
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        class Test {
+                                            void MyMethod_with_über() {
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class Test {
+                                            void myMethodWithUber() {
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
@@ -73,37 +73,37 @@ class MethodNameCasingTest implements RewriteTest {
     @ValueSource(booleans = {false, true})
     void preserveConcreteGeneratedSuperclassContract(boolean common) {
         rewriteRun(
-          spec -> {
-              if (common) {
-                  spec.recipeFromResources("org.openrewrite.staticanalysis.CommonStaticAnalysis");
-              } else {
-                  spec.recipe(new MethodNameCasing(false, true));
-              }
-              spec.parser(JavaParser.fromJavaVersion().dependsOn(
-            """
-              package generated;
-              public class MavenMerger {
-                  protected void mergeModel_Name(StringBuilder target, String source, boolean dominant) {}
-              }
-              """
-              ));
-          },
-          srcMainJava(
-            java(
-              """
-                @Deprecated
-                class MavenModelMerger extends generated.MavenMerger {
-                    @Override
-                    protected void mergeModel_Name(StringBuilder target, String source, boolean dominant) {
-                        super.mergeModel_Name(target, source, dominant);
+                spec -> {
+                    if (common) {
+                        spec.recipeFromResources("org.openrewrite.staticanalysis.CommonStaticAnalysis");
+                    } else {
+                        spec.recipe(new MethodNameCasing(false, true));
                     }
-                    void invoke(StringBuilder target) {
-                        mergeModel_Name(target, "source", true);
-                    }
-                }
-                """
-            )
-          )
+                    spec.parser(JavaParser.fromJavaVersion().dependsOn(
+                            """
+                                    package generated;
+                                    public class MavenMerger {
+                                        protected void mergeModel_Name(StringBuilder target, String source, boolean dominant) {}
+                                    }
+                                    """
+                    ));
+                },
+                srcMainJava(
+                        java(
+                                """
+                                        @Deprecated
+                                        class MavenModelMerger extends generated.MavenMerger {
+                                            @Override
+                                            protected void mergeModel_Name(StringBuilder target, String source, boolean dominant) {
+                                                super.mergeModel_Name(target, source, dominant);
+                                            }
+                                            void invoke(StringBuilder target) {
+                                                mergeModel_Name(target, "source", true);
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
@@ -111,25 +111,25 @@ class MethodNameCasingTest implements RewriteTest {
     @Test
     void correctMethodNameCasing() {
         rewriteRun(
-          srcMainJava(
-            //language=java
-            java(
-              """
-                class Test {
-                    private String getFoo_bar() {
-                        return "foobar";
-                    }
-                }
-                """,
-              """
-                class Test {
-                    private String getFooBar() {
-                        return "foobar";
-                    }
-                }
-                """
-            )
-          )
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        class Test {
+                                            private String getFoo_bar() {
+                                                return "foobar";
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class Test {
+                                            private String getFooBar() {
+                                                return "foobar";
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
@@ -137,22 +137,22 @@ class MethodNameCasingTest implements RewriteTest {
     @Test
     void okToRenamePublicMethods() {
         rewriteRun(
-          spec -> spec.recipe(new MethodNameCasing(true, true)),
-          srcTestJava(
-            //language=java
-            java(
-              """
-                class Test {
-                    public void getFoo_bar(){}
-                }
-                """,
-              """
-                class Test {
-                    public void getFooBar(){}
-                }
-                """
-            )
-          )
+                spec -> spec.recipe(new MethodNameCasing(true, true)),
+                srcTestJava(
+                        //language=java
+                        java(
+                                """
+                                        class Test {
+                                            public void getFoo_bar(){}
+                                        }
+                                        """,
+                                """
+                                        class Test {
+                                            public void getFooBar(){}
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
@@ -160,155 +160,155 @@ class MethodNameCasingTest implements RewriteTest {
     @Test
     void applyChangeToTest() {
         rewriteRun(
-          spec -> spec.recipe(new MethodNameCasing(true, false)),
-          srcTestJava(
-            //language=java
-            java(
-              """
-                class Test {
-                    void MyMethod_with_über() {
-                    }
-                }
-                """,
-              """
-                class Test {
-                    void myMethodWithUber() {
-                    }
-                }
-                """
-            )
-          )
+                spec -> spec.recipe(new MethodNameCasing(true, false)),
+                srcTestJava(
+                        //language=java
+                        java(
+                                """
+                                        class Test {
+                                            void MyMethod_with_über() {
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class Test {
+                                            void myMethodWithUber() {
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
     @Test
     void changeCamelCaseMethodWithFirstLetterUpperCase() {
         rewriteRun(
-          srcMainJava(
-            //language=java
-            java(
-              """
-                class Test {
-                    void MyMethod() {
-                    }
-                }
-                """,
-              """
-                class Test {
-                    void myMethod() {
-                    }
-                }
-                """
-            )
-          )
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        class Test {
+                                            void MyMethod() {
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class Test {
+                                            void myMethod() {
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
     @Test
     void changeMethodInvocations() {
         rewriteRun(
-          srcMainJava(
-            //language=java
-            java(
-              """
-                class Test {
-                    void MyMethod_with_über() {
-                    }
-                }
-                """, """
-                class Test {
-                    void myMethodWithUber() {
-                    }
-                }
-                """
-            ),
-            //language=java
-            java(
-              """
-                class A {
-                    void test() {
-                        new Test().MyMethod_with_über();
-                    }
-                }
-                """,
-              """
-                class A {
-                    void test() {
-                        new Test().myMethodWithUber();
-                    }
-                }
-                """
-            )
-          )
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        class Test {
+                                            void MyMethod_with_über() {
+                                            }
+                                        }
+                                        """, """
+                                class Test {
+                                    void myMethodWithUber() {
+                                    }
+                                }
+                                """
+                        ),
+                        //language=java
+                        java(
+                                """
+                                        class A {
+                                            void test() {
+                                                new Test().MyMethod_with_über();
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class A {
+                                            void test() {
+                                                new Test().myMethodWithUber();
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
     @Test
     void changeMethodNameWhenOverride() {
         rewriteRun(
-          srcMainJava(
-            //language=java
-            java(
-              """
-                class ParentClass {
-                    void Method() {
-                    }
-                }
-                """,
-              """
-                class ParentClass {
-                    void method() {
-                    }
-                }
-                """
-            ),
-            //language=java
-            java(
-              """
-                class Test extends ParentClass {
-                    @Override
-                    void Method() {
-                    }
-                }
-                """,
-              """
-                class Test extends ParentClass {
-                    @Override
-                    void method() {
-                    }
-                }
-                """
-            )
-          )
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        class ParentClass {
+                                            void Method() {
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class ParentClass {
+                                            void method() {
+                                            }
+                                        }
+                                        """
+                        ),
+                        //language=java
+                        java(
+                                """
+                                        class Test extends ParentClass {
+                                            @Override
+                                            void Method() {
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class Test extends ParentClass {
+                                            @Override
+                                            void method() {
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
     @Test
     void nameExistsInInnerClass() {
         rewriteRun(
-          srcMainJava(
-            //language=java
-            java(
-              """
-                class T {
-                    void Method(){}
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        class T {
+                                            void Method(){}
 
-                    private static class M {
-                        void Method(){}
-                    }
-                }
-                """,
-              """
-                class T {
-                    void method(){}
+                                            private static class M {
+                                                void Method(){}
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class T {
+                                            void method(){}
 
-                    private static class M {
-                        void method(){}
-                    }
-                }
-                """
-            )
-          )
+                                            private static class M {
+                                                void method(){}
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
@@ -317,47 +317,47 @@ class MethodNameCasingTest implements RewriteTest {
     @Test
     void snakeCaseToCamelCase() {
         rewriteRun(
-          srcMainJava(
-            //language=java
-            java(
-              """
-                class T {
-                    private static int SOME_METHOD() {
-                      return 1;
-                    }
-                    private static int some_method_2() {
-                      return 1;
-                    }
-                    private static int some_über_method() {
-                      return 1;
-                    }
-                    public static void anotherMethod() {
-                      int i = SOME_METHOD();
-                      i = some_method_2();
-                      i = some_über_method();
-                    }
-                }
-                """,
-              """
-                class T {
-                    private static int someMethod() {
-                      return 1;
-                    }
-                    private static int someMethod2() {
-                      return 1;
-                    }
-                    private static int someUberMethod() {
-                      return 1;
-                    }
-                    public static void anotherMethod() {
-                      int i = someMethod();
-                      i = someMethod2();
-                      i = someUberMethod();
-                    }
-                }
-                """
-            )
-          )
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        class T {
+                                            private static int SOME_METHOD() {
+                                              return 1;
+                                            }
+                                            private static int some_method_2() {
+                                              return 1;
+                                            }
+                                            private static int some_über_method() {
+                                              return 1;
+                                            }
+                                            public static void anotherMethod() {
+                                              int i = SOME_METHOD();
+                                              i = some_method_2();
+                                              i = some_über_method();
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class T {
+                                            private static int someMethod() {
+                                              return 1;
+                                            }
+                                            private static int someMethod2() {
+                                              return 1;
+                                            }
+                                            private static int someUberMethod() {
+                                              return 1;
+                                            }
+                                            public static void anotherMethod() {
+                                              int i = someMethod();
+                                              i = someMethod2();
+                                              i = someUberMethod();
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
@@ -367,113 +367,113 @@ class MethodNameCasingTest implements RewriteTest {
     @Test
     void doesNotRenameMethodInvocationsWhenTheMethodDeclarationsClassTypeIsNull() {
         rewriteRun(
-          spec -> spec
-            // The test recipe below sets the class declaration's type to null on purpose.
-            .recipeQualityValidation(RecipeQualityValidation.all().types(TypeValidation.all().classDeclarations(false)))
-            .recipes(
-              toRecipe(() -> new JavaIsoVisitor<>() {
-                  @Override
-                  public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                      return super.visitClassDeclaration(classDecl, ctx).withType(null);
-                  }
-              }),
-              new MethodNameCasing(true, false)
-            ),
-          //language=java
-          java(
-            """
-              package abc;
-              class T {
-                  public static int MyMethod() {return -1;}
-                  public static void anotherMethod() {
-                      int i = MyMethod();
-                  }
-              }
-              """,
-            """
-              package abc;
-              class T {
-                  public static int MyMethod() {return -1;}
-                  public static void anotherMethod() {
-                      int i = MyMethod();
-                  }
-              }
-              """
-          )
+                spec -> spec
+                        // The test recipe below sets the class declaration's type to null on purpose.
+                        .recipeQualityValidation(RecipeQualityValidation.all().types(TypeValidation.all().classDeclarations(false)))
+                        .recipes(
+                                toRecipe(() -> new JavaIsoVisitor<>() {
+                                    @Override
+                                    public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                                        return super.visitClassDeclaration(classDecl, ctx).withType(null);
+                                    }
+                                }),
+                                new MethodNameCasing(true, false)
+                        ),
+                //language=java
+                java(
+                        """
+                                package abc;
+                                class T {
+                                    public static int MyMethod() {return -1;}
+                                    public static void anotherMethod() {
+                                        int i = MyMethod();
+                                    }
+                                }
+                                """,
+                        """
+                                package abc;
+                                class T {
+                                    public static int MyMethod() {return -1;}
+                                    public static void anotherMethod() {
+                                        int i = MyMethod();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepCamelCase() {
         rewriteRun(
-          srcMainJava(
-            //language=java
-            java(
-              """
-                class Test {
-                    private void Method() {
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        class Test {
+                                            private void Method() {
 
-                    }
-                }
-                """,
-              """
-                class Test {
-                    private void method() {
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class Test {
+                                            private void method() {
 
-                    }
-                }
-                """
-            )
-          )
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
     @Test
     void keepCamelCase2() {
         rewriteRun(
-          srcMainJava(
-            //language=java
-            java(
-              """
-                import java.util.*;
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        import java.util.*;
 
-                class Test {
-                    private List<String> GetNames() {
-                        List<String> result = new ArrayList<>();
-                        result.add("Alice");
-                        result.add("Bob");
-                        result.add("Carol");
-                        return result;
-                    }
+                                        class Test {
+                                            private List<String> GetNames() {
+                                                List<String> result = new ArrayList<>();
+                                                result.add("Alice");
+                                                result.add("Bob");
+                                                result.add("Carol");
+                                                return result;
+                                            }
 
-                    public void run() {
-                        for (String n: GetNames()) {
-                            System.out.println(n);
-                        }
-                    }
-                }
-                """,
-              """
-                import java.util.*;
+                                            public void run() {
+                                                for (String n: GetNames()) {
+                                                    System.out.println(n);
+                                                }
+                                            }
+                                        }
+                                        """,
+                                """
+                                        import java.util.*;
 
-                class Test {
-                    private List<String> getNames() {
-                        List<String> result = new ArrayList<>();
-                        result.add("Alice");
-                        result.add("Bob");
-                        result.add("Carol");
-                        return result;
-                    }
+                                        class Test {
+                                            private List<String> getNames() {
+                                                List<String> result = new ArrayList<>();
+                                                result.add("Alice");
+                                                result.add("Bob");
+                                                result.add("Carol");
+                                                return result;
+                                            }
 
-                    public void run() {
-                        for (String n: getNames()) {
-                            System.out.println(n);
-                        }
-                    }
-                }
-                """
-            )
-          )
+                                            public void run() {
+                                                for (String n: getNames()) {
+                                                    System.out.println(n);
+                                                }
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
@@ -481,31 +481,31 @@ class MethodNameCasingTest implements RewriteTest {
     @Test
     void changeNameOfMethodWithArrayArgument() {
         rewriteRun(
-          srcMainJava(
-            //language=java
-            java(
-              """
-                import java.util.*;
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        import java.util.*;
 
-                class Test {
-                    private List<String> GetNames(String[] names) {
-                        List<String> result = new ArrayList<>(Arrays.asList(names));
-                        return result;
-                    }
-                }
-                """,
-              """
-                import java.util.*;
+                                        class Test {
+                                            private List<String> GetNames(String[] names) {
+                                                List<String> result = new ArrayList<>(Arrays.asList(names));
+                                                return result;
+                                            }
+                                        }
+                                        """,
+                                """
+                                        import java.util.*;
 
-                class Test {
-                    private List<String> getNames(String[] names) {
-                        List<String> result = new ArrayList<>(Arrays.asList(names));
-                        return result;
-                    }
-                }
-                """
-            )
-          )
+                                        class Test {
+                                            private List<String> getNames(String[] names) {
+                                                List<String> result = new ArrayList<>(Arrays.asList(names));
+                                                return result;
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
@@ -513,25 +513,25 @@ class MethodNameCasingTest implements RewriteTest {
     @Test
     void unknownParameterTypes() {
         rewriteRun(
-          // The input refers to `Unknown`, which is not on the classpath, so it has no type.
-          spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false).methodDeclarations(false)),
-          srcMainJava(
-            //language=java
-            java(
-              """
-                class Test {
-                    private void Foo(Unknown u) {
-                    }
-                }
-                """,
-              """
-                class Test {
-                    private void foo(Unknown u) {
-                    }
-                }
-                """
-            )
-          )
+                // The input refers to `Unknown`, which is not on the classpath, so it has no type.
+                spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false).methodDeclarations(false)),
+                srcMainJava(
+                        //language=java
+                        java(
+                                """
+                                        class Test {
+                                            private void Foo(Unknown u) {
+                                            }
+                                        }
+                                        """,
+                                """
+                                        class Test {
+                                            private void foo(Unknown u) {
+                                            }
+                                        }
+                                        """
+                        )
+                )
         );
     }
 
@@ -561,98 +561,98 @@ class MethodNameCasingTest implements RewriteTest {
         @Test
         void preserveAbstractMethodImplementedByGeneratedSource() {
             rewriteRun(
-              srcMainJava(
-                java(
-                  """
-                    interface Provider {}
-                    abstract class GeneratedJavaParserBase {
-                        abstract void ReInit(Provider provider);
-                    }
-                    """
-                ),
-                java(
-                  """
-                    // Generated by JavaCC. Do not edit.
-                    class GeneratedJavaParser extends GeneratedJavaParserBase {
-                        @Override
-                        void ReInit(Provider provider) {}
-                    }
-                    """,
-                  spec -> spec.skip()
-                )
-              )
+                    srcMainJava(
+                            java(
+                                    """
+                                            interface Provider {}
+                                            abstract class GeneratedJavaParserBase {
+                                                abstract void ReInit(Provider provider);
+                                            }
+                                            """
+                            ),
+                            java(
+                                    """
+                                            // Generated by JavaCC. Do not edit.
+                                            class GeneratedJavaParser extends GeneratedJavaParserBase {
+                                                @Override
+                                                void ReInit(Provider provider) {}
+                                            }
+                                            """,
+                                    spec -> spec.skip()
+                            )
+                    )
             );
         }
 
         @Test
         void preserveAbstractApiAndItsImplementationEvenWhenRenamingPublicMethods() {
             rewriteRun(
-              spec -> spec.recipe(new MethodNameCasing(false, true)),
-              srcMainJava(
-                java(
-                  """
-                    interface Provider {}
-                    abstract class Base {
-                        public abstract void ReInit(Provider provider);
-                    }
-                    class Implementation extends Base {
-                        @Override
-                        public void ReInit(Provider provider) {}
-                    }
-                    """
-                )
-              )
+                    spec -> spec.recipe(new MethodNameCasing(false, true)),
+                    srcMainJava(
+                            java(
+                                    """
+                                            interface Provider {}
+                                            abstract class Base {
+                                                public abstract void ReInit(Provider provider);
+                                            }
+                                            class Implementation extends Base {
+                                                @Override
+                                                public void ReInit(Provider provider) {}
+                                            }
+                                            """
+                            )
+                    )
             );
         }
 
         @Test
         void preserveInheritedInterfaceContract() {
             rewriteRun(
-              spec -> spec.recipe(new MethodNameCasing(false, true)),
-              srcMainJava(
-                java(
-                  """
-                    interface Legacy {
-                        void ReInit();
-                    }
-                    class Implementation implements Legacy {
-                        @Override
-                        public void ReInit() {}
-                    }
-                    class Subclass extends Implementation {
-                        @Override
-                        public void ReInit() {}
-                        void call() {
-                            ReInit();
-                            Runnable reference = this::ReInit;
-                        }
-                    }
-                    """
-                )
-              )
+                    spec -> spec.recipe(new MethodNameCasing(false, true)),
+                    srcMainJava(
+                            java(
+                                    """
+                                            interface Legacy {
+                                                void ReInit();
+                                            }
+                                            class Implementation implements Legacy {
+                                                @Override
+                                                public void ReInit() {}
+                                            }
+                                            class Subclass extends Implementation {
+                                                @Override
+                                                public void ReInit() {}
+                                                void call() {
+                                                    ReInit();
+                                                    Runnable reference = this::ReInit;
+                                                }
+                                            }
+                                            """
+                            )
+                    )
             );
         }
 
         @Test
         void preservePublishedProtectedContractEvenWithEditableHierarchy() {
             rewriteRun(
-              srcMainJava(
-                java(
-                  """
-                    public class ModelMerger {
-                        protected String mergeModel_Name(String source) {
-                            return source;
-                        }
-                    }
-                    class MavenModelMerger extends ModelMerger {
-                        @Override
-                        protected String mergeModel_Name(String source) {
-                            return super.mergeModel_Name(source);
-                        }
-                    }
-                    """
-                )
-              )
+                    srcMainJava(
+                            java(
+                                    """
+                                            public class ModelMerger {
+                                                protected String mergeModel_Name(String source) {
+                                                    return source;
+                                                }
+                                            }
+                                            class MavenModelMerger extends ModelMerger {
+                                                @Override
+                                                protected String mergeModel_Name(String source) {
+                                                    return super.mergeModel_Name(source);
+                                                }
+                                            }
+                                            """
+                            )
+                    )
             );
         }
 
@@ -660,15 +660,15 @@ class MethodNameCasingTest implements RewriteTest {
         @Test
         void noChangesOnMethodsBeginningWithUnderscore() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void _1() {}
-                      void _finally() {}
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void _1() {}
+                                        void _finally() {}
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -676,14 +676,14 @@ class MethodNameCasingTest implements RewriteTest {
         @Test
         void interfaceMethods() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  interface Test {
-                      void getFoo_bar() {}
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    interface Test {
+                                        void getFoo_bar() {}
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -691,14 +691,14 @@ class MethodNameCasingTest implements RewriteTest {
         @Test
         void annotationMethods() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  @interface Test {
-                      String getFoo_bar();
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    @interface Test {
+                                        String getFoo_bar();
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -706,14 +706,14 @@ class MethodNameCasingTest implements RewriteTest {
         @Test
         void doNotRenamePublicMethods() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      public void getFoo_bar() {}
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        public void getFoo_bar() {}
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -721,15 +721,15 @@ class MethodNameCasingTest implements RewriteTest {
         @Test
         void doNotRenamePublicMethodsNullOptions() {
             rewriteRun(
-              spec -> spec.recipe(new MethodNameCasing(null, null)),
-              //language=java
-              java(
-                """
-                  class Test {
-                      public void getFoo_bar() {}
-                  }
-                  """
-              )
+                    spec -> spec.recipe(new MethodNameCasing(null, null)),
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        public void getFoo_bar() {}
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -737,49 +737,49 @@ class MethodNameCasingTest implements RewriteTest {
         @Test
         void doNotApplyToTest() {
             rewriteRun(
-              srcTestJava(
-                //language=java
-                java(
-                  """
-                    class Test {
-                        void MyMethod_with_über() {
-                        }
-                    }
-                    """
-                )
-              )
+                    srcTestJava(
+                            //language=java
+                            java(
+                                    """
+                                            class Test {
+                                                void MyMethod_with_über() {
+                                                }
+                                            }
+                                            """
+                            )
+                    )
             );
         }
 
         @Test
         void dontChangeCorrectlyCasedMethods() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void dontChange() {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void dontChange() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void newNameExists() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void Method() {
-                      }
-                      void method() {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void Method() {
+                                        }
+                                        void method() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

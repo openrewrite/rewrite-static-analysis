@@ -50,27 +50,27 @@ class OperatorWrapTest implements RewriteTest {
     @Test
     void binaryOnNewline() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      String s = "aaa" +
-                              "b" + "c";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void method() {
-                      String s = "aaa"
-                              + "b" + "c";
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        String s = "aaa" +
+                                                "b" + "c";
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void method() {
+                                        String s = "aaa"
+                                                + "b" + "c";
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
@@ -80,819 +80,819 @@ class OperatorWrapTest implements RewriteTest {
 
     private static List<NamedStyles> operatorWrapStyle(UnaryOperator<OperatorWrapStyle> with) {
         return List.of(
-          new NamedStyles(
-            Tree.randomId(), "test", "test", "test", Set.of(),
-            List.of(with.apply(Checkstyle.operatorWrapStyle()))
-          )
+                new NamedStyles(
+                        Tree.randomId(), "test", "test", "test", Set.of(),
+                        List.of(with.apply(Checkstyle.operatorWrapStyle()))
+                )
         );
     }
 
     @Test
     void binaryOnEndOfLine() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withWrapOption(OperatorWrapStyle.WrapOption.EOL)))),
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      String s = "aaa"
-                              + "b" + "c";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void method() {
-                      String s = "aaa" +
-                              "b" + "c";
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withWrapOption(OperatorWrapStyle.WrapOption.EOL)))),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        String s = "aaa"
+                                                + "b" + "c";
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void method() {
+                                        String s = "aaa" +
+                                                "b" + "c";
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void typeParameterOnNewline() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              class Test {
-                  static <T extends Serializable &
-                          Comparable<T>> T method0() {
-                      return null;
-                  }
+                                class Test {
+                                    static <T extends Serializable &
+                                            Comparable<T>> T method0() {
+                                        return null;
+                                    }
 
-                  static <T extends Serializable> T method1() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                    static <T extends Serializable> T method1() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              class Test {
-                  static <T extends Serializable
-                          & Comparable<T>> T method0() {
-                      return null;
-                  }
+                                class Test {
+                                    static <T extends Serializable
+                                            & Comparable<T>> T method0() {
+                                        return null;
+                                    }
 
-                  static <T extends Serializable> T method1() {
-                      return null;
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                                    static <T extends Serializable> T method1() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void typeParameterOnEndOfLine() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withWrapOption(OperatorWrapStyle.WrapOption.EOL)))),
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withWrapOption(OperatorWrapStyle.WrapOption.EOL)))),
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              class Test {
-                  static <T extends Serializable
-                          & Comparable<T>> T method0() {
-                      return null;
-                  }
+                                class Test {
+                                    static <T extends Serializable
+                                            & Comparable<T>> T method0() {
+                                        return null;
+                                    }
 
-                  static <T extends Serializable> T method1() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                    static <T extends Serializable> T method1() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              class Test {
-                  static <T extends Serializable &
-                          Comparable<T>> T method0() {
-                      return null;
-                  }
+                                class Test {
+                                    static <T extends Serializable &
+                                            Comparable<T>> T method0() {
+                                        return null;
+                                    }
 
-                  static <T extends Serializable> T method1() {
-                      return null;
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                                    static <T extends Serializable> T method1() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void instanceOfOnNewline() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
-          //language=java
-          java(
-            """
-              class Test {
-                  static Object method(Object s) {
-                      if (s instanceof
-                              String) {
-                          return null;
-                      }
-                      return s;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static Object method(Object s) {
-                      if (s
-                              instanceof String) {
-                          return null;
-                      }
-                      return s;
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static Object method(Object s) {
+                                        if (s instanceof
+                                                String) {
+                                            return null;
+                                        }
+                                        return s;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static Object method(Object s) {
+                                        if (s
+                                                instanceof String) {
+                                            return null;
+                                        }
+                                        return s;
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void instanceOfOnEndOfLine() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withWrapOption(OperatorWrapStyle.WrapOption.EOL)))),
-          //language=java
-          java(
-            """
-              class Test {
-                  static Object method(Object s) {
-                      if (s
-                              instanceof String) {
-                          return null;
-                      }
-                      return s;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static Object method(Object s) {
-                      if (s instanceof
-                              String) {
-                          return null;
-                      }
-                      return s;
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withWrapOption(OperatorWrapStyle.WrapOption.EOL)))),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static Object method(Object s) {
+                                        if (s
+                                                instanceof String) {
+                                            return null;
+                                        }
+                                        return s;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static Object method(Object s) {
+                                        if (s instanceof
+                                                String) {
+                                            return null;
+                                        }
+                                        return s;
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void ternaryOnNewline() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
-          //language=java
-          java(
-            """
-              class Test {
-                  static String method(String s) {
-                      return s.contains("a") ?
-                              "truePart" :
-                              "falsePart";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static String method(String s) {
-                      return s.contains("a")
-                              ? "truePart"
-                              : "falsePart";
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static String method(String s) {
+                                        return s.contains("a") ?
+                                                "truePart" :
+                                                "falsePart";
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static String method(String s) {
+                                        return s.contains("a")
+                                                ? "truePart"
+                                                : "falsePart";
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void ternaryOnNewlineIgnoringColon() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withColon(false)))),
-          //language=java
-          java(
-            """
-              class Test {
-                  static String method(String s) {
-                      return s.contains("a") ?
-                              "truePart" :
-                              "falsePart";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static String method(String s) {
-                      return s.contains("a")
-                              ? "truePart" :
-                              "falsePart";
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withColon(false)))),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static String method(String s) {
+                                        return s.contains("a") ?
+                                                "truePart" :
+                                                "falsePart";
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static String method(String s) {
+                                        return s.contains("a")
+                                                ? "truePart" :
+                                                "falsePart";
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void ternaryOnEndOfLine() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withWrapOption(OperatorWrapStyle.WrapOption.EOL)))),
-          //language=java
-          java(
-            """
-              class Test {
-                  static String method(String s) {
-                      return s.contains("a")
-                              ? "truePart"
-                              : "falsePart";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static String method(String s) {
-                      return s.contains("a") ?
-                              "truePart" :
-                              "falsePart";
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withWrapOption(OperatorWrapStyle.WrapOption.EOL)))),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static String method(String s) {
+                                        return s.contains("a")
+                                                ? "truePart"
+                                                : "falsePart";
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static String method(String s) {
+                                        return s.contains("a") ?
+                                                "truePart" :
+                                                "falsePart";
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void assignmentOperatorOnNewline() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withAssign(true)
-              .withDivAssign(true)
-              .withPlusAssign(true)
-              .withMinusAssign(true)
-              .withStarAssign(true)
-              .withModAssign(true)
-              .withSrAssign(true)
-              .withBsrAssign(true)
-              .withSlAssign(true)
-              .withBxorAssign(true)
-              .withBorAssign(true)
-              .withBandAssign(true)
-          ))),
-          //language=java
-          java(
-            """
-              class Test {
-                  static int method() {
-                      int a = 0;
-                      a /=
-                              1;
-                      a +=
-                              1;
-                      return a;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static int method() {
-                      int a = 0;
-                      a
-                              /= 1;
-                      a
-                              += 1;
-                      return a;
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withAssign(true)
+                                .withDivAssign(true)
+                                .withPlusAssign(true)
+                                .withMinusAssign(true)
+                                .withStarAssign(true)
+                                .withModAssign(true)
+                                .withSrAssign(true)
+                                .withBsrAssign(true)
+                                .withSlAssign(true)
+                                .withBxorAssign(true)
+                                .withBorAssign(true)
+                                .withBandAssign(true)
+                ))),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static int method() {
+                                        int a = 0;
+                                        a /=
+                                                1;
+                                        a +=
+                                                1;
+                                        return a;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static int method() {
+                                        int a = 0;
+                                        a
+                                                /= 1;
+                                        a
+                                                += 1;
+                                        return a;
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void assignmentOperatorOnEndOfLine() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withWrapOption(OperatorWrapStyle.WrapOption.EOL)
-              .withAssign(true)
-              .withDivAssign(true)
-              .withPlusAssign(true)
-              .withMinusAssign(true)
-              .withStarAssign(true)
-              .withModAssign(true)
-              .withSrAssign(true)
-              .withBsrAssign(true)
-              .withSlAssign(true)
-              .withBxorAssign(true)
-              .withBorAssign(true)
-              .withBandAssign(true)
-          ))),
-          //language=java
-          java(
-            """
-              class Test {
-                  static int method() {
-                      int a = 0;
-                      a
-                              /= 1;
-                      a
-                              += 1;
-                      return a;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static int method() {
-                      int a = 0;
-                      a /=
-                              1;
-                      a +=
-                              1;
-                      return a;
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withWrapOption(OperatorWrapStyle.WrapOption.EOL)
+                                .withAssign(true)
+                                .withDivAssign(true)
+                                .withPlusAssign(true)
+                                .withMinusAssign(true)
+                                .withStarAssign(true)
+                                .withModAssign(true)
+                                .withSrAssign(true)
+                                .withBsrAssign(true)
+                                .withSlAssign(true)
+                                .withBxorAssign(true)
+                                .withBorAssign(true)
+                                .withBandAssign(true)
+                ))),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static int method() {
+                                        int a = 0;
+                                        a
+                                                /= 1;
+                                        a
+                                                += 1;
+                                        return a;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static int method() {
+                                        int a = 0;
+                                        a /=
+                                                1;
+                                        a +=
+                                                1;
+                                        return a;
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void memberReferenceOnNewline() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withMethodRef(true)))),
-          //language=java
-          java(
-            """
-              import java.util.stream.Stream;
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withMethodRef(true)))),
+                //language=java
+                java(
+                        """
+                                import java.util.stream.Stream;
 
-              class Test {
-                  static void methodStream(Stream<Object> stream) {
-                      stream.forEach(System.out::
-                              println);
-                  }
-              }
-              """,
-            """
-              import java.util.stream.Stream;
+                                class Test {
+                                    static void methodStream(Stream<Object> stream) {
+                                        stream.forEach(System.out::
+                                                println);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.stream.Stream;
 
-              class Test {
-                  static void methodStream(Stream<Object> stream) {
-                      stream.forEach(System.out
-                              ::println);
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                                class Test {
+                                    static void methodStream(Stream<Object> stream) {
+                                        stream.forEach(System.out
+                                                ::println);
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void memberReferenceOnEndOfLine() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withWrapOption(OperatorWrapStyle.WrapOption.EOL).withMethodRef(true)))),
-          //language=java
-          java(
-            """
-              import java.util.stream.Stream;
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withWrapOption(OperatorWrapStyle.WrapOption.EOL).withMethodRef(true)))),
+                //language=java
+                java(
+                        """
+                                import java.util.stream.Stream;
 
-              class Test {
-                  static void methodStream(Stream<Object> stream) {
-                      stream.forEach(System.out
-                              ::println);
-                  }
-              }
-              """,
-            """
-              import java.util.stream.Stream;
+                                class Test {
+                                    static void methodStream(Stream<Object> stream) {
+                                        stream.forEach(System.out
+                                                ::println);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.stream.Stream;
 
-              class Test {
-                  static void methodStream(Stream<Object> stream) {
-                      stream.forEach(System.out::
-                              println);
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                                class Test {
+                                    static void methodStream(Stream<Object> stream) {
+                                        stream.forEach(System.out::
+                                                println);
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void assignmentOnNewline() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withAssign(true)))),
-          //language=java
-          java(
-            """
-              class Test {
-                  static int method() {
-                      int n;
-                      n =
-                              1;
-                      return n;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static int method() {
-                      int n;
-                      n
-                              = 1;
-                      return n;
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withAssign(true)))),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static int method() {
+                                        int n;
+                                        n =
+                                                1;
+                                        return n;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static int method() {
+                                        int n;
+                                        n
+                                                = 1;
+                                        return n;
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void assignmentOnEndOfLine() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withWrapOption(OperatorWrapStyle.WrapOption.EOL).withAssign(true)))),
-          //language=java
-          java(
-            """
-              class Test {
-                  static int method() {
-                      int n;
-                      n
-                              = 1;
-                      return n;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static int method() {
-                      int n;
-                      n =
-                              1;
-                      return n;
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withWrapOption(OperatorWrapStyle.WrapOption.EOL).withAssign(true)))),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static int method() {
+                                        int n;
+                                        n
+                                                = 1;
+                                        return n;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static int method() {
+                                        int n;
+                                        n =
+                                                1;
+                                        return n;
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void variableOnNewline() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withAssign(true)))),
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      int n =
-                              1;
-                      int nArr[] =
-                              new int[0];
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void method() {
-                      int n
-                              = 1;
-                      int nArr[]
-                              = new int[0];
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withAssign(true)))),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        int n =
+                                                1;
+                                        int nArr[] =
+                                                new int[0];
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void method() {
+                                        int n
+                                                = 1;
+                                        int nArr[]
+                                                = new int[0];
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void variableOnEndOfLine() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
-            style.withWrapOption(OperatorWrapStyle.WrapOption.EOL).withAssign(true)))),
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      int n
-                              = 1;
-                      int nArr[]
-                              = new int[0];
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void method() {
-                      int n =
-                              1;
-                      int nArr[] =
-                              new int[0];
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle(style ->
+                        style.withWrapOption(OperatorWrapStyle.WrapOption.EOL).withAssign(true)))),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        int n
+                                                = 1;
+                                        int nArr[]
+                                                = new int[0];
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void method() {
+                                        int n =
+                                                1;
+                                        int nArr[] =
+                                                new int[0];
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     private static Consumer<SourceSpec<J.CompilationUnit>> autoFormatIsIdempotent() {
         return spec -> spec.afterRecipe(cu ->
-          assertThat(new AutoFormatVisitor<>().visit(cu, 0)).isEqualTo(cu));
+                assertThat(new AutoFormatVisitor<>().visit(cu, 0)).isEqualTo(cu));
     }
 
     @Test
     void allowOverrideOfDetectedStyle() {
         rewriteRun(
-          spec -> spec
-            .recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.EOL))
-            .parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      String s = "aaa" +
-                              "b"
-                              + "c";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void method() {
-                      String s = "aaa" +
-                              "b" +
-                              "c";
-                  }
-              }
-              """,
-            autoFormatIsIdempotent()
-          )
+                spec -> spec
+                        .recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.EOL))
+                        .parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        String s = "aaa" +
+                                                "b"
+                                                + "c";
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void method() {
+                                        String s = "aaa" +
+                                                "b" +
+                                                "c";
+                                    }
+                                }
+                                """,
+                        autoFormatIsIdempotent()
+                )
         );
     }
 
     @Test
     void recordPatternInstanceOf() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.Objects;
+                spec -> spec.parser(JavaParser.fromJavaVersion().styles(operatorWrapStyle())),
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
+                                import java.util.Objects;
 
-              record SomeRecord(int field, byte[] value) {
-                  @Override
-                  public boolean equals(Object o) {
-                      if (this == o) return true;
-                      if (!(o instanceof SomeRecord f)) {
-                          return false;
-                      }
-                      return field == f.field
-                             && Arrays.equals(value, f.value);
-                  }
+                                record SomeRecord(int field, byte[] value) {
+                                    @Override
+                                    public boolean equals(Object o) {
+                                        if (this == o) return true;
+                                        if (!(o instanceof SomeRecord f)) {
+                                            return false;
+                                        }
+                                        return field == f.field
+                                               && Arrays.equals(value, f.value);
+                                    }
 
-                  @Override
-                  public int hashCode() {
-                      return 31 * Objects.hash(field) + Arrays.hashCode(value);
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public int hashCode() {
+                                        return 31 * Objects.hash(field) + Arrays.hashCode(value);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void binaryOnEndOfLineKeepsCommentOnOwnLine() {
         rewriteRun(
-          spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.EOL)),
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean method(Object o) {
-                      return o instanceof String
-                              /* only strings */
-                              && !((String) o).isEmpty();
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static boolean method(Object o) {
-                      return o instanceof String &&
-                              /* only strings */
-                              !((String) o).isEmpty();
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.EOL)),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean method(Object o) {
+                                        return o instanceof String
+                                                /* only strings */
+                                                && !((String) o).isEmpty();
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static boolean method(Object o) {
+                                        return o instanceof String &&
+                                                /* only strings */
+                                                !((String) o).isEmpty();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ternaryOnEndOfLineKeepsLineComment() {
         rewriteRun(
-          spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.EOL)),
-          //language=java
-          java(
-            """
-              class Test {
-                  static String method(boolean b) {
-                      return b
-                              ? "yes"
-                              // fallback
-                              : "no";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static String method(boolean b) {
-                      return b ?
-                              "yes" :
-                              // fallback
-                              "no";
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.EOL)),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static String method(boolean b) {
+                                        return b
+                                                ? "yes"
+                                                // fallback
+                                                : "no";
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static String method(boolean b) {
+                                        return b ?
+                                                "yes" :
+                                                // fallback
+                                                "no";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void binaryOnNewlineKeepsCommentOnOwnLine() {
         rewriteRun(
-          spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.NL)),
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean method(Object o) {
-                      return o instanceof String &&
-                              // only strings
-                              !((String) o).isEmpty();
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static boolean method(Object o) {
-                      return o instanceof String
-                              // only strings
-                              && !((String) o).isEmpty();
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.NL)),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean method(Object o) {
+                                        return o instanceof String &&
+                                                // only strings
+                                                !((String) o).isEmpty();
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static boolean method(Object o) {
+                                        return o instanceof String
+                                                // only strings
+                                                && !((String) o).isEmpty();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeOperatorOnNewlineNextToComment() {
         rewriteRun(
-          spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.NL)),
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean method(boolean cheap, boolean expensive) {
-                      return cheap /* evaluated first */ &&
-                              expensive;
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.NL)),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean method(boolean cheap, boolean expensive) {
+                                        return cheap /* evaluated first */ &&
+                                                expensive;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void typeParameterOnNewlineKeepsCommentOnOwnLine() {
         rewriteRun(
-          spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.NL)),
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.NL)),
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              class Test {
-                  static <T extends Serializable &
-                          // comparable too
-                          Comparable<T> &
-                          Cloneable> T method() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                class Test {
+                                    static <T extends Serializable &
+                                            // comparable too
+                                            Comparable<T> &
+                                            Cloneable> T method() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              class Test {
-                  static <T extends Serializable
-                          // comparable too
-                          & Comparable<T>
-                          & Cloneable> T method() {
-                      return null;
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static <T extends Serializable
+                                            // comparable too
+                                            & Comparable<T>
+                                            & Cloneable> T method() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void typeParameterOnEndOfLineKeepsCommentOnOwnLine() {
         rewriteRun(
-          spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.EOL)),
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.EOL)),
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              class Test {
-                  static <T extends Serializable
-                          // comparable too
-                          & Comparable<T>
-                          & Cloneable> T method() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                class Test {
+                                    static <T extends Serializable
+                                            // comparable too
+                                            & Comparable<T>
+                                            & Cloneable> T method() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              class Test {
-                  static <T extends Serializable &
-                          // comparable too
-                          Comparable<T> &
-                          Cloneable> T method() {
-                      return null;
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static <T extends Serializable &
+                                            // comparable too
+                                            Comparable<T> &
+                                            Cloneable> T method() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeOperatorOnEndOfLineNextToComment() {
         rewriteRun(
-          spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.EOL)),
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean method(boolean cheap, boolean expensive) {
-                      return cheap
-                              && /* evaluated last */ expensive;
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new OperatorWrap(OperatorWrapStyle.WrapOption.EOL)),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean method(boolean cheap, boolean expensive) {
+                                        return cheap
+                                                && /* evaluated last */ expensive;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -903,15 +903,15 @@ class OperatorWrapTest implements RewriteTest {
             // In Kotlin a newline ends an expression, so a leading binary operator is parsed as a unary
             // operator on a new statement. Moving `+` to the start of the next line breaks the code.
             rewriteRun(
-              kotlin(
-                """
-                  fun method(): String {
-                      val s = "aaa" + "b" +
-                          "c"
-                      return s
-                  }
-                  """
-              )
+                    kotlin(
+                            """
+                                    fun method(): String {
+                                        val s = "aaa" + "b" +
+                                            "c"
+                                        return s
+                                    }
+                                    """
+                    )
             );
         }
     }

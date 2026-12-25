@@ -69,8 +69,8 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                 TypeTree replacementType = null;
                 TypeTree typeExpression = multiVariable.getTypeExpression();
                 if (typeExpression != null && typeExpression.getMarkers().findFirst(JavaVarKeyword.class).isPresent() &&
-                    multiVariable.getVariables().size() == 1 &&
-                    multiVariable.getVariables().get(0).getInitializer() instanceof J.NewClass) {
+                        multiVariable.getVariables().size() == 1 &&
+                        multiVariable.getVariables().get(0).getInitializer() instanceof J.NewClass) {
                     J.NewClass nc = (J.NewClass) multiVariable.getVariables().get(0).getInitializer();
                     if (nc.getClazz() != null) {
                         replacementType = nc.getClazz();
@@ -178,7 +178,7 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                     for (int i = 0; i < arguments.size(); i++) {
                         Expression argument = arguments.get(i);
                         if (argument == original && methodArgumentRequiresCast(lambda, method, i) &&
-                            original.getClazz() != null) {
+                                original.getClazz() != null) {
                             // The diamond operator is valid after `new` (JLS 15.9) but not in a cast (JLS 15.16),
                             // so rebuild the type with the resolved interface's type arguments.
                             TypeTree castType = resolveDiamond(original.getClazz(), lambda);
@@ -278,7 +278,7 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                 int count = 0;
                 for (JavaType.Method maybeAmbiguous : methodType.getDeclaringType().getMethods()) {
                     if (methodType.getName().equals(maybeAmbiguous.getName()) &&
-                        methodType.getParameterTypes().size() == maybeAmbiguous.getParameterTypes().size()) {
+                            methodType.getParameterTypes().size() == maybeAmbiguous.getParameterTypes().size()) {
                         if (areMethodsAmbiguous(
                                 getSamCompatible(parameterType),
                                 getSamCompatible(parameterTypeAt(maybeAmbiguous, argumentIndex)))) {
@@ -320,7 +320,7 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                     JavaType m1i = m1.getParameterTypes().get(i);
                     JavaType m2i = m2.getParameterTypes().get(i);
                     if (!TypeUtils.isAssignableTo(m1i, m2i) &&
-                        !TypeUtils.isAssignableTo(m2i, m1i)) {
+                            !TypeUtils.isAssignableTo(m2i, m1i)) {
                         return false;
                     }
                 }
@@ -364,7 +364,7 @@ public class UseLambdaForFunctionalInterface extends Recipe {
         }
 
         private void insertRow(ExecutionContext ctx, String functionalInterface, String method,
-                               boolean convertible, String reason) {
+                boolean convertible, String reason) {
             JavaSourceFile sourceFile = getCursor().firstEnclosing(JavaSourceFile.class);
             J.ClassDeclaration enclosing = getCursor().firstEnclosing(J.ClassDeclaration.class);
             report.insertRow(ctx, new AnonymousFunctionalInterfaceImplementations.Row(
@@ -443,8 +443,8 @@ public class UseLambdaForFunctionalInterface extends Recipe {
     }
 
     private static void collectAbstractMethods(JavaType.FullyQualified type,
-                                               Map<String, JavaType.Method> abstractMethods,
-                                               Set<String> visited) {
+            Map<String, JavaType.Method> abstractMethods,
+            Set<String> visited) {
         if (!visited.add(type.getFullyQualifiedName())) {
             return;
         }
@@ -464,7 +464,7 @@ public class UseLambdaForFunctionalInterface extends Recipe {
     private static boolean overridesObjectMethod(JavaType.Method method) {
         int arity = method.getParameterTypes().size();
         return arity == 0 && ("hashCode".equals(method.getName()) || "toString".equals(method.getName())) ||
-               arity == 1 && "equals".equals(method.getName());
+                arity == 1 && "equals".equals(method.getName());
     }
 
     /**
@@ -513,8 +513,8 @@ public class UseLambdaForFunctionalInterface extends Recipe {
         JavaType.FullyQualified type = TypeUtils.asFullyQualified(clazz.getType());
         JavaType.FullyQualified anonymousClass = TypeUtils.asFullyQualified(n.getType());
         if (anonymousClass == null || type == null ||
-            anonymousClass.getInterfaces().stream()
-                    .noneMatch(i -> i.getFullyQualifiedName().equals(type.getFullyQualifiedName()))) {
+                anonymousClass.getInterfaces().stream()
+                        .noneMatch(i -> i.getFullyQualifiedName().equals(type.getFullyQualifiedName()))) {
             return "missing type information";
         }
 
@@ -525,7 +525,7 @@ public class UseLambdaForFunctionalInterface extends Recipe {
         }
         // A lambda can only implement the single abstract method; overriding a `default` method is not equivalent.
         if (!sam.getName().equals(declaredMethod.getName()) ||
-            sam.getParameterTypes().size() != declaredMethod.getParameterTypes().size()) {
+                sam.getParameterTypes().size() != declaredMethod.getParameterTypes().size()) {
             return "overrides a `default` method rather than the abstract method";
         }
         if (methodDeclaration.getTypeParameters() != null && !methodDeclaration.getTypeParameters().isEmpty()) {
@@ -542,7 +542,7 @@ public class UseLambdaForFunctionalInterface extends Recipe {
         for (Cursor c = cursor.getParent(); c != null; c = c.getParent()) {
             Object v = c.getValue();
             if (v instanceof J.ClassDeclaration &&
-                ((J.ClassDeclaration) v).getKind() == J.ClassDeclaration.Kind.Type.Enum) {
+                    ((J.ClassDeclaration) v).getKind() == J.ClassDeclaration.Kind.Type.Enum) {
                 return true;
             }
         }
@@ -581,7 +581,7 @@ public class UseLambdaForFunctionalInterface extends Recipe {
     private static boolean initializesFieldFromItself(Cursor cursor) {
         Cursor initialized = cursor.getParentTreeCursor();
         while (initialized.getValue() instanceof Expression &&
-               !(initialized.getValue() instanceof J.NewClass && initialized.<J.NewClass>getValue().getBody() != null)) {
+                !(initialized.getValue() instanceof J.NewClass && initialized.<J.NewClass>getValue().getBody() != null)) {
             initialized = initialized.getParentTreeCursor();
         }
         if (!(initialized.getValue() instanceof J.VariableDeclarations.NamedVariable)) {
@@ -623,7 +623,7 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                     return null;
                 }
                 return ((J.VariableDeclarations) child).hasModifier(J.Modifier.Type.Static) ||
-                       parent instanceof J.ClassDeclaration && ((J.ClassDeclaration) parent).getKind() == J.ClassDeclaration.Kind.Type.Interface ?
+                        parent instanceof J.ClassDeclaration && ((J.ClassDeclaration) parent).getKind() == J.ClassDeclaration.Kind.Type.Interface ?
                         new JavaType.Method(null, Flag.Private.getBitMask() | Flag.Static.getBitMask(), declaringType, "<clinit>",
                                 JavaType.Primitive.Void, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()) :
                         new JavaType.Method(null, Flag.Private.getBitMask(), declaringType, "<constructor>",
@@ -686,8 +686,8 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                     return ident;
                 }
                 if (ident.getFieldType() != null && ident.getFieldType().hasFlags(Flag.Final) &&
-                    !ident.getFieldType().hasFlags(Flag.HasInit) &&
-                    TypeUtils.isOfType(owner, ident.getFieldType().getOwner())) {
+                        !ident.getFieldType().hasFlags(Flag.HasInit) &&
+                        TypeUtils.isOfType(owner, ident.getFieldType().getOwner())) {
                     referencesUninitializedFinalField.set(true);
                 }
                 return super.visitIdentifier(ident, integer);
@@ -713,9 +713,9 @@ public class UseLambdaForFunctionalInterface extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation method, AtomicBoolean atomicBoolean) {
                 if (method.getMethodType() != null &&
-                    method.getMethodType().getParameterTypes().stream()
-                            .anyMatch(p -> p instanceof JavaType.Parameterized &&
-                                           ((JavaType.Parameterized) p).getTypeParameters().stream().anyMatch(t -> t instanceof JavaType.GenericTypeVariable))
+                        method.getMethodType().getParameterTypes().stream()
+                                .anyMatch(p -> p instanceof JavaType.Parameterized &&
+                                        ((JavaType.Parameterized) p).getTypeParameters().stream().anyMatch(t -> t instanceof JavaType.GenericTypeVariable))
                 ) {
                     atomicBoolean.set(true);
                 }

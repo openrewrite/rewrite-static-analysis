@@ -33,27 +33,27 @@ class UseMapContainsKeyTest implements RewriteTest {
     @Test
     void useContainsKey() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Map;
+                //language=java
+                java(
+                        """
+                                import java.util.Map;
 
-              class Test {
-                  boolean test(Map<String, Integer> map, String key) {
-                      return map.keySet().contains(key);
-                  }
-              }
-              """,
-            """
-              import java.util.Map;
+                                class Test {
+                                    boolean test(Map<String, Integer> map, String key) {
+                                        return map.keySet().contains(key);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Map;
 
-              class Test {
-                  boolean test(Map<String, Integer> map, String key) {
-                      return map.containsKey(key);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    boolean test(Map<String, Integer> map, String key) {
+                                        return map.containsKey(key);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

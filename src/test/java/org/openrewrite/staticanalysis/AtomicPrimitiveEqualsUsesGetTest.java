@@ -34,69 +34,69 @@ class AtomicPrimitiveEqualsUsesGetTest implements RewriteTest {
     @Test
     void usesEquals() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.concurrent.atomic.AtomicInteger;
-              import java.util.concurrent.atomic.AtomicLong;
-              import java.util.concurrent.atomic.AtomicBoolean;
+                //language=java
+                java(
+                        """
+                                import java.util.concurrent.atomic.AtomicInteger;
+                                import java.util.concurrent.atomic.AtomicLong;
+                                import java.util.concurrent.atomic.AtomicBoolean;
 
-              class A {
-                  boolean areEqual(AtomicInteger i1, AtomicInteger i2) {
-                      return i1.equals(i2);
-                  }
-                  boolean areEqual(AtomicLong l1, AtomicLong l2) {
-                      return l1.equals(l2);
-                  }
-                  boolean areEqual(AtomicBoolean b1, AtomicBoolean b2) {
-                      return b1.equals(b2);
-                  }
-              }
-              """,
-            """
-              import java.util.concurrent.atomic.AtomicInteger;
-              import java.util.concurrent.atomic.AtomicLong;
-              import java.util.concurrent.atomic.AtomicBoolean;
+                                class A {
+                                    boolean areEqual(AtomicInteger i1, AtomicInteger i2) {
+                                        return i1.equals(i2);
+                                    }
+                                    boolean areEqual(AtomicLong l1, AtomicLong l2) {
+                                        return l1.equals(l2);
+                                    }
+                                    boolean areEqual(AtomicBoolean b1, AtomicBoolean b2) {
+                                        return b1.equals(b2);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.concurrent.atomic.AtomicInteger;
+                                import java.util.concurrent.atomic.AtomicLong;
+                                import java.util.concurrent.atomic.AtomicBoolean;
 
-              class A {
-                  boolean areEqual(AtomicInteger i1, AtomicInteger i2) {
-                      return i1.get() == i2.get();
-                  }
-                  boolean areEqual(AtomicLong l1, AtomicLong l2) {
-                      return l1.get() == l2.get();
-                  }
-                  boolean areEqual(AtomicBoolean b1, AtomicBoolean b2) {
-                      return b1.get() == b2.get();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    boolean areEqual(AtomicInteger i1, AtomicInteger i2) {
+                                        return i1.get() == i2.get();
+                                    }
+                                    boolean areEqual(AtomicLong l1, AtomicLong l2) {
+                                        return l1.get() == l2.get();
+                                    }
+                                    boolean areEqual(AtomicBoolean b1, AtomicBoolean b2) {
+                                        return b1.get() == b2.get();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void usesGet() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.concurrent.atomic.AtomicInteger;
-              import java.util.concurrent.atomic.AtomicLong;
-              import java.util.concurrent.atomic.AtomicBoolean;
+                //language=java
+                java(
+                        """
+                                import java.util.concurrent.atomic.AtomicInteger;
+                                import java.util.concurrent.atomic.AtomicLong;
+                                import java.util.concurrent.atomic.AtomicBoolean;
 
-              class A {
-                  boolean areEqual(AtomicInteger a1, AtomicInteger a2) {
-                      return a1.get() == a2.get();
-                  }
-                  boolean areEqual(AtomicLong a1, AtomicLong a2) {
-                      return a1.get() == a2.get();
-                  }
-                  boolean areEqual(AtomicBoolean a1, AtomicBoolean a2) {
-                      return a1.get() == a2.get();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    boolean areEqual(AtomicInteger a1, AtomicInteger a2) {
+                                        return a1.get() == a2.get();
+                                    }
+                                    boolean areEqual(AtomicLong a1, AtomicLong a2) {
+                                        return a1.get() == a2.get();
+                                    }
+                                    boolean areEqual(AtomicBoolean a1, AtomicBoolean a2) {
+                                        return a1.get() == a2.get();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -106,51 +106,51 @@ class AtomicPrimitiveEqualsUsesGetTest implements RewriteTest {
         @Test
         void equalsArgNotAtomicType() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.concurrent.atomic.AtomicInteger;
-                  import java.util.concurrent.atomic.AtomicLong;
-                  import java.util.concurrent.atomic.AtomicBoolean;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.concurrent.atomic.AtomicInteger;
+                                    import java.util.concurrent.atomic.AtomicLong;
+                                    import java.util.concurrent.atomic.AtomicBoolean;
 
-                  class A {
-                      boolean areEqual(Integer a1, Integer a2) {
-                          return a1.equals(a2);
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        boolean areEqual(Integer a1, Integer a2) {
+                                            return a1.equals(a2);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void typeExtendsAtomic() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                package abc;
-                import java.util.concurrent.atomic.AtomicLong;
+                    //language=java
+                    java(
+                            """
+                                    package abc;
+                                    import java.util.concurrent.atomic.AtomicLong;
 
-                public class AtomicLongWithEquals extends AtomicLong {
-                    public AtomicLongWithEquals(long i) {
-                        super(i);
-                    }
-                }
-                """
-              ),
-              //language=java
-              java(
-                """
-                  package abc;
+                                    public class AtomicLongWithEquals extends AtomicLong {
+                                        public AtomicLongWithEquals(long i) {
+                                            super(i);
+                                        }
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    package abc;
 
-                  class A {
-                      boolean doSomething(AtomicLongWithEquals i1, AtomicLongWithEquals i2) {
-                          return i1.equals(i2);
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        boolean doSomething(AtomicLongWithEquals i1, AtomicLongWithEquals i2) {
+                                            return i1.equals(i2);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -158,18 +158,18 @@ class AtomicPrimitiveEqualsUsesGetTest implements RewriteTest {
         @Test
         void doNotChangeExpressionStatement() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.concurrent.atomic.AtomicInteger;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.concurrent.atomic.AtomicInteger;
 
-                  class A {
-                      void foo(AtomicInteger a, AtomicInteger b) {
-                          a.equals(b);
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        void foo(AtomicInteger a, AtomicInteger b) {
+                                            a.equals(b);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -38,60 +38,60 @@ class WriteOctalValuesAsDecimalTest implements RewriteTest {
     @Test
     void writeAsDecimal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      int m = 010;
-                      short m2 = 010;
-                      int n = 0x01;
-                      int o = 0b01;
-                      int p = 12;
-                      int q = 1;
-                      long r = 0L;
-                      float s = 0.01f;
-                      double t = 0.01;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      int m = 8;
-                      short m2 = 8;
-                      int n = 0x01;
-                      int o = 0b01;
-                      int p = 12;
-                      int q = 1;
-                      long r = 0L;
-                      float s = 0.01f;
-                      double t = 0.01;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        int m = 010;
+                                        short m2 = 010;
+                                        int n = 0x01;
+                                        int o = 0b01;
+                                        int p = 12;
+                                        int q = 1;
+                                        long r = 0L;
+                                        float s = 0.01f;
+                                        double t = 0.01;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        int m = 8;
+                                        short m2 = 8;
+                                        int n = 0x01;
+                                        int o = 0b01;
+                                        int p = 12;
+                                        int q = 1;
+                                        long r = 0L;
+                                        float s = 0.01f;
+                                        double t = 0.01;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void octalLongPreservesSuffix() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  long a = 010L;
-                  long b = 010l;
-              }
-              """,
-            """
-              class Test {
-                  long a = 8L;
-                  long b = 8l;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    long a = 010L;
+                                    long b = 010l;
+                                }
+                                """,
+                        """
+                                class Test {
+                                    long a = 8L;
+                                    long b = 8l;
+                                }
+                                """
+                )
         );
     }
 
@@ -99,26 +99,26 @@ class WriteOctalValuesAsDecimalTest implements RewriteTest {
     void goConvertsPlainOctal() {
         assumeTrue(GoEngineTestListener.isAvailable(), "rewrite-go-rpc engine unavailable");
         rewriteRun(
-          go(
-            """
-              package main
+                go(
+                        """
+                                package main
 
-              func f(n int) {}
+                                func f(n int) {}
 
-              func test() {
-                  f(010)
-              }
-              """,
-            """
-              package main
+                                func test() {
+                                    f(010)
+                                }
+                                """,
+                        """
+                                package main
 
-              func f(n int) {}
+                                func f(n int) {}
 
-              func test() {
-                  f(8)
-              }
-              """
-          )
+                                func test() {
+                                    f(8)
+                                }
+                                """
+                )
         );
     }
 
@@ -126,25 +126,25 @@ class WriteOctalValuesAsDecimalTest implements RewriteTest {
     void goDoNotChangeFilePermissions() {
         assumeTrue(GoEngineTestListener.isAvailable(), "rewrite-go-rpc engine unavailable");
         rewriteRun(
-          go(
-            """
-              package main
+                go(
+                        """
+                                package main
 
-              import "os"
+                                import "os"
 
-              func mode(perm os.FileMode) {}
+                                func mode(perm os.FileMode) {}
 
-              func test() {
-                  os.OpenFile("f", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
-                  os.WriteFile("f", nil, 0640)
-                  os.Mkdir("d", 0755)
-                  mode(0755)
-                  var m os.FileMode = 0644
-                  m = os.FileMode(0600)
-                  _ = m
-              }
-              """
-          )
+                                func test() {
+                                    os.OpenFile("f", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+                                    os.WriteFile("f", nil, 0640)
+                                    os.Mkdir("d", 0755)
+                                    mode(0755)
+                                    var m os.FileMode = 0644
+                                    m = os.FileMode(0600)
+                                    _ = m
+                                }
+                                """
+                )
         );
     }
 
@@ -154,44 +154,44 @@ class WriteOctalValuesAsDecimalTest implements RewriteTest {
         @Test
         void doNotChangeFloatingPointWithLeadingZero() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      float a = 010f;
-                      float b = 010F;
-                      double c = 010d;
-                      double d = 010D;
-                      double e = 0.010;
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        float a = 010f;
+                                        float b = 010F;
+                                        double c = 010d;
+                                        double d = 010D;
+                                        double e = 0.010;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void pythonComplexLiteral() {
             rewriteRun(
-              //language=py
-              python(
-                """
-                  def f(parameter: complex = 0j):
-                      pass
-                  """
-              )
+                    //language=py
+                    python(
+                            """
+                                    def f(parameter: complex = 0j):
+                                        pass
+                                    """
+                    )
             );
         }
 
         @Test
         void pythonExplicitOctalUnchanged() {
             rewriteRun(
-              //language=py
-              python(
-                """
-                  a = 0o755
-                  b = 0
-                  """
-              )
+                    //language=py
+                    python(
+                            """
+                                    a = 0o755
+                                    b = 0
+                                    """
+                    )
             );
         }
     }

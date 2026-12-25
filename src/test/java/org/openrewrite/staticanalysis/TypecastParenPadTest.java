@@ -36,52 +36,52 @@ class TypecastParenPadTest implements RewriteTest {
     @Test
     void typecastParenPad() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void m() {
-                      int i = ( int ) 0L;
-                      int j = (int) 0L;
-                      int k = (int)0L;
-                      int l = ( int )0L;
-                  }
-              }
-              """,
-            """
-              class A {
-                  void m() {
-                      int i = (int) 0L;
-                      int j = (int) 0L;
-                      int k = (int) 0L;
-                      int l = (int) 0L;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void m() {
+                                        int i = ( int ) 0L;
+                                        int j = (int) 0L;
+                                        int k = (int)0L;
+                                        int l = ( int )0L;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void m() {
+                                        int i = (int) 0L;
+                                        int j = (int) 0L;
+                                        int k = (int) 0L;
+                                        int l = (int) 0L;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepFormattingOfCastExpression() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  Object m(Object o) {
-                      return ( String )String.valueOf( o==null ? 1 : 2 );
-                  }
-              }
-              """,
-            """
-              class A {
-                  Object m(Object o) {
-                      return (String) String.valueOf( o==null ? 1 : 2 );
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    Object m(Object o) {
+                                        return ( String )String.valueOf( o==null ? 1 : 2 );
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    Object m(Object o) {
+                                        return (String) String.valueOf( o==null ? 1 : 2 );
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -89,30 +89,30 @@ class TypecastParenPadTest implements RewriteTest {
     @Test
     void noChangeForGroovy() {
         rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              class A {
-                  void m(Object o) {
-                      int l = ( o as String).length()
-                  }
-              }
-              """
-          )
+                //language=groovy
+                groovy(
+                        """
+                                class A {
+                                    void m(Object o) {
+                                        int l = ( o as String).length()
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void noChangeForKotlin() {
         rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              fun m(o: Any) {
-                  val l = (o as String).length
-              }
-              """
-          )
+                //language=kotlin
+                kotlin(
+                        """
+                                fun m(o: Any) {
+                                    val l = (o as String).length
+                                }
+                                """
+                )
         );
     }
 }

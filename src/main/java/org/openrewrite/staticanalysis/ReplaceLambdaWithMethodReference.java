@@ -220,7 +220,7 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
                         return l;
                     }
                     if (!methodType.hasFlags(Flag.Static) && select != null &&
-                        !methodSelectMatchesFirstLambdaParameter(method, lambda) && !isStableNonNullReceiver(select)) {
+                            !methodSelectMatchesFirstLambdaParameter(method, lambda) && !isStableNonNullReceiver(select)) {
                         // A bound reference evaluates and null-checks its receiver when it is created.
                         return l;
                     }
@@ -269,7 +269,7 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
                         // type; an anonymous class in between cannot be named, so leave the lambda as it is
                         Cursor enclosing = getCursor().dropParentUntil(is -> is == Cursor.ROOT_VALUE ||
                                 (is instanceof J.ClassDeclaration || is instanceof J.NewClass && ((J.NewClass) is).getBody() != null) &&
-                                TypeUtils.isAssignableTo(declaringType, ((TypedTree) is).getType()));
+                                        TypeUtils.isAssignableTo(declaringType, ((TypedTree) is).getType()));
                         if (!(enclosing.getValue() instanceof J.ClassDeclaration)) {
                             return l;
                         }
@@ -386,7 +386,7 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
 
         private boolean hasSelectWithPotentialSideEffects(MethodCall method) {
             return method instanceof J.MethodInvocation &&
-                   ((J.MethodInvocation) method).getSelect() instanceof MethodCall;
+                    ((J.MethodInvocation) method).getSelect() instanceof MethodCall;
         }
 
         private boolean hasSelectWhoseReferenceMightChange(MethodCall method) {
@@ -448,20 +448,20 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
 
         private boolean methodSelectMatchesFirstLambdaParameter(MethodCall method, J.Lambda lambda) {
             if (!(method instanceof J.MethodInvocation) ||
-                !(((J.MethodInvocation) method).getSelect() instanceof J.Identifier) ||
-                lambda.getParameters().getParameters().isEmpty() ||
-                !(lambda.getParameters().getParameters().get(0) instanceof J.VariableDeclarations)) {
+                    !(((J.MethodInvocation) method).getSelect() instanceof J.Identifier) ||
+                    lambda.getParameters().getParameters().isEmpty() ||
+                    !(lambda.getParameters().getParameters().get(0) instanceof J.VariableDeclarations)) {
                 return false;
             }
             J.VariableDeclarations firstLambdaParameter = (J.VariableDeclarations) lambda.getParameters()
                     .getParameters().get(0);
             return ((J.Identifier) ((J.MethodInvocation) method).getSelect()).getFieldType() ==
-                   firstLambdaParameter.getVariables().get(0).getVariableType();
+                    firstLambdaParameter.getVariables().get(0).getVariableType();
         }
 
         private boolean isNullCheck(J j1, J j2) {
             return j1 instanceof J.Identifier && j2 instanceof J.Literal &&
-                   "null".equals(((J.Literal) j2).getValueSource());
+                    "null".equals(((J.Literal) j2).getValueSource());
         }
 
         private boolean isMethodReferenceAmbiguous(JavaType.Method method) {

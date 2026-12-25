@@ -40,8 +40,8 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
 
     @Getter
     final String description = "Removes `@deprecated` Javadoc tags that have no description from classes, methods, fields " +
-                               "and enum constants that are already annotated with `@Deprecated`. The annotation marks the " +
-                               "element as deprecated, so an empty tag adds no information.";
+            "and enum constants that are already annotated with `@Deprecated`. The annotation marks the " +
+            "element as deprecated, so an empty tag adds no information.";
 
     @Getter
     final Duration estimatedEffortPerOccurrence = Duration.ofMinutes(2);
@@ -111,7 +111,7 @@ public class RemoveEmptyJavaDocDeprecatedTag extends Recipe {
 
     private static boolean isEmptyDeprecatedTag(Javadoc doc) {
         return doc instanceof Javadoc.Deprecated &&
-               ((Javadoc.Deprecated) doc).getDescription().stream().allMatch(RemoveEmptyJavaDocDeprecatedTag::isBlank);
+                ((Javadoc.Deprecated) doc).getDescription().stream().allMatch(RemoveEmptyJavaDocDeprecatedTag::isBlank);
     }
 
     private static boolean isBlank(Javadoc doc) {

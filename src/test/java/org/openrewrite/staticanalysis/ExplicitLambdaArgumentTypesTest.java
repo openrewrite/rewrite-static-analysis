@@ -28,10 +28,10 @@ import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.javascript.Assertions.typescript;
 
 @SuppressWarnings({
-  "ComparatorCombinators",
-  "Convert2MethodRef",
-  "ResultOfMethodCallIgnored",
-  "CodeBlock2Expr"
+        "ComparatorCombinators",
+        "Convert2MethodRef",
+        "ResultOfMethodCallIgnored",
+        "CodeBlock2Expr"
 })
 class ExplicitLambdaArgumentTypesTest implements RewriteTest {
     @Override
@@ -43,445 +43,445 @@ class ExplicitLambdaArgumentTypesTest implements RewriteTest {
     @Test
     void twoArgumentsWithBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.BiPredicate;
+                //language=java
+                java(
+                        """
+                                import java.util.function.BiPredicate;
 
-              class Test {
-                  static void run(BiPredicate<String, Object> bc) {
-                  }
+                                class Test {
+                                    static void run(BiPredicate<String, Object> bc) {
+                                    }
 
-                  static void method() {
-                      run((a, b) -> {
-                          return a.isEmpty();
-                      });
-                  }
-              }
-              """,
-            """
-              import java.util.function.BiPredicate;
+                                    static void method() {
+                                        run((a, b) -> {
+                                            return a.isEmpty();
+                                        });
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.function.BiPredicate;
 
-              class Test {
-                  static void run(BiPredicate<String, Object> bc) {
-                  }
+                                class Test {
+                                    static void run(BiPredicate<String, Object> bc) {
+                                    }
 
-                  static void method() {
-                      run((String a, Object b) -> {
-                          return a.isEmpty();
-                      });
-                  }
-              }
-              """
-          )
+                                    static void method() {
+                                        run((String a, Object b) -> {
+                                            return a.isEmpty();
+                                        });
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handlePrimitiveArrays() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.BiFunction;
+                //language=java
+                java(
+                        """
+                                import java.util.function.BiFunction;
 
-              class Test {
-                  private final BiFunction<Integer, byte[], byte[]> func = (a, b) -> {
-                      return null;
-                  };
-              }
-              """,
-            """
-              import java.util.function.BiFunction;
+                                class Test {
+                                    private final BiFunction<Integer, byte[], byte[]> func = (a, b) -> {
+                                        return null;
+                                    };
+                                }
+                                """,
+                        """
+                                import java.util.function.BiFunction;
 
-              class Test {
-                  private final BiFunction<Integer, byte[], byte[]> func = (Integer a, byte[] b) -> {
-                      return null;
-                  };
-              }
-              """
-          )
+                                class Test {
+                                    private final BiFunction<Integer, byte[], byte[]> func = (Integer a, byte[] b) -> {
+                                        return null;
+                                    };
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handleMultiDimensionalPrimitiveArrays() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.BiFunction;
+                //language=java
+                java(
+                        """
+                                import java.util.function.BiFunction;
 
-              class Test {
-                  private final BiFunction<Integer, byte[][], byte[][]> func = (a, b) -> {
-                      return null;
-                  };
-              }
-              """,
-            """
-              import java.util.function.BiFunction;
+                                class Test {
+                                    private final BiFunction<Integer, byte[][], byte[][]> func = (a, b) -> {
+                                        return null;
+                                    };
+                                }
+                                """,
+                        """
+                                import java.util.function.BiFunction;
 
-              class Test {
-                  private final BiFunction<Integer, byte[][], byte[][]> func = (Integer a, byte[][] b) -> {
-                      return null;
-                  };
-              }
-              """
-          )
+                                class Test {
+                                    private final BiFunction<Integer, byte[][], byte[][]> func = (Integer a, byte[][] b) -> {
+                                        return null;
+                                    };
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handleMultiDimensionalFullyQualifiedArrays() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.BiFunction;
+                //language=java
+                java(
+                        """
+                                import java.util.function.BiFunction;
 
-              class Test {
-                  private final BiFunction<Integer, Integer[][], Integer[][]> func = (a, b) -> {
-                      return null;
-                  };
-              }
-              """,
-            """
-              import java.util.function.BiFunction;
+                                class Test {
+                                    private final BiFunction<Integer, Integer[][], Integer[][]> func = (a, b) -> {
+                                        return null;
+                                    };
+                                }
+                                """,
+                        """
+                                import java.util.function.BiFunction;
 
-              class Test {
-                  private final BiFunction<Integer, Integer[][], Integer[][]> func = (Integer a, Integer[][] b) -> {
-                      return null;
-                  };
-              }
-              """
-          )
+                                class Test {
+                                    private final BiFunction<Integer, Integer[][], Integer[][]> func = (Integer a, Integer[][] b) -> {
+                                        return null;
+                                    };
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void oneArgumentWithBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Predicate;
+                //language=java
+                java(
+                        """
+                                import java.util.function.Predicate;
 
-              class Test {
-                  static void run(Predicate<String> c) {
-                  }
+                                class Test {
+                                    static void run(Predicate<String> c) {
+                                    }
 
-                  static void method() {
-                      run(a -> {
-                          return a.isEmpty();
-                      });
-                  }
-              }
-              """,
-            """
-              import java.util.function.Predicate;
+                                    static void method() {
+                                        run(a -> {
+                                            return a.isEmpty();
+                                        });
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.function.Predicate;
 
-              class Test {
-                  static void run(Predicate<String> c) {
-                  }
+                                class Test {
+                                    static void run(Predicate<String> c) {
+                                    }
 
-                  static void method() {
-                      run((String a) -> {
-                          return a.isEmpty();
-                      });
-                  }
-              }
-              """
-          )
+                                    static void method() {
+                                        run((String a) -> {
+                                            return a.isEmpty();
+                                        });
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void threeArgumentsNoBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void run(TriConsumer tc) {
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void run(TriConsumer tc) {
+                                    }
 
-                  static void method() {
-                      run((a, b, c) -> a.toUpperCase());
-                  }
+                                    static void method() {
+                                        run((a, b, c) -> a.toUpperCase());
+                                    }
 
-                  private interface TriConsumer {
-                      String method(String a, String b, String c);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void run(TriConsumer tc) {
-                  }
+                                    private interface TriConsumer {
+                                        String method(String a, String b, String c);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void run(TriConsumer tc) {
+                                    }
 
-                  static void method() {
-                      run((String a, String b, String c) -> a.toUpperCase());
-                  }
+                                    static void method() {
+                                        run((String a, String b, String c) -> a.toUpperCase());
+                                    }
 
-                  private interface TriConsumer {
-                      String method(String a, String b, String c);
-                  }
-              }
-              """
-          )
+                                    private interface TriConsumer {
+                                        String method(String a, String b, String c);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void threeArgumentsWithBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void run(TriConsumer tc) {
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void run(TriConsumer tc) {
+                                    }
 
-                  static void method() {
-                      run((a, b, c) -> {
-                          return a.toUpperCase();
-                      });
-                  }
+                                    static void method() {
+                                        run((a, b, c) -> {
+                                            return a.toUpperCase();
+                                        });
+                                    }
 
-                  private interface TriConsumer {
-                      String method(String a, String b, String c);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void run(TriConsumer tc) {
-                  }
+                                    private interface TriConsumer {
+                                        String method(String a, String b, String c);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void run(TriConsumer tc) {
+                                    }
 
-                  static void method() {
-                      run((String a, String b, String c) -> {
-                          return a.toUpperCase();
-                      });
-                  }
+                                    static void method() {
+                                        run((String a, String b, String c) -> {
+                                            return a.toUpperCase();
+                                        });
+                                    }
 
-                  private interface TriConsumer {
-                      String method(String a, String b, String c);
-                  }
-              }
-              """
-          )
+                                    private interface TriConsumer {
+                                        String method(String a, String b, String c);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void threeArgumentsWithBlockPrimitive() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void run(TriConsumer tc) {
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void run(TriConsumer tc) {
+                                    }
 
-                  static void method() {
-                      run((a, b, c) -> {
-                          return a + b - c;
-                      });
-                  }
+                                    static void method() {
+                                        run((a, b, c) -> {
+                                            return a + b - c;
+                                        });
+                                    }
 
-                  private interface TriConsumer {
-                      int method(int a, int b, int c);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void run(TriConsumer tc) {
-                  }
+                                    private interface TriConsumer {
+                                        int method(int a, int b, int c);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void run(TriConsumer tc) {
+                                    }
 
-                  static void method() {
-                      run((int a, int b, int c) -> {
-                          return a + b - c;
-                      });
-                  }
+                                    static void method() {
+                                        run((int a, int b, int c) -> {
+                                            return a + b - c;
+                                        });
+                                    }
 
-                  private interface TriConsumer {
-                      int method(int a, int b, int c);
-                  }
-              }
-              """
-          )
+                                    private interface TriConsumer {
+                                        int method(int a, int b, int c);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void threeArgumentsWithBlockGeneric() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static <T> void run(TriConsumer<T> tc) {
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static <T> void run(TriConsumer<T> tc) {
+                                    }
 
-                  static void method() {
-                      run((a, b, c) -> {
-                          return a.toString();
-                      });
-                  }
+                                    static void method() {
+                                        run((a, b, c) -> {
+                                            return a.toString();
+                                        });
+                                    }
 
-                  private interface TriConsumer<T> {
-                      T method(T a, T b, T c);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static <T> void run(TriConsumer<T> tc) {
-                  }
+                                    private interface TriConsumer<T> {
+                                        T method(T a, T b, T c);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static <T> void run(TriConsumer<T> tc) {
+                                    }
 
-                  static void method() {
-                      run((Object a, Object b, Object c) -> {
-                          return a.toString();
-                      });
-                  }
+                                    static void method() {
+                                        run((Object a, Object b, Object c) -> {
+                                            return a.toString();
+                                        });
+                                    }
 
-                  private interface TriConsumer<T> {
-                      T method(T a, T b, T c);
-                  }
-              }
-              """
-          )
+                                    private interface TriConsumer<T> {
+                                        T method(T a, T b, T c);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void arraysSortExample() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
 
-              class Test {
-                  static void method(String[] arr) {
-                      Arrays.sort(arr, (a, b) -> {
-                          return a.length() - b.length();
-                      });
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                                class Test {
+                                    static void method(String[] arr) {
+                                        Arrays.sort(arr, (a, b) -> {
+                                            return a.length() - b.length();
+                                        });
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class Test {
-                  static void method(String[] arr) {
-                      Arrays.sort(arr, (String a, String b) -> {
-                          return a.length() - b.length();
-                      });
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void method(String[] arr) {
+                                        Arrays.sort(arr, (String a, String b) -> {
+                                            return a.length() - b.length();
+                                        });
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void arraysSortExampleWithGeneric() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
 
-              class Test {
-                  static <T> void method(T[] arr) {
-                      Arrays.sort(arr, (a, b) -> {
-                          return a.toString().length() - b.toString().length();
-                      });
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                                class Test {
+                                    static <T> void method(T[] arr) {
+                                        Arrays.sort(arr, (a, b) -> {
+                                            return a.toString().length() - b.toString().length();
+                                        });
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class Test {
-                  static <T> void method(T[] arr) {
-                      Arrays.sort(arr, (T a, T b) -> {
-                          return a.toString().length() - b.toString().length();
-                      });
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static <T> void method(T[] arr) {
+                                        Arrays.sort(arr, (T a, T b) -> {
+                                            return a.toString().length() - b.toString().length();
+                                        });
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void parameterizedTypes() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package javafx.beans.value;
+                //language=java
+                java(
+                        """
+                                package javafx.beans.value;
 
-              public interface ObservableValue<T> {
-                  void addListener(ChangeListener<? super T> listener);
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              package javafx.beans.value;
+                                public interface ObservableValue<T> {
+                                    void addListener(ChangeListener<? super T> listener);
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                package javafx.beans.value;
 
-              @FunctionalInterface
-              public interface ChangeListener<T> {
-                  void changed(ObservableValue<? extends T> observable, T oldValue, T newValue);
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              package example;
+                                @FunctionalInterface
+                                public interface ChangeListener<T> {
+                                    void changed(ObservableValue<? extends T> observable, T oldValue, T newValue);
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                package example;
 
-              import javafx.beans.value.ObservableValue;
-              import javafx.beans.value.ChangeListener;
+                                import javafx.beans.value.ObservableValue;
+                                import javafx.beans.value.ChangeListener;
 
-              public class Fred implements ObservableValue<String>{
-                  public void addListener(ChangeListener<? super String> listener) {
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import javafx.beans.value.ObservableValue;
-              import example.Fred;
+                                public class Fred implements ObservableValue<String>{
+                                    public void addListener(ChangeListener<? super String> listener) {
+                                    }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                import javafx.beans.value.ObservableValue;
+                                import example.Fred;
 
-              class Test {
-                  void foo() {
-                      Fred fred = new Fred();
-                      fred.addListener((ov, oldState, newState) -> {
-                      });
-                  }
-              }
-              """,
-            """
-              import javafx.beans.value.ObservableValue;
-              import example.Fred;
+                                class Test {
+                                    void foo() {
+                                        Fred fred = new Fred();
+                                        fred.addListener((ov, oldState, newState) -> {
+                                        });
+                                    }
+                                }
+                                """,
+                        """
+                                import javafx.beans.value.ObservableValue;
+                                import example.Fred;
 
-              class Test {
-                  void foo() {
-                      Fred fred = new Fred();
-                      fred.addListener((ObservableValue<? extends String> ov, String oldState, String newState) -> {
-                      });
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void foo() {
+                                        Fred fred = new Fred();
+                                        fred.addListener((ObservableValue<? extends String> ov, String oldState, String newState) -> {
+                                        });
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -489,51 +489,51 @@ class ExplicitLambdaArgumentTypesTest implements RewriteTest {
     @Test
     void doesNotImportConflictingClassName() {
         rewriteRun(
-          java(
-            """
-              package foo;
-              public class A { }
-              """
-          ),
-          java(
-            """
-              package buzz;
-              public class A { }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import foo.A;
-              import java.util.List;
+                java(
+                        """
+                                package foo;
+                                public class A { }
+                                """
+                ),
+                java(
+                        """
+                                package buzz;
+                                public class A { }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                import foo.A;
+                                import java.util.List;
 
-              class Test {
-                  A field;
-                  void method(List<List<buzz.A>> outer) {
-                      outer.forEach((inner) -> {
-                          inner.forEach((a) -> {
-                              System.out.println(a);
-                          });
-                      });
-                  }
-              }
-              """,
-            """
-              import foo.A;
-              import java.util.List;
+                                class Test {
+                                    A field;
+                                    void method(List<List<buzz.A>> outer) {
+                                        outer.forEach((inner) -> {
+                                            inner.forEach((a) -> {
+                                                System.out.println(a);
+                                            });
+                                        });
+                                    }
+                                }
+                                """,
+                        """
+                                import foo.A;
+                                import java.util.List;
 
-              class Test {
-                  A field;
-                  void method(List<List<buzz.A>> outer) {
-                      outer.forEach((List<buzz.A> inner) -> {
-                          inner.forEach((buzz.A a) -> {
-                              System.out.println(a);
-                          });
-                      });
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    A field;
+                                    void method(List<List<buzz.A>> outer) {
+                                        outer.forEach((List<buzz.A> inner) -> {
+                                            inner.forEach((buzz.A a) -> {
+                                                System.out.println(a);
+                                            });
+                                        });
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -541,31 +541,31 @@ class ExplicitLambdaArgumentTypesTest implements RewriteTest {
     @Test
     void extendsConstraint() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package com.test;
+                //language=java
+                java(
+                        """
+                                package com.test;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class A {
-                  void foo(List<? extends A> a) {
-                      a.forEach(it -> { });
-                  }
-              }
-              """,
-            """
-              package com.test;
+                                class A {
+                                    void foo(List<? extends A> a) {
+                                        a.forEach(it -> { });
+                                    }
+                                }
+                                """,
+                        """
+                                package com.test;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class A {
-                  void foo(List<? extends A> a) {
-                      a.forEach((A it) -> { });
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void foo(List<? extends A> a) {
+                                        a.forEach((A it) -> { });
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -576,177 +576,177 @@ class ExplicitLambdaArgumentTypesTest implements RewriteTest {
         @Test
         void unknownArgumentType() {
             rewriteRun(
-              spec -> spec.typeValidationOptions(TypeValidation.builder().identifiers(false).methodDeclarations(false).build()),
-              //language=java
-              java(
-                """
-                  import java.util.function.Predicate;
+                    spec -> spec.typeValidationOptions(TypeValidation.builder().identifiers(false).methodDeclarations(false).build()),
+                    //language=java
+                    java(
+                            """
+                                    import java.util.function.Predicate;
 
-                  class Test {
-                      static void run(Predicate<WillyWonka> c) {
-                      }
+                                    class Test {
+                                        static void run(Predicate<WillyWonka> c) {
+                                        }
 
-                      static void method() {
-                          run(a -> {
-                              return a.isEmpty();
-                          });
-                      }
-                  }
-                  """
-              )
+                                        static void method() {
+                                            run(a -> {
+                                                return a.isEmpty();
+                                            });
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void oneArgumentExistingExplicitType() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.List;
-                  import java.util.function.Consumer;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.List;
+                                    import java.util.function.Consumer;
 
-                  class Test {
-                      static void run(Consumer<List<String>> c) {
-                      }
+                                    class Test {
+                                        static void run(Consumer<List<String>> c) {
+                                        }
 
-                      static void method() {
-                          run(a -> a.size());
-                      }
-                  }
-                  """
-              )
+                                        static void method() {
+                                            run(a -> a.size());
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void oneArgumentNoBlock() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.function.Consumer;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.function.Consumer;
 
-                  class Test {
-                      static void run(Consumer<String> c) {
-                      }
+                                    class Test {
+                                        static void run(Consumer<String> c) {
+                                        }
 
-                      static void method() {
-                          run(q -> q.length());
-                      }
-                  }
-                  """
-              )
+                                        static void method() {
+                                            run(q -> q.length());
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void twoArgumentsExistingExplicitType() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.function.BiConsumer;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.function.BiConsumer;
 
-                  class Test {
-                      static void run(BiConsumer<String, Object> bc) {
-                      }
+                                    class Test {
+                                        static void run(BiConsumer<String, Object> bc) {
+                                        }
 
-                      static void method() {
-                          run((String a, Object b) -> a.length());
-                      }
-                  }
-                  """
-              )
+                                        static void method() {
+                                            run((String a, Object b) -> a.length());
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void twoArgumentsNoBlock() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.function.BiConsumer;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.function.BiConsumer;
 
-                  class Test {
-                      static void run(BiConsumer<String, Object> bc) {
-                      }
+                                    class Test {
+                                        static void run(BiConsumer<String, Object> bc) {
+                                        }
 
-                      static void method() {
-                          run((a, b) -> a.length());
-                      }
-                  }
-                  """
-              )
+                                        static void method() {
+                                            run((a, b) -> a.length());
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noArguments() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.function.Supplier;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.function.Supplier;
 
-                  class Test {
-                      static void run(Supplier<String> s) {
-                      }
+                                    class Test {
+                                        static void run(Supplier<String> s) {
+                                        }
 
-                      static void method() {
-                          run(() -> {
-                              return "example";
-                          });
-                      }
-                  }
-                  """
-              )
+                                        static void method() {
+                                            run(() -> {
+                                                return "example";
+                                            });
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotStackOverflowOnRecursiveGenericType() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("assertj-core")),
-              //language=java
-              java(
-                """
-                  import org.assertj.core.api.AbstractStringAssert;
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("assertj-core")),
+                    //language=java
+                    java(
+                            """
+                                    import org.assertj.core.api.AbstractStringAssert;
 
-                  class Test {
-                      static <C> void inject(C carrier, Setter<C> setter) {
-                      }
+                                    class Test {
+                                        static <C> void inject(C carrier, Setter<C> setter) {
+                                        }
 
-                      interface Setter<C> {
-                          void set(C carrier);
-                      }
+                                        interface Setter<C> {
+                                            void set(C carrier);
+                                        }
 
-                      static void method(AbstractStringAssert<?> assertion) {
-                          inject(assertion, a -> {
-                              a.isNotNull();
-                          });
-                      }
-                  }
-                  """
-              )
+                                        static void method(AbstractStringAssert<?> assertion) {
+                                            inject(assertion, a -> {
+                                                a.isNotNull();
+                                            });
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotFailOnTypeScriptArrowFunction() {
             rewriteRun(
-              typescript(
-                """
-                  namespace com.example {
-                    export class Foo {}
-                  }
-                  function run(cb: (x: com.example.Foo) => void) {}
-                  run(x => {
-                    console.log(x);
-                  });
-                  """
-              )
+                    typescript(
+                            """
+                                    namespace com.example {
+                                      export class Foo {}
+                                    }
+                                    function run(cb: (x: com.example.Foo) => void) {}
+                                    run(x => {
+                                      console.log(x);
+                                    });
+                                    """
+                    )
             );
         }
     }

@@ -63,8 +63,8 @@ public class ExternalizableHasNoArgsConstructor extends Recipe {
         // constructors may delegate to a primary constructor or use default arguments, which
         // cannot be safely remediated by inserting an empty Java constructor.
         return Preconditions.check(Preconditions.and(
-                Preconditions.or(new JavaFileChecker<>(), new GroovyFileChecker<>()),
-                new UsesType<>("java.io.Externalizable", false)),
+                        Preconditions.or(new JavaFileChecker<>(), new GroovyFileChecker<>()),
+                        new UsesType<>("java.io.Externalizable", false)),
                 new JavaIsoVisitor<ExecutionContext>() {
                     @Override
                     public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {

@@ -36,24 +36,24 @@ class RemoveHashCodeCallsFromArrayInstancesTest implements RewriteTest {
     void replaceHashCodeCalls() {
         //language=java
         rewriteRun(
-          java(
-                """
-            class SomeClass {
-              public static void main(String[] args) {
-                int argHash = args.hashCode();
-              }
-            }
-            """,
-                """
-            import java.util.Arrays;
+                java(
+                        """
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    int argHash = args.hashCode();
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-            class SomeClass {
-              public static void main(String[] args) {
-                int argHash = Arrays.hashCode(args);
-              }
-            }
-            """
-          )
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    int argHash = Arrays.hashCode(args);
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -61,32 +61,32 @@ class RemoveHashCodeCallsFromArrayInstancesTest implements RewriteTest {
     void selectIsAMethod() {
         //language=java
         rewriteRun(
-          java(
-                """
-            class SomeClass {
-              void foo() {
-                int hashCode = getArr().hashCode();
-              }
+                java(
+                        """
+                                class SomeClass {
+                                  void foo() {
+                                    int hashCode = getArr().hashCode();
+                                  }
 
-              public int[] getArr() {
-                return new int[]{1, 2, 3};
-              }
-            }
-            """,
-                """
-            import java.util.Arrays;
+                                  public int[] getArr() {
+                                    return new int[]{1, 2, 3};
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-            class SomeClass {
-              void foo() {
-                int hashCode = Arrays.hashCode(getArr());
-              }
+                                class SomeClass {
+                                  void foo() {
+                                    int hashCode = Arrays.hashCode(getArr());
+                                  }
 
-              public int[] getArr() {
-                return new int[]{1, 2, 3};
-              }
-            }
-            """
-          )
+                                  public int[] getArr() {
+                                    return new int[]{1, 2, 3};
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -94,16 +94,16 @@ class RemoveHashCodeCallsFromArrayInstancesTest implements RewriteTest {
     void onlyRunOnArrayInstances() {
         //language=java
         rewriteRun(
-          java(
-                """
-            class SomeClass {
-              void foo() {
-                String name = "bill";
-                int hashCode = name.hashCode();
-              }
-            }
-            """
-          )
+                java(
+                        """
+                                class SomeClass {
+                                  void foo() {
+                                    String name = "bill";
+                                    int hashCode = name.hashCode();
+                                  }
+                                }
+                                """
+                )
         );
     }
 }

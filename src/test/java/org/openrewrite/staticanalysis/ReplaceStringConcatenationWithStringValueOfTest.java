@@ -37,232 +37,232 @@ class ReplaceStringConcatenationWithStringValueOfTest implements RewriteTest {
     @Test
     void replaceIntegerConcatenation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String s = "" + 1;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      String s = String.valueOf(1);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = "" + 1;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = String.valueOf(1);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceBooleanConcatenation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String s = "" + true;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      String s = String.valueOf(true);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = "" + true;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = String.valueOf(true);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceDoubleConcatenation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String s = "" + 3.14;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      String s = String.valueOf(3.14);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = "" + 3.14;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = String.valueOf(3.14);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceCharConcatenation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String s = "" + 'a';
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      String s = String.valueOf('a');
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = "" + 'a';
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = String.valueOf('a');
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceObjectConcatenation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      Object obj = new Object();
-                      String s = "" + obj;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      Object obj = new Object();
-                      String s = String.valueOf(obj);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        Object obj = new Object();
+                                        String s = "" + obj;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        Object obj = new Object();
+                                        String s = String.valueOf(obj);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceMethodCallConcatenation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String s = "" + System.currentTimeMillis();
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      String s = String.valueOf(System.currentTimeMillis());
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = "" + System.currentTimeMillis();
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = String.valueOf(System.currentTimeMillis());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceInGroovy() {
         rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              class Test {
-                  void method() {
-                      String s = "" + 1
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      String s = String.valueOf(1)
-                  }
-              }
-              """
-          )
+                //language=groovy
+                groovy(
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = "" + 1
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = String.valueOf(1)
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceExpressionConcatenation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method(int a, int b) {
-                      String s = "" + (a + b);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method(int a, int b) {
-                      String s = String.valueOf(a + b);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method(int a, int b) {
+                                        String s = "" + (a + b);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method(int a, int b) {
+                                        String s = String.valueOf(a + b);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceInComplexExpression() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String result = "Result: " + ("" + 42);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      String result = "Result: " + String.valueOf(42);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String result = "Result: " + ("" + 42);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        String result = "Result: " + String.valueOf(42);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preserveComments() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String s = "" + /* comment */ 123;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      String s = String.valueOf(/* comment */ 123);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = "" + /* comment */ 123;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        String s = String.valueOf(/* comment */ 123);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -272,96 +272,96 @@ class ReplaceStringConcatenationWithStringValueOfTest implements RewriteTest {
         @Test
         void doNotChangeStringConcatenation() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void method() {
-                          String s = "" + "hello";
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void method() {
+                                            String s = "" + "hello";
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeChainedConcatenation() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void method(Object a, Object b) {
-                          String s = "" + a + b;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void method(Object a, Object b) {
+                                            String s = "" + a + b;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeNullConcatenation() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void method() {
-                          String s = "" + null;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void method() {
+                                            String s = "" + null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeNonEmptyStringConcatenation() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void method() {
-                          String s = "prefix: " + 123;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void method() {
+                                            String s = "prefix: " + 123;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenEmptyStringIsOnRight() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void method() {
-                          String s = 123 + "";
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void method() {
+                                            String s = 123 + "";
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeKotlin() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                  class Test {
-                      fun method() {
-                          val s = "" + 1
-                      }
-                  }
-                  """
-              )
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    class Test {
+                                        fun method() {
+                                            val s = "" + 1
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

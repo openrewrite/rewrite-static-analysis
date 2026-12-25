@@ -42,11 +42,11 @@ public class MoveFieldAnnotationToType extends Recipe {
     String displayName = "Move annotation to type instead of field";
 
     String description = "Annotations that could be applied to either a field or a " +
-               "type are better applied to the type, because similar annotations " +
-               "may be more restrictive, leading to compile errors like " +
-               "'scoping construct cannot be annotated with type-use annotation' " +
-               "when migrating later. Applies to fields, local variables, method parameters " +
-               "and method return types.";
+            "type are better applied to the type, because similar annotations " +
+            "may be more restrictive, leading to compile errors like " +
+            "'scoping construct cannot be annotated with type-use annotation' " +
+            "when migrating later. Applies to fields, local variables, method parameters " +
+            "and method return types.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -144,7 +144,7 @@ public class MoveFieldAnnotationToType extends Recipe {
 
             private boolean isQualifiedClass(@Nullable TypeTree tree) {
                 return tree instanceof J.FieldAccess ||
-                       (tree instanceof J.ParameterizedType && ((J.ParameterizedType) tree).getClazz() instanceof J.FieldAccess);
+                        (tree instanceof J.ParameterizedType && ((J.ParameterizedType) tree).getClazz() instanceof J.FieldAccess);
             }
 
             private TypeTree annotateInnerClass(TypeTree qualifiedClassRef, J.Annotation annotation) {

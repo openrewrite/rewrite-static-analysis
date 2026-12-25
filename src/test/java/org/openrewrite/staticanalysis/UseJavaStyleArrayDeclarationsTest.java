@@ -34,46 +34,46 @@ class UseJavaStyleArrayDeclarationsTest implements RewriteTest {
     @Test
     void javaStyleArrayForVariableDeclarations() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int i[];
-                  int j[][];
-                  int c[], d[];
+                //language=java
+                java(
+                        """
+                                class A {
+                                    int i[];
+                                    int j[][];
+                                    int c[], d[];
 
-                  void someMethod(int i[]) {
-                  }
-              }
-              """,
-            """
-              class A {
-                  int[] i;
-                  int[][] j;
-                  int[] c, d;
+                                    void someMethod(int i[]) {
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    int[] i;
+                                    int[][] j;
+                                    int[] c, d;
 
-                  void someMethod(int[] i) {
-                  }
-              }
-              """
-          )
+                                    void someMethod(int[] i) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void javaStyleArrayDeclarations() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int[] i = null;
-                  public int[] getCount(int[] val) {
-                      return null;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    int[] i = null;
+                                    public int[] getCount(int[] val) {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -81,21 +81,21 @@ class UseJavaStyleArrayDeclarationsTest implements RewriteTest {
     @Test
     void doNotChangeMultiVariableDeclarationsWithMismatchedDimensions() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int a, b[];
-                  int c[], d;
-                  int e[], f[][];
+                //language=java
+                java(
+                        """
+                                class A {
+                                    int a, b[];
+                                    int c[], d;
+                                    int e[], f[][];
 
-                  void m() {
-                      for (int i = 0, arr[] = {1, 2, 3}; i < arr.length; i++) {
-                      }
-                  }
-              }
-              """
-          )
+                                    void m() {
+                                        for (int i = 0, arr[] = {1, 2, 3}; i < arr.length; i++) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

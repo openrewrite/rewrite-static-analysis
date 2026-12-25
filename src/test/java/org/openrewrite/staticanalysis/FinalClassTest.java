@@ -35,85 +35,85 @@ class FinalClassTest implements RewriteTest {
     @Test
     void finalizeClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private A(String s) {
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private A(String s) {
+                                    }
 
-                  private A() {
-                  }
-              }
-              """,
-            """
-              final class A {
-                  private A(String s) {
-                  }
+                                    private A() {
+                                    }
+                                }
+                                """,
+                        """
+                                final class A {
+                                    private A(String s) {
+                                    }
 
-                  private A() {
-                  }
-              }
-              """
-          )
+                                    private A() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void finalizeInternalNestedClasses() {
         rewriteRun(java(
-          """
-          class Internal {
-              static class Nested {
-                  private Nested() {}
-              }
-          }
-          """,
-          """
-          class Internal {
-              static final class Nested {
-                  private Nested() {}
-              }
-          }
-          """), java(
-          """
-          public class Api {
-              private static class Internal {
-                  private Internal() {}
-              }
-          }
-          """,
-          """
-          public class Api {
-              private static final class Internal {
-                  private Internal() {}
-              }
-          }
-          """ ));
+                """
+                        class Internal {
+                            static class Nested {
+                                private Nested() {}
+                            }
+                        }
+                        """,
+                """
+                        class Internal {
+                            static final class Nested {
+                                private Nested() {}
+                            }
+                        }
+                        """), java(
+                """
+                        public class Api {
+                            private static class Internal {
+                                private Internal() {}
+                            }
+                        }
+                        """,
+                """
+                        public class Api {
+                            private static final class Internal {
+                                private Internal() {}
+                            }
+                        }
+                        """));
     }
 
     @Test
     void innerClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
+                //language=java
+                java(
+                        """
+                                class A {
 
-                  class B {
-                      private B() {}
-                  }
-              }
-              """,
-            """
-              class A {
+                                    class B {
+                                        private B() {}
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
 
-                  final class B {
-                      private B() {}
-                  }
-              }
-              """
-          )
+                                    final class B {
+                                        private B() {}
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -121,27 +121,27 @@ class FinalClassTest implements RewriteTest {
     @Test
     void classWithAnnotation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
+                //language=java
+                java(
+                        """
+                                class A {
 
-                  @Deprecated
-                  class B {
-                      private B() {}
-                  }
-              }
-              """,
-            """
-              class A {
+                                    @Deprecated
+                                    class B {
+                                        private B() {}
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
 
-                  @Deprecated
-                  final class B {
-                      private B() {}
-                  }
-              }
-              """
-          )
+                                    @Deprecated
+                                    final class B {
+                                        private B() {}
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -151,107 +151,107 @@ class FinalClassTest implements RewriteTest {
         @Test
         void preserveInheritedPublicNestedClass() {
             rewriteRun(java(
-              """
-              public class Api extends Internal {}
-              class Internal {
-                  public static class Nested {
-                      private Nested() {}
-                  }
-              }
-              """));
+                    """
+                            public class Api extends Internal {}
+                            class Internal {
+                                public static class Nested {
+                                    private Nested() {}
+                                }
+                            }
+                            """));
         }
 
         @Test
         void preservePublicRangeModifiers() {
             rewriteRun(java(
-              """
-              package org.jsoup.nodes;
-              public class Range {
-                  private Range(int startPos, int endPos) {}
-                  public static class Position {
-                      private Position(int pos, int line, int column) {}
-                  }
-                  public static class AttributeRange {
-                      private AttributeRange(Range nameRange, Range valueRange) {}
-                  }
-              }
-              """));
+                    """
+                            package org.jsoup.nodes;
+                            public class Range {
+                                private Range(int startPos, int endPos) {}
+                                public static class Position {
+                                    private Position(int pos, int line, int column) {}
+                                }
+                                public static class AttributeRange {
+                                    private AttributeRange(Range nameRange, Range valueRange) {}
+                                }
+                            }
+                            """));
         }
 
         @Test
         void preserveProtectedAndImplicitPublicNestedClasses() {
             rewriteRun(java(
-              """
-              public class Api {
-                  protected static class ProtectedType {
-                      private ProtectedType() {}
-                  }
-                  public interface Contract {
-                      class ImplicitlyPublic {
-                          private ImplicitlyPublic() {}
-                      }
-                  }
-              }
-              """));
+                    """
+                            public class Api {
+                                protected static class ProtectedType {
+                                    private ProtectedType() {}
+                                }
+                                public interface Contract {
+                                    class ImplicitlyPublic {
+                                        private ImplicitlyPublic() {}
+                                    }
+                                }
+                            }
+                            """));
         }
 
         @Issue("https://github.com/openrewrite/rewrite/issues/2954")
         @Test
         void nestedClassWithSubclass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private A() {
-                      }
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private A() {
+                                        }
 
-                      private static class C extends B {
-                          private C() {
-                          }
+                                        private static class C extends B {
+                                            private C() {
+                                            }
 
-                          private static class D extends C {
-                          }
-                      }
+                                            private static class D extends C {
+                                            }
+                                        }
 
-                      private static class B extends A {
-                          private B() {
-                          }
-                      }
-                  }
-                  """
-              )
+                                        private static class B extends A {
+                                            private B() {
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void hasPublicConstructor() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public class A {
-                      private A(String s) {
-                      }
+                    //language=java
+                    java(
+                            """
+                                    public class A {
+                                        private A(String s) {
+                                        }
 
-                      public A() {
-                      }
-                  }
-                  """
-              )
+                                        public A() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void hasImplicitConstructor() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public class A {
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    public class A {
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -259,18 +259,18 @@ class FinalClassTest implements RewriteTest {
         @Test
         void abstractClass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public abstract class A {
-                      public static void foo() {
-                      }
+                    //language=java
+                    java(
+                            """
+                                    public abstract class A {
+                                        public static void foo() {
+                                        }
 
-                      private A() {
-                      }
-                  }
-                  """
-              )
+                                        private A() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -278,24 +278,24 @@ class FinalClassTest implements RewriteTest {
         @Test
         void doNotFinalizeSpringConfigurationClass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  package org.springframework.context.annotation;
-                  public @interface Configuration {}
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  import org.springframework.context.annotation.Configuration;
+                    //language=java
+                    java(
+                            """
+                                    package org.springframework.context.annotation;
+                                    public @interface Configuration {}
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    import org.springframework.context.annotation.Configuration;
 
-                  @Configuration
-                  class MyConfig {
-                      private MyConfig() {}
-                  }
-                  """
-              )
+                                    @Configuration
+                                    class MyConfig {
+                                        private MyConfig() {}
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -303,33 +303,33 @@ class FinalClassTest implements RewriteTest {
         @Test
         void doNotFinalizeSpringTestConfigurationClass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  package org.springframework.context.annotation;
-                  public @interface Configuration {}
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  package org.springframework.boot.test.context;
-                  import org.springframework.context.annotation.Configuration;
-                  @Configuration
-                  public @interface TestConfiguration {}
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  import org.springframework.boot.test.context.TestConfiguration;
+                    //language=java
+                    java(
+                            """
+                                    package org.springframework.context.annotation;
+                                    public @interface Configuration {}
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    package org.springframework.boot.test.context;
+                                    import org.springframework.context.annotation.Configuration;
+                                    @Configuration
+                                    public @interface TestConfiguration {}
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    import org.springframework.boot.test.context.TestConfiguration;
 
-                  @TestConfiguration
-                  class MyTestConfig {
-                      private MyTestConfig() {}
-                  }
-                  """
-              )
+                                    @TestConfiguration
+                                    class MyTestConfig {
+                                        private MyTestConfig() {}
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -337,17 +337,17 @@ class FinalClassTest implements RewriteTest {
         @Test
         void doNotFinalizeClassWithNestedStaticFinalSubclass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public class Reproducer {
-                      private Reproducer() {}
+                    //language=java
+                    java(
+                            """
+                                    public class Reproducer {
+                                        private Reproducer() {}
 
-                      public static final class Sub extends Reproducer {
-                      }
-                  }
-                  """
-              )
+                                        public static final class Sub extends Reproducer {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -355,18 +355,18 @@ class FinalClassTest implements RewriteTest {
         @Test
         void doNotFinalizeClassWithAnonymousSubclass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Factory {
-                      private Factory() {}
+                    //language=java
+                    java(
+                            """
+                                    class Factory {
+                                        private Factory() {}
 
-                      static Factory create() {
-                          return new Factory() {};
-                      }
-                  }
-                  """
-              )
+                                        static Factory create() {
+                                            return new Factory() {};
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -374,17 +374,17 @@ class FinalClassTest implements RewriteTest {
         @Test
         void doNotFinalizeClassWithNestedStaticSubclass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public class Reproducer {
-                      private Reproducer() {}
+                    //language=java
+                    java(
+                            """
+                                    public class Reproducer {
+                                        private Reproducer() {}
 
-                      public static class Sub extends Reproducer {
-                      }
-                  }
-                  """
-              )
+                                        public static class Sub extends Reproducer {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

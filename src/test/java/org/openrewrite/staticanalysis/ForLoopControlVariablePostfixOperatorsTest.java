@@ -33,72 +33,72 @@ class ForLoopControlVariablePostfixOperatorsTest implements RewriteTest {
     @Test
     void forLoopPostfixInductionVariableCounter() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method(int n) {
-                      for (int i = 0; i < n; ++i) {
-                          // empty
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void method(int n) {
-                      for (int i = 0; i < n; i++) {
-                          // empty
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method(int n) {
+                                        for (int i = 0; i < n; ++i) {
+                                            // empty
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void method(int n) {
+                                        for (int i = 0; i < n; i++) {
+                                            // empty
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multipleInductionVariables() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method(int n) {
-                      for (int a = 0, b = 0, c = 0; a < n; ++a, --c) {
-                          // empty
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void method(int n) {
-                      for (int a = 0, b = 0, c = 0; a < n; a++, c--) {
-                          // empty
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method(int n) {
+                                        for (int a = 0, b = 0, c = 0; a < n; ++a, --c) {
+                                            // empty
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void method(int n) {
+                                        for (int a = 0, b = 0, c = 0; a < n; a++, c--) {
+                                            // empty
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void forLoopAlreadyPostfix() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method(int n) {
-                      for (int i = 0; i < n; i++) {
-                          // empty
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method(int n) {
+                                        for (int i = 0; i < n; i++) {
+                                            // empty
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

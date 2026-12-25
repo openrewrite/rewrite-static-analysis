@@ -33,69 +33,69 @@ class UseListSortTest implements RewriteTest {
     @Test
     void hasSelect() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.ArrayList;
-              import java.util.Comparator;
-              import java.util.List;
-              import java.util.Collections;
+                //language=java
+                java(
+                        """
+                                import java.util.ArrayList;
+                                import java.util.Comparator;
+                                import java.util.List;
+                                import java.util.Collections;
 
-              class T {
-                  public void sortUsersById(List<String> names) {
-                      Collections.sort(names);
-                      Collections.sort(names, Comparator.naturalOrder());
-                  }
-              }
-              """,
-            """
-              import java.util.ArrayList;
-              import java.util.Comparator;
-              import java.util.List;
+                                class T {
+                                    public void sortUsersById(List<String> names) {
+                                        Collections.sort(names);
+                                        Collections.sort(names, Comparator.naturalOrder());
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.ArrayList;
+                                import java.util.Comparator;
+                                import java.util.List;
 
-              class T {
-                  public void sortUsersById(List<String> names) {
-                      names.sort(null);
-                      names.sort(Comparator.naturalOrder());
-                  }
-              }
-              """
-          )
+                                class T {
+                                    public void sortUsersById(List<String> names) {
+                                        names.sort(null);
+                                        names.sort(Comparator.naturalOrder());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticImportNoSelect() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.ArrayList;
-              import java.util.Comparator;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.ArrayList;
+                                import java.util.Comparator;
+                                import java.util.List;
 
-              import static java.util.Collections.sort;
+                                import static java.util.Collections.sort;
 
-              class T {
-                  public void sortUsersById(List<String> names) {
-                      sort(names);
-                      sort(names, Comparator.naturalOrder());
-                  }
-              }
-              """,
-            """
-              import java.util.ArrayList;
-              import java.util.Comparator;
-              import java.util.List;
+                                class T {
+                                    public void sortUsersById(List<String> names) {
+                                        sort(names);
+                                        sort(names, Comparator.naturalOrder());
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.ArrayList;
+                                import java.util.Comparator;
+                                import java.util.List;
 
-              class T {
-                  public void sortUsersById(List<String> names) {
-                      names.sort(null);
-                      names.sort(Comparator.naturalOrder());
-                  }
-              }
-              """
-          )
+                                class T {
+                                    public void sortUsersById(List<String> names) {
+                                        names.sort(null);
+                                        names.sort(Comparator.naturalOrder());
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -40,120 +40,120 @@ class FindMissingJavadocOnPublicMethodsTest implements RewriteTest {
     @Test
     void dataTableRecordsUndocumentedMethod() {
         rewriteRun(
-          spec -> spec.dataTable(MissingJavadocOnPublicMethods.Row.class, rows -> {
-              assertThat(rows).hasSize(1);
-              MissingJavadocOnPublicMethods.Row row = rows.getFirst();
-              assertThat(row.getSourcePath()).isEqualTo("com/example/A.java");
-              assertThat(row.getClassName()).isEqualTo("com.example.A");
-              assertThat(row.getMethodName()).isEqualTo("foo");
-          }),
-          //language=java
-          java(
-            """
-            package com.example;
-            class A {
-                public void foo(String s, int i) {
-                }
-            }
-            """,
-            """
-            package com.example;
-            class A {
-                public void /*~~>*/foo(String s, int i) {
-                }
-            }
-            """
-          )
+                spec -> spec.dataTable(MissingJavadocOnPublicMethods.Row.class, rows -> {
+                    assertThat(rows).hasSize(1);
+                    MissingJavadocOnPublicMethods.Row row = rows.getFirst();
+                    assertThat(row.getSourcePath()).isEqualTo("com/example/A.java");
+                    assertThat(row.getClassName()).isEqualTo("com.example.A");
+                    assertThat(row.getMethodName()).isEqualTo("foo");
+                }),
+                //language=java
+                java(
+                        """
+                                package com.example;
+                                class A {
+                                    public void foo(String s, int i) {
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
+                                class A {
+                                    public void /*~~>*/foo(String s, int i) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void interfaceMethodsAreImplicitlyPublic() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            interface A {
-                void foo();
+                //language=java
+                java(
+                        """
+                                interface A {
+                                    void foo();
 
-                private void bar() {
-                }
-            }
-            """,
-            """
-            interface A {
-                void /*~~>*/foo();
+                                    private void bar() {
+                                    }
+                                }
+                                """,
+                        """
+                                interface A {
+                                    void /*~~>*/foo();
 
-                private void bar() {
-                }
-            }
-            """
-          )
+                                    private void bar() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotConfuseBlockCommentWithJavadoc() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class A {
-                // not javadoc
-                public void foo() {
-                }
-            }
-            """,
-            """
-            class A {
-                // not javadoc
-                public void /*~~>*/foo() {
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    // not javadoc
+                                    public void foo() {
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    // not javadoc
+                                    public void /*~~>*/foo() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void groovyPublicMethodMissingJavadoc() {
         rewriteRun(
-          //language=groovy
-          groovy(
-            """
-            class A {
-                void foo(String s) {
-                }
-            }
-            """,
-            """
-            class A {
-                void /*~~>*/foo(String s) {
-                }
-            }
-            """
-          )
+                //language=groovy
+                groovy(
+                        """
+                                class A {
+                                    void foo(String s) {
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void /*~~>*/foo(String s) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinPublicMethodMissingJavadoc() {
         rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-            class A {
-                fun foo(s: String) {
-                }
-            }
-            """,
-            """
-            class A {
-                fun /*~~>*/foo(s: String) {
-                }
-            }
-            """
-          )
+                //language=kotlin
+                kotlin(
+                        """
+                                class A {
+                                    fun foo(s: String) {
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    fun /*~~>*/foo(s: String) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -163,79 +163,79 @@ class FindMissingJavadocOnPublicMethodsTest implements RewriteTest {
         @Test
         void doNotChangePublicMethodWithJavadoc() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class A {
-                    /**
-                     * Does something.
-                     */
-                    public void foo() {
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        /**
+                                         * Does something.
+                                         */
+                                        public void foo() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeNonPublicMethods() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class A {
-                    void packagePrivate() {
-                    }
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void packagePrivate() {
+                                        }
 
-                    protected void prot() {
-                    }
+                                        protected void prot() {
+                                        }
 
-                    private void priv() {
-                    }
-                }
-                """
-              )
+                                        private void priv() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void javadocPrecedingAnnotationIsRecognized() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class A {
-                    /**
-                     * Documented.
-                     */
-                    @Deprecated
-                    public void foo() {
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        /**
+                                         * Documented.
+                                         */
+                                        @Deprecated
+                                        public void foo() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeKotlinNonPublicMethods() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                class A {
-                    internal fun internalFn() {
-                    }
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    class A {
+                                        internal fun internalFn() {
+                                        }
 
-                    private fun privateFn() {
-                    }
+                                        private fun privateFn() {
+                                        }
 
-                    protected fun protectedFn() {
-                    }
-                }
-                """
-              )
+                                        protected fun protectedFn() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

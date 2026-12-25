@@ -44,389 +44,389 @@ class FinalizePrivateFieldsTest implements RewriteTest {
     @Test
     void fieldWithInitializerMadeFinal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name = "ABC";
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private String name = "ABC";
 
-                  String getName() {
-                      return name;
-                  }
-              }
-              """,
-            """
-              class A {
-                  private final String name = "ABC";
+                                    String getName() {
+                                        return name;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final String name = "ABC";
 
-                  String getName() {
-                      return name;
-                  }
-              }
-              """
-          ));
+                                    String getName() {
+                                        return name;
+                                    }
+                                }
+                                """
+                ));
     }
 
     @Test
     void finalizeFieldAssignedBeforeConstructorReturn() {
         rewriteRun(
-          java(
-            """
-              class Login {
-                  private Thread t;
-                  Login(boolean ticket) {
-                      t = new Thread();
-                      if (!ticket) {
-                          return;
-                      }
-                  }
-              }
-              """,
-            """
-              class Login {
-                  private final Thread t;
-                  Login(boolean ticket) {
-                      t = new Thread();
-                      if (!ticket) {
-                          return;
-                      }
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Login {
+                                    private Thread t;
+                                    Login(boolean ticket) {
+                                        t = new Thread();
+                                        if (!ticket) {
+                                            return;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Login {
+                                    private final Thread t;
+                                    Login(boolean ticket) {
+                                        t = new Thread();
+                                        if (!ticket) {
+                                            return;
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void finalizeInitializedFieldAndIgnoreLambdaReturns() {
         rewriteRun(
-          java(
-            """
-              class Login {
-                  private Thread t;
-                  private Object token = null;
-                  Login() {
-                      Runnable task = () -> { return; };
-                      t = new Thread(task);
-                  }
-              }
-              """,
-            """
-              class Login {
-                  private final Thread t;
-                  private final Object token = null;
-                  Login() {
-                      Runnable task = () -> { return; };
-                      t = new Thread(task);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Login {
+                                    private Thread t;
+                                    private Object token = null;
+                                    Login() {
+                                        Runnable task = () -> { return; };
+                                        t = new Thread(task);
+                                    }
+                                }
+                                """,
+                        """
+                                class Login {
+                                    private final Thread t;
+                                    private final Object token = null;
+                                    Login() {
+                                        Runnable task = () -> { return; };
+                                        t = new Thread(task);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void explicitInitializationBeforeFinalizationPreservesEarlyReturn() {
         rewriteRun(
-          spec -> spec.recipes(new ExplicitInitialization(), new FinalizePrivateFields()),
-          java(
-            """
-              class Login {
-                  private Thread t = null;
-                  Login(boolean ticket) {
-                      if (!ticket) {
-                          return;
-                      }
-                      t = new Thread();
-                  }
-              }
-              """,
-            """
-              class Login {
-                  private Thread t;
-                  Login(boolean ticket) {
-                      if (!ticket) {
-                          return;
-                      }
-                      t = new Thread();
-                  }
-              }
-              """
-          )
+                spec -> spec.recipes(new ExplicitInitialization(), new FinalizePrivateFields()),
+                java(
+                        """
+                                class Login {
+                                    private Thread t = null;
+                                    Login(boolean ticket) {
+                                        if (!ticket) {
+                                            return;
+                                        }
+                                        t = new Thread();
+                                    }
+                                }
+                                """,
+                        """
+                                class Login {
+                                    private Thread t;
+                                    Login(boolean ticket) {
+                                        if (!ticket) {
+                                            return;
+                                        }
+                                        t = new Thread();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void finalizationBeforeExplicitInitializationPreservesEarlyReturn() {
         rewriteRun(
-          spec -> spec.recipes(new FinalizePrivateFields(), new ExplicitInitialization()),
-          java(
-            """
-              class Login {
-                  private Thread t = null;
-                  Login(boolean ticket) {
-                      if (!ticket) {
-                          return;
-                      }
-                      t = new Thread();
-                  }
-              }
-              """,
-            """
-              class Login {
-                  private Thread t;
-                  Login(boolean ticket) {
-                      if (!ticket) {
-                          return;
-                      }
-                      t = new Thread();
-                  }
-              }
-              """
-          )
+                spec -> spec.recipes(new FinalizePrivateFields(), new ExplicitInitialization()),
+                java(
+                        """
+                                class Login {
+                                    private Thread t = null;
+                                    Login(boolean ticket) {
+                                        if (!ticket) {
+                                            return;
+                                        }
+                                        t = new Thread();
+                                    }
+                                }
+                                """,
+                        """
+                                class Login {
+                                    private Thread t;
+                                    Login(boolean ticket) {
+                                        if (!ticket) {
+                                            return;
+                                        }
+                                        t = new Thread();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void assignmentsInOwnInitializersStillFinalizeFields() {
         rewriteRun(
-          java(
-            """
-              class Outer {
-                  private static boolean classInitializerRan;
-                  private boolean instanceInitializerRan;
-                  private boolean constructorRan;
+                java(
+                        """
+                                class Outer {
+                                    private static boolean classInitializerRan;
+                                    private boolean instanceInitializerRan;
+                                    private boolean constructorRan;
 
-                  static {
-                      classInitializerRan = true;
-                  }
+                                    static {
+                                        classInitializerRan = true;
+                                    }
 
-                  {
-                      instanceInitializerRan = true;
-                  }
+                                    {
+                                        instanceInitializerRan = true;
+                                    }
 
-                  Outer() {
-                      constructorRan = true;
-                  }
-              }
-              """,
-            """
-              class Outer {
-                  private static final boolean classInitializerRan;
-                  private final boolean instanceInitializerRan;
-                  private final boolean constructorRan;
+                                    Outer() {
+                                        constructorRan = true;
+                                    }
+                                }
+                                """,
+                        """
+                                class Outer {
+                                    private static final boolean classInitializerRan;
+                                    private final boolean instanceInitializerRan;
+                                    private final boolean constructorRan;
 
-                  static {
-                      classInitializerRan = true;
-                  }
+                                    static {
+                                        classInitializerRan = true;
+                                    }
 
-                  {
-                      instanceInitializerRan = true;
-                  }
+                                    {
+                                        instanceInitializerRan = true;
+                                    }
 
-                  Outer() {
-                      constructorRan = true;
-                  }
-              }
-              """
-          )
+                                    Outer() {
+                                        constructorRan = true;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void modifierAndVariableTypeFlagSet() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private static String TEST_STRING = "ABC";
-              }
-              """,
-            """
-              class A {
-                  private static final String TEST_STRING = "ABC";
-              }
-              """,
-                spec -> spec.afterRecipe(cu -> {
-                    var declarations = (J.VariableDeclarations) cu.getClasses().getFirst().getBody().getStatements().getFirst();
-                    assertThat(declarations.getModifiers()).anySatisfy(
-                            m -> assertThat(m.getType()).isEqualTo(J.Modifier.Type.Final));
-                    assertThat(declarations.getVariables().getFirst().getVariableType().getFlags()).contains(Flag.Final);
-                })));
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private static String TEST_STRING = "ABC";
+                                }
+                                """,
+                        """
+                                class A {
+                                    private static final String TEST_STRING = "ABC";
+                                }
+                                """,
+                        spec -> spec.afterRecipe(cu -> {
+                            var declarations = (J.VariableDeclarations) cu.getClasses().getFirst().getBody().getStatements().getFirst();
+                            assertThat(declarations.getModifiers()).anySatisfy(
+                                    m -> assertThat(m.getType()).isEqualTo(J.Modifier.Type.Final));
+                            assertThat(declarations.getVariables().getFirst().getVariableType().getFlags()).contains(Flag.Final);
+                        })));
     }
 
     @Test
     void fieldWithInitializerViaMethodMadeFinal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name = initName();
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private String name = initName();
 
-                  String initName() {
-                      return "A name";
-                  }
-              }
-              """,
-            """
-              class A {
-                  private final String name = initName();
+                                    String initName() {
+                                        return "A name";
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final String name = initName();
 
-                  String initName() {
-                      return "A name";
-                  }
-              }
-              """
-          )
+                                    String initName() {
+                                        return "A name";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fieldAssignedInConstructorMadeFinal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name;
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private String name;
 
-                  A() {
-                      name = "XYZ";
-                  }
-              }
-              """,
-            """
-              class A {
-                  private final String name;
+                                    A() {
+                                        name = "XYZ";
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final String name;
 
-                  A() {
-                      name = "XYZ";
-                  }
-              }
-              """
-          )
+                                    A() {
+                                        name = "XYZ";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multiVariablesMadeFinal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private int a, b;
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private int a, b;
 
-                  A() {
-                      a = 0;
-                      b = 1;
-                  }
+                                    A() {
+                                        a = 0;
+                                        b = 1;
+                                    }
 
-                  int func() {
-                      return a + b;
-                  }
-              }
-              """,
-            """
-              class A {
-                  private final int a, b;
+                                    int func() {
+                                        return a + b;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final int a, b;
 
-                  A() {
-                      a = 0;
-                      b = 1;
-                  }
+                                    A() {
+                                        a = 0;
+                                        b = 1;
+                                    }
 
-                  int func() {
-                      return a + b;
-                  }
-              }
-              """
-          )
+                                    int func() {
+                                        return a + b;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fieldOfAFieldReassignedByAMethodUsingThis() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private B b = new B();
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private B b = new B();
 
-                  void func() {
-                      this.b.num = 1;
-                  }
-              }
-              """,
-            """
-              class A {
-                  private final B b = new B();
+                                    void func() {
+                                        this.b.num = 1;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final B b = new B();
 
-                  void func() {
-                      this.b.num = 1;
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class B {
-                  public int num = 0;
-              }
-              """
-          )
+                                    void func() {
+                                        this.b.num = 1;
+                                    }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class B {
+                                    public int num = 0;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fieldAssignedInConstructorViaThis() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name;
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private String name;
 
-                  A() {
-                    this.name = "XYZ";
-                  }
-              }
-              """,
-            """
-              class A {
-                  private final String name;
+                                    A() {
+                                      this.name = "XYZ";
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final String name;
 
-                  A() {
-                    this.name = "XYZ";
-                  }
-              }
-              """
-          )
+                                    A() {
+                                      this.name = "XYZ";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fieldReferencedByNonModifyingUnaryOperator() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private int i = 42;
-                  private int j = -i;
-              }
-              """,
-            """
-              class A {
-                  private final int i = 42;
-                  private final int j = -i;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private int i = 42;
+                                    private int j = -i;
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final int i = 42;
+                                    private final int j = -i;
+                                }
+                                """
+                )
         );
     }
 
@@ -434,310 +434,310 @@ class FinalizePrivateFieldsTest implements RewriteTest {
     @Test
     void fieldAssignedInIfElseStatementsInConstructor() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private String name;
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private String name;
 
-                  A(boolean condition) {
-                      if (condition) {
-                          name = "ABC";
-                      } else {
-                          name = "XYZ";
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  private final String name;
+                                    A(boolean condition) {
+                                        if (condition) {
+                                            name = "ABC";
+                                        } else {
+                                            name = "XYZ";
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final String name;
 
-                  A(boolean condition) {
-                      if (condition) {
-                          name = "ABC";
-                      } else {
-                          name = "XYZ";
-                      }
-                  }
-              }
-              """
-          )
+                                    A(boolean condition) {
+                                        if (condition) {
+                                            name = "ABC";
+                                        } else {
+                                            name = "XYZ";
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticFieldsMadeFinal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private static int num = 10;
-                  int func() {
-                      return num;
-                  }
-              }
-              """,
-            """
-              class A {
-                  private static final int num = 10;
-                  int func() {
-                      return num;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private static int num = 10;
+                                    int func() {
+                                        return num;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private static final int num = 10;
+                                    int func() {
+                                        return num;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void initializedByInitializerBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              public class Person {
-                  {
-                      name = "N1";
-                      age = 10;
-                      address = "CA";
-                  }
+                //language=java
+                java(
+                        """
+                                public class Person {
+                                    {
+                                        name = "N1";
+                                        age = 10;
+                                        address = "CA";
+                                    }
 
-                  private String name = "N2";
-                  private int age = 15;
-                  private String address;
+                                    private String name = "N2";
+                                    private int age = 15;
+                                    private String address;
 
-                  public Person() {
-                      name = "N3";
-                      age = 20;
-                  }
-              }
-              """,
-            """
-              public class Person {
-                  {
-                      name = "N1";
-                      age = 10;
-                      address = "CA";
-                  }
+                                    public Person() {
+                                        name = "N3";
+                                        age = 20;
+                                    }
+                                }
+                                """,
+                        """
+                                public class Person {
+                                    {
+                                        name = "N1";
+                                        age = 10;
+                                        address = "CA";
+                                    }
 
-                  private String name = "N2";
-                  private int age = 15;
-                  private final String address;
+                                    private String name = "N2";
+                                    private int age = 15;
+                                    private final String address;
 
-                  public Person() {
-                      name = "N3";
-                      age = 20;
-                  }
-              }
-              """
-          )
+                                    public Person() {
+                                        name = "N3";
+                                        age = 20;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticInitializerBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  static {
-                      num = 10;
-                  }
-                  private static int num;
+                //language=java
+                java(
+                        """
+                                class A {
+                                    static {
+                                        num = 10;
+                                    }
+                                    private static int num;
 
-                  int func() {
-                      return num;
-                  }
-              }
-              """,
-            """
-              class A {
-                  static {
-                      num = 10;
-                  }
-                  private static final int num;
+                                    int func() {
+                                        return num;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    static {
+                                        num = 10;
+                                    }
+                                    private static final int num;
 
-                  int func() {
-                      return num;
-                  }
-              }
-              """
-          )
+                                    int func() {
+                                        return num;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fieldReadByInstanceFieldInitializer() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private int x;
-                  private int y = x + 1;
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private int x;
+                                    private int y = x + 1;
 
-                  A() {
-                      x = 5;
-                  }
-              }
-              """,
-            """
-              class A {
-                  private int x;
-                  private final int y = x + 1;
+                                    A() {
+                                        x = 5;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private int x;
+                                    private final int y = x + 1;
 
-                  A() {
-                      x = 5;
-                  }
-              }
-              """
-          )
+                                    A() {
+                                        x = 5;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fieldReadByInitializerBlockBeforeAssignment() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private int x;
-                  private int y;
-                  {
-                      System.out.println(this.x);
-                      y = 1;
-                  }
-                  private int z = y + 1;
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private int x;
+                                    private int y;
+                                    {
+                                        System.out.println(this.x);
+                                        y = 1;
+                                    }
+                                    private int z = y + 1;
 
-                  A() {
-                      x = 5;
-                  }
-              }
-              """,
-            """
-              class A {
-                  private int x;
-                  private final int y;
-                  {
-                      System.out.println(this.x);
-                      y = 1;
-                  }
-                  private final int z = y + 1;
+                                    A() {
+                                        x = 5;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private int x;
+                                    private final int y;
+                                    {
+                                        System.out.println(this.x);
+                                        y = 1;
+                                    }
+                                    private final int z = y + 1;
 
-                  A() {
-                      x = 5;
-                  }
-              }
-              """
-          )
+                                    A() {
+                                        x = 5;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticFieldReadByInstanceFieldInitializer() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private static int x;
-                  static {
-                      x = 5;
-                  }
-                  private int y = x + 1;
-              }
-              """,
-            """
-              class A {
-                  private static final int x;
-                  static {
-                      x = 5;
-                  }
-                  private final int y = x + 1;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private static int x;
+                                    static {
+                                        x = 5;
+                                    }
+                                    private int y = x + 1;
+                                }
+                                """,
+                        """
+                                class A {
+                                    private static final int x;
+                                    static {
+                                        x = 5;
+                                    }
+                                    private final int y = x + 1;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void kotlinVarBecomesVal() {
         rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              class A {
-                  private var count = 0
-                  fun get() = count
-              }
-              """,
-            """
-              class A {
-                  private val count = 0
-                  fun get() = count
-              }
-              """
-          )
+                //language=kotlin
+                kotlin(
+                        """
+                                class A {
+                                    private var count = 0
+                                    fun get() = count
+                                }
+                                """,
+                        """
+                                class A {
+                                    private val count = 0
+                                    fun get() = count
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepIndentation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.InputStream;
+                //language=java
+                java(
+                        """
+                                import java.io.InputStream;
 
-              class A {
-                private InputStream in;
+                                class A {
+                                  private InputStream in;
 
-                public A(InputStream aInputStream) {
-                  in = aInputStream;
-                }
-              }
-              """,
-            """
-              import java.io.InputStream;
+                                  public A(InputStream aInputStream) {
+                                    in = aInputStream;
+                                  }
+                                }
+                                """,
+                        """
+                                import java.io.InputStream;
 
-              class A {
-                private final InputStream in;
+                                class A {
+                                  private final InputStream in;
 
-                public A(InputStream aInputStream) {
-                  in = aInputStream;
-                }
-              }
-              """
-          ));
+                                  public A(InputStream aInputStream) {
+                                    in = aInputStream;
+                                  }
+                                }
+                                """
+                ));
     }
 
     @Test
     void doNotFinalizeTypeScriptPrivateFields() {
         rewriteRun(
-          typescript(
-            """
-              class A {
-                  private name: string = "ABC";
-              }
-              """,
-            spec -> spec.afterRecipe(cu -> new JavaIsoVisitor<Integer>() {
-                @Override
-                public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, Integer p) {
-                    assertThat(multiVariable.getModifiers()).noneSatisfy(
-                            m -> assertThat(m.getType()).isEqualTo(J.Modifier.Type.Final));
-                    for (J.VariableDeclarations.NamedVariable variable : multiVariable.getVariables()) {
-                        if (variable.getVariableType() != null) {
-                            assertThat(variable.getVariableType().getFlags()).doesNotContain(Flag.Final);
-                        }
-                    }
-                    return super.visitVariableDeclarations(multiVariable, p);
-                }
-            }.visit(cu, 0))
-          )
+                typescript(
+                        """
+                                class A {
+                                    private name: string = "ABC";
+                                }
+                                """,
+                        spec -> spec.afterRecipe(cu -> new JavaIsoVisitor<Integer>() {
+                            @Override
+                            public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, Integer p) {
+                                assertThat(multiVariable.getModifiers()).noneSatisfy(
+                                        m -> assertThat(m.getType()).isEqualTo(J.Modifier.Type.Final));
+                                for (J.VariableDeclarations.NamedVariable variable : multiVariable.getVariables()) {
+                                    if (variable.getVariableType() != null) {
+                                        assertThat(variable.getVariableType().getFlags()).doesNotContain(Flag.Final);
+                                    }
+                                }
+                                return super.visitVariableDeclarations(multiVariable, p);
+                            }
+                        }.visit(cu, 0))
+                )
         );
     }
 
@@ -747,69 +747,69 @@ class FinalizePrivateFieldsTest implements RewriteTest {
         @Test
         void retainFinalDefaultInitializerWithConstructorReturn() {
             rewriteRun(
-              spec -> spec.recipes(new ExplicitInitialization(), new FinalizePrivateFields()),
-              java(
-                """
-                  class Login {
-                      private final Object token = null;
-                      Login(boolean ticket) {
-                          if (!ticket) {
-                              return;
-                          }
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.recipes(new ExplicitInitialization(), new FinalizePrivateFields()),
+                    java(
+                            """
+                                    class Login {
+                                        private final Object token = null;
+                                        Login(boolean ticket) {
+                                            if (!ticket) {
+                                                return;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void preserveBlankFieldWhenConstructorReturnsBeforeAssignment() {
             rewriteRun(
-              java(
-                """
-                  class Login {
-                      private Thread t;
-                      Login(boolean ticket) {
-                          if (!ticket) {
-                              return;
-                          }
-                          t = new Thread();
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Login {
+                                        private Thread t;
+                                        Login(boolean ticket) {
+                                            if (!ticket) {
+                                                return;
+                                            }
+                                            t = new Thread();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assignmentsInNestedClassInitializersDoNotFinalizeOuterFields() {
             rewriteRun(
-              java(
-                """
-                  class Outer {
-                      private static boolean classInitializerRan;
-                      private boolean instanceInitializerRan;
-                      private boolean constructorRan;
+                    java(
+                            """
+                                    class Outer {
+                                        private static boolean classInitializerRan;
+                                        private boolean instanceInitializerRan;
+                                        private boolean constructorRan;
 
-                      static class Plugin {
-                          static {
-                              classInitializerRan = true;
-                          }
-                      }
+                                        static class Plugin {
+                                            static {
+                                                classInitializerRan = true;
+                                            }
+                                        }
 
-                      class Inner {
-                          {
-                              instanceInitializerRan = true;
-                          }
+                                        class Inner {
+                                            {
+                                                instanceInitializerRan = true;
+                                            }
 
-                          Inner() {
-                              constructorRan = true;
-                          }
-                      }
-                  }
-                  """
-              )
+                                            Inner() {
+                                                constructorRan = true;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -817,243 +817,243 @@ class FinalizePrivateFieldsTest implements RewriteTest {
         @Test
         void fieldAssignedInConstructorMightHaveBeenNotInitializedIgnored() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private int a;
-                      private int b;
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private int a;
+                                        private int b;
 
-                      A(boolean condition, int type) {
-                          if (condition) {
-                              a = 1;
-                          }
+                                        A(boolean condition, int type) {
+                                            if (condition) {
+                                                a = 1;
+                                            }
 
-                          switch (type) {
-                              case 0:
-                                  b = 2;
-                                  break;
-                              default:
-                                  break;
-                          }
-                      }
-                  }
-                  """
-              )
+                                            switch (type) {
+                                                case 0:
+                                                    b = 2;
+                                                    break;
+                                                default:
+                                                    break;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void multiVariablesReassigned() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private int a, b;
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private int a, b;
 
-                      A() {
-                          a = 0;
-                          b = 1;
-                      }
+                                        A() {
+                                            a = 0;
+                                            b = 1;
+                                        }
 
-                      int func(int c) {
-                          b += c;
-                          return a + b;
-                      }
-                  }
-                  """
-              )
+                                        int func(int c) {
+                                            b += c;
+                                            return a + b;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldReassignedByAMethod() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private String name = "ABC";
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private String name = "ABC";
 
-                      void func() {
-                          name = "XYZ";
-                      }
+                                        void func() {
+                                            name = "XYZ";
+                                        }
 
-                      String getName() {
-                          return name;
-                      }
-                  }
-                  """
-              )
+                                        String getName() {
+                                            return name;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldReassignedByAMethodUsingThis() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private String name = "ABC";
-                      private int a = 0;
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private String name = "ABC";
+                                        private int a = 0;
 
-                      void func() {
-                          this.name = "XYZ";
-                          this.a += 1;
-                      }
+                                        void func() {
+                                            this.name = "XYZ";
+                                            this.a += 1;
+                                        }
 
-                      String getName() {
-                          return name;
-                      }
-                  }
-                  """
-              )
+                                        String getName() {
+                                            return name;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldReassignedByAMethodUsingClassAndThis() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private String name = "ABC";
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private String name = "ABC";
 
-                      void func() {
-                          A.this.name = "XYZ";
-                      }
+                                        void func() {
+                                            A.this.name = "XYZ";
+                                        }
 
-                      String getName() {
-                          return name;
-                      }
-                  }
-                  """
-              )
+                                        String getName() {
+                                            return name;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldReassignedInConstructor() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private String name = "ABC";
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private String name = "ABC";
 
-                      A() {
-                          name = "XYZ";
-                      }
-                  }
-                  """
-              )
+                                        A() {
+                                            name = "XYZ";
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldReassignedInAlternateConstructors() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private String name;
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private String name;
 
-                      A() {
-                        this("ABC");
-                        name = "XYZ";
-                      }
-                      A(String name) {
-                        this.name = name;
-                      }
-                  }
-                  """
-              )
+                                        A() {
+                                          this("ABC");
+                                          name = "XYZ";
+                                        }
+                                        A(String name) {
+                                          this.name = name;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldReassignedInConstructorMultipleTimes() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private String name;
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private String name;
 
-                      A() {
-                          name = "ABC";
-                          name = "XYZ";
-                      }
-                  }
-                  """
-              )
+                                        A() {
+                                            name = "ABC";
+                                            name = "XYZ";
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldsReassignedInLoops() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private int a;
-                      private int b;
-                      private int c;
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private int a;
+                                        private int b;
+                                        private int c;
 
-                      A() {
-                          for (int i = 0; i< 10; i++) {
-                              a = i;
-                          }
+                                        A() {
+                                            for (int i = 0; i< 10; i++) {
+                                                a = i;
+                                            }
 
-                          int k = 0;
-                          while (k < 10) {
-                              b = k;
-                              k++;
-                          }
+                                            int k = 0;
+                                            while (k < 10) {
+                                                b = k;
+                                                k++;
+                                            }
 
-                          do {
-                              k--;
-                              c = k;
-                          } while(k > 5);
-                      }
-                  }
-                  """
-              )
+                                            do {
+                                                k--;
+                                                c = k;
+                                            } while(k > 5);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void nonPrivateFieldsIgnored() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      int a = 0;
-                      public int b = 1;
-                      protected int c = 2;
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        int a = 0;
+                                        public int b = 1;
+                                        protected int c = 2;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void finalFieldsIgnored() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private final int a = 0;
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private final int a = 0;
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -1061,106 +1061,106 @@ class FinalizePrivateFieldsTest implements RewriteTest {
         @Test
         void ignoreInnerClass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class OuterClass {
-                      void method() {
-                          new InnerStaticClass().innerPrivate = 2;
-                      }
+                    //language=java
+                    java(
+                            """
+                                    class OuterClass {
+                                        void method() {
+                                            new InnerStaticClass().innerPrivate = 2;
+                                        }
 
-                      static class InnerStaticClass {
-                          private int innerPrivate = 1;
-                      }
-                  }
-                  """
-              )
+                                        static class InnerStaticClass {
+                                            private int innerPrivate = 1;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void notInitializedByClassIgnored() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private int a;
-                      void func() {
-                          a = 1;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private int a;
+                                        void func() {
+                                            a = 1;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldAssignedInLambdaInsideConstructor() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.List;
 
-                  class A {
-                      private int x;
-                      private int y;
-                      A() {
-                          List.of(1,2,3).forEach(n -> x = n);
-                          Runnable r = () -> y = 2;
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        private int x;
+                                        private int y;
+                                        A() {
+                                            List.of(1,2,3).forEach(n -> x = n);
+                                            Runnable r = () -> y = 2;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void anyFieldAnnotationAppliedIgnored() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-              //language=java
-              java(
-                """
-                  import lombok.Setter;
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+                    //language=java
+                    java(
+                            """
+                                    import lombok.Setter;
 
-                  public class A {
-                      @Setter
-                      private int num = 1;
-                      private @Setter String name = "ABC";
+                                    public class A {
+                                        @Setter
+                                        private int num = 1;
+                                        private @Setter String name = "ABC";
 
-                      static void test() {
-                          A a = new A();
-                          // a.setNum(2);
-                          // a.setName("XYZ");
-                      }
-                  }
-                  """
-              )
+                                        static void test() {
+                                            A a = new A();
+                                            // a.setNum(2);
+                                            // a.setName("XYZ");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void anyAnnotationAppliedClassIgnored() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-              //language=java
-              java(
-                """
-                  import lombok.Data;
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+                    //language=java
+                    java(
+                            """
+                                    import lombok.Data;
 
-                  @Data
-                  public class B {
-                      private int num = 0;
+                                    @Data
+                                    public class B {
+                                        private int num = 0;
 
-                      void func() {
-                          B b = new B();
-                          // b.setNum(1);
-                      }
-                  }
-                  """
-              )
+                                        void func() {
+                                            B b = new B();
+                                            // b.setNum(1);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -1168,21 +1168,21 @@ class FinalizePrivateFieldsTest implements RewriteTest {
         @Test
         void additionalConstructorIgnored() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Reproducer {
-                      private String potentiallyFinal;
+                    //language=java
+                    java(
+                            """
+                                    class Reproducer {
+                                        private String potentiallyFinal;
 
-                      Reproducer(String potentiallyFinal) {
-                          this.potentiallyFinal = potentiallyFinal;
-                      }
+                                        Reproducer(String potentiallyFinal) {
+                                            this.potentiallyFinal = potentiallyFinal;
+                                        }
 
-                      Reproducer() {
-                      }
-                  }
-                  """
-              )
+                                        Reproducer() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -1191,18 +1191,18 @@ class FinalizePrivateFieldsTest implements RewriteTest {
         void mustNotChangeVolatileFields() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  public final class Reproducer {
+                    java(
+                            """
+                                    public final class Reproducer {
 
-                      private Reproducer() {
-                      }
+                                        private Reproducer() {
+                                        }
 
-                      private static volatile String foo = "this becomes final volatile, which is invalid";
+                                        private static volatile String foo = "this becomes final volatile, which is invalid";
 
-                  }
-                  """
-              )
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -1211,16 +1211,16 @@ class FinalizePrivateFieldsTest implements RewriteTest {
         void staticFieldAssignedInConstructorNotMadeFinal() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  public class Reproducer {
-                      private static Reproducer instance;
-                      public Reproducer() {
-                          instance = this;
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    public class Reproducer {
+                                        private static Reproducer instance;
+                                        public Reproducer() {
+                                            instance = this;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -1229,16 +1229,16 @@ class FinalizePrivateFieldsTest implements RewriteTest {
         void staticFieldAssignedInBlockNotMadeFinal() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  public class Reproducer {
-                      private static Reproducer instance;
-                      {
-                          instance = new Reproducer();
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    public class Reproducer {
+                                        private static Reproducer instance;
+                                        {
+                                            instance = new Reproducer();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -1246,25 +1246,25 @@ class FinalizePrivateFieldsTest implements RewriteTest {
         @Test
         void fieldReadByLambdaInInstanceFieldInitializer() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.function.Function;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.function.Function;
 
-                  public class Foo {
-                      private String name;
-                      protected Function<Throwable, Void> logAndAccept =
-                          throwable -> {
-                              System.out.println(name);
-                              return null;
-                          };
+                                    public class Foo {
+                                        private String name;
+                                        protected Function<Throwable, Void> logAndAccept =
+                                            throwable -> {
+                                                System.out.println(name);
+                                                return null;
+                                            };
 
-                      public Foo(String name) {
-                          this.name = name;
-                      }
-                  }
-                  """
-              )
+                                        public Foo(String name) {
+                                            this.name = name;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -1272,72 +1272,72 @@ class FinalizePrivateFieldsTest implements RewriteTest {
         @Test
         void fieldReadByAnonymousClassInInstanceFieldInitializer() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public class Foo {
-                      private String name;
-                      protected Runnable runner = new Runnable() {
-                          @Override
-                          public void run() {
-                              System.out.println(name);
-                          }
-                      };
+                    //language=java
+                    java(
+                            """
+                                    public class Foo {
+                                        private String name;
+                                        protected Runnable runner = new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                System.out.println(name);
+                                            }
+                                        };
 
-                      public Foo(String name) {
-                          this.name = name;
-                      }
-                  }
-                  """
-              )
+                                        public Foo(String name) {
+                                            this.name = name;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void kotlinReassignedVarUnchanged() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                  class A {
-                      private var count = 0
-                      fun inc() {
-                          count = count + 1
-                      }
-                  }
-                  """
-              )
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    class A {
+                                        private var count = 0
+                                        fun inc() {
+                                            count = count + 1
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void kotlinLateinitVarUnchanged() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                  class A {
-                      private lateinit var name: String
-                      init {
-                          name = "A"
-                      }
-                  }
-                  """
-              )
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    class A {
+                                        private lateinit var name: String
+                                        init {
+                                            name = "A"
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotFinalizeGroovyPrivateFields() {
             rewriteRun(
-              //language=groovy
-              groovy(
-                """
-                  class A {
-                      private int count = 0
-                  }
-                  """
-              )
+                    //language=groovy
+                    groovy(
+                            """
+                                    class A {
+                                        private int count = 0
+                                    }
+                                    """
+                    )
             );
         }
     }

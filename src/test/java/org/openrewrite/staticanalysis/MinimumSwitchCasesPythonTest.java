@@ -37,13 +37,13 @@ class MinimumSwitchCasesPythonTest {
     void preservePythonMatchStatement() {
         InMemoryExecutionContext ctx = new InMemoryExecutionContext();
         J.CompilationUnit javaSource = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(ctx, "class Example { void f(int value) { switch (value) { case 1: return; default: break; } } }")
-          .findFirst().orElseThrow();
+                .parse(ctx, "class Example { void f(int value) { switch (value) { case 1: return; default: break; } } }")
+                .findFirst().orElseThrow();
         J.MethodDeclaration method = (J.MethodDeclaration) javaSource.getClasses().getFirst().getBody().getStatements().getFirst();
         J.Switch match = (J.Switch) method.getBody().getStatements().getFirst();
         Py.CompilationUnit source = new Py.CompilationUnit(randomId(), Space.EMPTY, Markers.EMPTY,
-          Path.of("example.py"), null, "UTF-8", false, null, emptyList(),
-          singletonList(JRightPadded.build(match.withPrefix(Space.EMPTY))), Space.format("\n"));
+                Path.of("example.py"), null, "UTF-8", false, null, emptyList(),
+                singletonList(JRightPadded.build(match.withPrefix(Space.EMPTY))), Space.format("\n"));
 
         assertThat(new MinimumSwitchCases().getVisitor().visit(source, ctx)).isSameAs(source);
     }

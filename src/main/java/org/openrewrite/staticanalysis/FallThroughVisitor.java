@@ -60,7 +60,7 @@ public class FallThroughVisitor<P> extends JavaIsoVisitor<P> {
     @Override
     public @Nullable J visit(@Nullable Tree tree, P p) {
         if (style == null && tree instanceof SourceFile) {
-            style = Style.from(FallThroughStyle.class, (SourceFile)tree, Checkstyle::fallThrough);
+            style = Style.from(FallThroughStyle.class, (SourceFile) tree, Checkstyle::fallThrough);
         }
         return super.visit(tree, p);
     }

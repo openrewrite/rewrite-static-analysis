@@ -37,55 +37,55 @@ class AbstractClassPublicConstructorTest implements RewriteTest {
     @Test
     void replacePublicByProtected() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            abstract class Test {
-                public Test() {
-                }
-            }
-            """,
-            """
-            abstract class Test {
-                protected Test() {
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                abstract class Test {
+                                    public Test() {
+                                    }
+                                }
+                                """,
+                        """
+                                abstract class Test {
+                                    protected Test() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void restrictConstructorsInInternalNestedClasses() {
         rewriteRun(java(
-          """
-          class Internal {
-              abstract static class Nested {
-                  public Nested() {}
-              }
-          }
-          """,
-          """
-          class Internal {
-              abstract static class Nested {
-                  protected Nested() {}
-              }
-          }
-          """), java(
-          """
-          public class Api {
-              private abstract static class Internal {
-                  public Internal() {}
-              }
-          }
-          """,
-          """
-          public class Api {
-              private abstract static class Internal {
-                  protected Internal() {}
-              }
-          }
-          """ ));
+                """
+                        class Internal {
+                            abstract static class Nested {
+                                public Nested() {}
+                            }
+                        }
+                        """,
+                """
+                        class Internal {
+                            abstract static class Nested {
+                                protected Nested() {}
+                            }
+                        }
+                        """), java(
+                """
+                        public class Api {
+                            private abstract static class Internal {
+                                public Internal() {}
+                            }
+                        }
+                        """,
+                """
+                        public class Api {
+                            private abstract static class Internal {
+                                protected Internal() {}
+                            }
+                        }
+                        """));
     }
 
     @Nested
@@ -94,137 +94,137 @@ class AbstractClassPublicConstructorTest implements RewriteTest {
         @Test
         void preserveInheritedPublicNestedConstructor() {
             rewriteRun(java(
-              """
-              public class Api extends Internal {}
-              class Internal {
-                  public abstract static class Nested {
-                      public Nested() {}
-                  }
-              }
-              """));
+                    """
+                            public class Api extends Internal {}
+                            class Internal {
+                                public abstract static class Nested {
+                                    public Nested() {}
+                                }
+                            }
+                            """));
         }
 
         @Test
         void preservePublicLeafNodeConstructor() {
             rewriteRun(java(
-              """
-              package org.jsoup.nodes;
-              public abstract class LeafNode {
-                  Object value;
-                  public LeafNode() {
-                      value = "";
-                  }
-              }
-              """));
+                    """
+                            package org.jsoup.nodes;
+                            public abstract class LeafNode {
+                                Object value;
+                                public LeafNode() {
+                                    value = "";
+                                }
+                            }
+                            """));
         }
 
         @Test
         void preservePublicNestedEvaluatorConstructors() {
             rewriteRun(java(
-              """
-              package org.jsoup.select;
-              public abstract class Evaluator {
-                  public abstract static class AttributeKeyPair extends Evaluator {
-                      protected final String key;
-                      protected final String value;
-                      public AttributeKeyPair(String key, String value) {
-                          this.key = key;
-                          this.value = value;
-                      }
-                  }
-                  public abstract static class IndexEvaluator extends Evaluator {
-                      final int index;
-                      public IndexEvaluator(int index) {
-                          this.index = index;
-                      }
-                  }
-                  public abstract static class CssNthEvaluator extends Evaluator {
-                      protected final int a;
-                      protected final int b;
-                      public CssNthEvaluator(int step, int offset) {
-                          this.a = step;
-                          this.b = offset;
-                      }
-                      public CssNthEvaluator(int offset) {
-                          this(0, offset);
-                      }
-                  }
-              }
-              """));
+                    """
+                            package org.jsoup.select;
+                            public abstract class Evaluator {
+                                public abstract static class AttributeKeyPair extends Evaluator {
+                                    protected final String key;
+                                    protected final String value;
+                                    public AttributeKeyPair(String key, String value) {
+                                        this.key = key;
+                                        this.value = value;
+                                    }
+                                }
+                                public abstract static class IndexEvaluator extends Evaluator {
+                                    final int index;
+                                    public IndexEvaluator(int index) {
+                                        this.index = index;
+                                    }
+                                }
+                                public abstract static class CssNthEvaluator extends Evaluator {
+                                    protected final int a;
+                                    protected final int b;
+                                    public CssNthEvaluator(int step, int offset) {
+                                        this.a = step;
+                                        this.b = offset;
+                                    }
+                                    public CssNthEvaluator(int offset) {
+                                        this(0, offset);
+                                    }
+                                }
+                            }
+                            """));
         }
 
         @Test
         void preserveKotlinInferredReturnTypeMethodVisibility() {
             rewriteRun(
-              kotlin(
-                """
-                  abstract class Dispatcher : AutoCloseable {
-                      public open override fun close() {}
-                  }
-                  """
-              )
+                    kotlin(
+                            """
+                                    abstract class Dispatcher : AutoCloseable {
+                                        public open override fun close() {}
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void preserveKotlinPublicSecondaryConstructorVisibility() {
             rewriteRun(
-              kotlin(
-                """
-                  abstract class Base {
-                      public constructor()
-                  }
-                  """
-              )
+                    kotlin(
+                            """
+                                    abstract class Base {
+                                        public constructor()
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void preserveProtectedAndImplicitPublicNestedClasses() {
             rewriteRun(
-              java(
-                """
-                public class Api {
-                    protected abstract static class ProtectedBase {
-                        public ProtectedBase() {}
-                    }
-                    public interface Contract {
-                        abstract class ImplicitlyPublic {
-                            public ImplicitlyPublic() {}
-                        }
-                    }
-                }
-                """
-              ));
+                    java(
+                            """
+                                    public class Api {
+                                        protected abstract static class ProtectedBase {
+                                            public ProtectedBase() {}
+                                        }
+                                        public interface Contract {
+                                            abstract class ImplicitlyPublic {
+                                                public ImplicitlyPublic() {}
+                                            }
+                                        }
+                                    }
+                                    """
+                    ));
         }
 
         @Test
         void noReplaceOnNonAbstractClass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class Test {
-                    public Test() {
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        public Test() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noReplaceOnPackageProtectedConstructor() {
             rewriteRun(
-              //language=java
-              java(
-                    """
-                abstract class Test {
-                    Test() {
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    abstract class Test {
+                                        Test() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -232,17 +232,17 @@ class AbstractClassPublicConstructorTest implements RewriteTest {
         @Test
         void noReplaceOnNestedClasses() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                abstract class Test {
-                    static class Nested {
-                        public Nested() {
-                        }
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    abstract class Test {
+                                        static class Nested {
+                                            public Nested() {
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

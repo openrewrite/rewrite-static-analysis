@@ -117,15 +117,15 @@ public class LambdaBlockToExpression extends Recipe {
     }
 
     private static boolean declaresCompetingOverload(JavaType.@Nullable FullyQualified type, JavaType.Method methodType,
-                                                     int argumentCount, int index, Predicate<JavaType.FullyQualified> competes,
-                                                     Set<String> seen) {
+            int argumentCount, int index, Predicate<JavaType.FullyQualified> competes,
+            Set<String> seen) {
         if (type == null || !seen.add(type.getFullyQualifiedName())) {
             return false;
         }
         for (JavaType.Method overload : type.getMethods()) {
             int parameterCount = overload.getParameterTypes().size();
             if (overload.getName().equals(methodType.getName()) &&
-                (parameterCount == argumentCount || overload.hasFlags(Flag.Varargs) && argumentCount >= parameterCount - 1)) {
+                    (parameterCount == argumentCount || overload.hasFlags(Flag.Varargs) && argumentCount >= parameterCount - 1)) {
                 JavaType.FullyQualified other = interfaceAt(overload, index);
                 if (other != null && competes.test(other)) {
                     return true;

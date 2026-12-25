@@ -27,8 +27,8 @@ class EqualsToContentEqualsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion())
-          .recipe(new EqualsToContentEquals());
+                .parser(JavaParser.fromJavaVersion())
+                .recipe(new EqualsToContentEquals());
     }
 
     @DocumentExample
@@ -36,24 +36,24 @@ class EqualsToContentEqualsTest implements RewriteTest {
     void replaceStringBuilder() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                  boolean foo(StringBuilder sb) {
-                      String str = "example string";
-                      return str.equals(sb.toString());
-                  }
-              }
-              """,
-            """
-              class SomeClass {
-                  boolean foo(StringBuilder sb) {
-                      String str = "example string";
-                      return str.contentEquals(sb);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class SomeClass {
+                                    boolean foo(StringBuilder sb) {
+                                        String str = "example string";
+                                        return str.equals(sb.toString());
+                                    }
+                                }
+                                """,
+                        """
+                                class SomeClass {
+                                    boolean foo(StringBuilder sb) {
+                                        String str = "example string";
+                                        return str.contentEquals(sb);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -61,15 +61,15 @@ class EqualsToContentEqualsTest implements RewriteTest {
     void onlyRunsOnCorrectInvocations() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                  boolean foo(Integer number, String str) {
-                      return str.equals(number.toString());
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class SomeClass {
+                                    boolean foo(Integer number, String str) {
+                                        return str.equals(number.toString());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -77,22 +77,22 @@ class EqualsToContentEqualsTest implements RewriteTest {
     void runsOnStringBuffer() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                  boolean foo(StringBuffer sb, String str) {
-                      return str.equals(sb.toString());
-                  }
-              }
-              """,
-            """
-              class SomeClass {
-                  boolean foo(StringBuffer sb, String str) {
-                      return str.contentEquals(sb);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class SomeClass {
+                                    boolean foo(StringBuffer sb, String str) {
+                                        return str.equals(sb.toString());
+                                    }
+                                }
+                                """,
+                        """
+                                class SomeClass {
+                                    boolean foo(StringBuffer sb, String str) {
+                                        return str.contentEquals(sb);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -100,22 +100,22 @@ class EqualsToContentEqualsTest implements RewriteTest {
     void runsOnCharSequence() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                  boolean foo(CharSequence cs, String str) {
-                      return str.equals(cs.toString());
-                  }
-              }
-              """,
-            """
-              class SomeClass {
-                  boolean foo(CharSequence cs, String str) {
-                      return str.contentEquals(cs);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class SomeClass {
+                                    boolean foo(CharSequence cs, String str) {
+                                        return str.equals(cs.toString());
+                                    }
+                                }
+                                """,
+                        """
+                                class SomeClass {
+                                    boolean foo(CharSequence cs, String str) {
+                                        return str.contentEquals(cs);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -123,30 +123,30 @@ class EqualsToContentEqualsTest implements RewriteTest {
     void runsOnNonStringVariablesAlso() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                  boolean foo(String str) {
-                      return str.equals(getMessage().toString());
-                  }
+                java(
+                        """
+                                class SomeClass {
+                                    boolean foo(String str) {
+                                        return str.equals(getMessage().toString());
+                                    }
 
-                  StringBuilder getMessage() {
-                      return new StringBuilder("message");
-                  }
-              }
-              """,
-            """
-              class SomeClass {
-                  boolean foo(String str) {
-                      return str.contentEquals(getMessage());
-                  }
+                                    StringBuilder getMessage() {
+                                        return new StringBuilder("message");
+                                    }
+                                }
+                                """,
+                        """
+                                class SomeClass {
+                                    boolean foo(String str) {
+                                        return str.contentEquals(getMessage());
+                                    }
 
-                  StringBuilder getMessage() {
-                      return new StringBuilder("message");
-                  }
-              }
-              """
-          )
+                                    StringBuilder getMessage() {
+                                        return new StringBuilder("message");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -154,15 +154,15 @@ class EqualsToContentEqualsTest implements RewriteTest {
     void doNotChangeWhenToStringIsInheritedFromObject() {
         //language=java
         rewriteRun(
-          java(
-            """
-              abstract class MyCs implements CharSequence {
-                  boolean foo(String str) {
-                      return str.equals(this.toString());
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                abstract class MyCs implements CharSequence {
+                                    boolean foo(String str) {
+                                        return str.equals(this.toString());
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

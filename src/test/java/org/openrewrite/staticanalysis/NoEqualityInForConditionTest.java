@@ -36,62 +36,62 @@ class NoEqualityInForConditionTest implements RewriteTest {
     @Test
     void replaceWithRelationalOperator() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      for (int i = 0; i != 10; i++) {
-                      }
-                      for (int i = 10; i != 0; i--) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      for (int i = 0; i < 10; i++) {
-                      }
-                      for (int i = 10; i > 0; i--) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        for (int i = 0; i != 10; i++) {
+                                        }
+                                        for (int i = 10; i != 0; i--) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        for (int i = 0; i < 10; i++) {
+                                        }
+                                        for (int i = 10; i > 0; i--) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void flipOperatorWhenVariableOnRight() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int n) {
-                      for (int i = 0; 10 != i; i++) {
-                      }
-                      for (int i = 10; 0 != i; i--) {
-                      }
-                      for (int i = 0; n != i; i++) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(int n) {
-                      for (int i = 0; 10 > i; i++) {
-                      }
-                      for (int i = 10; 0 < i; i--) {
-                      }
-                      for (int i = 0; n > i; i++) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(int n) {
+                                        for (int i = 0; 10 != i; i++) {
+                                        }
+                                        for (int i = 10; 0 != i; i--) {
+                                        }
+                                        for (int i = 0; n != i; i++) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(int n) {
+                                        for (int i = 0; 10 > i; i++) {
+                                        }
+                                        for (int i = 10; 0 < i; i--) {
+                                        }
+                                        for (int i = 0; n > i; i++) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -101,57 +101,57 @@ class NoEqualityInForConditionTest implements RewriteTest {
         @Test
         void allowNullCheck() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int[] arr;
-                      void test() {
-                          for (int i = 0; arr[i] == null; i++) {
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int[] arr;
+                                        void test() {
+                                            for (int i = 0; arr[i] == null; i++) {
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainCharComparison() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int[] arr;
-                      void test() {
-                          for (int i = 0; arr[i] != '\\n'; i++) {
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int[] arr;
+                                        void test() {
+                                            for (int i = 0; arr[i] != '\\n'; i++) {
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainMismatchedComparison() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int x;
-                      void test() {
-                          int y = 9;
-                          for (int x = 0; y != 10; x++) {
-                          }
-                          for (int x = 0; this.x != 10; x++) {
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int x;
+                                        void test() {
+                                            int y = 9;
+                                            for (int x = 0; y != 10; x++) {
+                                            }
+                                            for (int x = 0; this.x != 10; x++) {
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

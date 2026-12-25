@@ -35,401 +35,401 @@ class MissingOverrideAnnotationTest implements RewriteTest {
 
     @Language("java")
     String testInterface = """
-      package com.example;
+            package com.example;
 
-      interface TestInterface {
-          void testInterface();
-      }
-      """;
+            interface TestInterface {
+                void testInterface();
+            }
+            """;
 
     @Language("java")
     String testInterface0 = """
-      package com.example;
+            package com.example;
 
-      interface TestInterface0 {
-          void testInterface0();
-      }
-      """;
+            interface TestInterface0 {
+                void testInterface0();
+            }
+            """;
 
     @Language("java")
     String testInterfaceExtension = """
-      package com.example;
+            package com.example;
 
-      interface TestInterfaceExtension extends TestInterface0 {
-          void testInterfaceExtension();
-      }
-      """;
+            interface TestInterfaceExtension extends TestInterface0 {
+                void testInterfaceExtension();
+            }
+            """;
 
     @Language("java")
     String testParentParent = """
-      package com.example;
+            package com.example;
 
-      class TestParentParent {
-          public void testParentParent() {
-          }
-      }
-      """;
+            class TestParentParent {
+                public void testParentParent() {
+                }
+            }
+            """;
 
     @Language("java")
     String testParent = """
-      package com.example;
+            package com.example;
 
-      class TestParent extends TestParentParent {
-          public void testParent() {
-          }
-      }
-      """;
+            class TestParent extends TestParentParent {
+                public void testParent() {
+                }
+            }
+            """;
 
     @Language("java")
     String abstractTestParent = """
-      package com.example;
+            package com.example;
 
-      abstract class AbstractTestParent {
-          abstract boolean isAbstractBoolean();
+            abstract class AbstractTestParent {
+                abstract boolean isAbstractBoolean();
 
-          boolean isBoolean() {
-              return true;
-          }
-      }
-      """;
+                boolean isBoolean() {
+                    return true;
+                }
+            }
+            """;
 
     @DocumentExample
     @Test
     void whenIgnoreAnonymousClassMethodsIsFalseAndAMethodOverridesWithinAnAnonymousClass() {
         rewriteRun(
-          spec -> spec.recipe(new MissingOverrideAnnotation(false)),
-          //language=java
-          java(
-            """
-              package com.example;
+                spec -> spec.recipe(new MissingOverrideAnnotation(false)),
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              class Test {
-                  public void method() {
-                      //noinspection all
-                      Runnable t = new Runnable() {
-                          public void run() {
-                          }
-                      };
-                  }
-              }
-              """,
-            """
-              package com.example;
+                                class Test {
+                                    public void method() {
+                                        //noinspection all
+                                        Runnable t = new Runnable() {
+                                            public void run() {
+                                            }
+                                        };
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
 
-              class Test {
-                  public void method() {
-                      //noinspection all
-                      Runnable t = new Runnable() {
-                          @Override
-                          public void run() {
-                          }
-                      };
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    public void method() {
+                                        //noinspection all
+                                        Runnable t = new Runnable() {
+                                            @Override
+                                            public void run() {
+                                            }
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void whenAMethodOverridesFromAParent() {
         rewriteRun(
-          //language=java
-          java(testParentParent),
-          //language=java
-          java(
-            """
-              package com.example;
+                //language=java
+                java(testParentParent),
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              class Test extends TestParentParent {
-                  public void testParentParent() {
-                  }
+                                class Test extends TestParentParent {
+                                    public void testParentParent() {
+                                    }
 
-                  public void localMethod() {
-                  }
-              }
-              """,
-            """
-              package com.example;
+                                    public void localMethod() {
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
 
-              class Test extends TestParentParent {
-                  @Override
-                  public void testParentParent() {
-                  }
+                                class Test extends TestParentParent {
+                                    @Override
+                                    public void testParentParent() {
+                                    }
 
-                  public void localMethod() {
-                  }
-              }
-              """
-          )
+                                    public void localMethod() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void whenAMethodOverridesMultipleLayersOfParents() {
         rewriteRun(
-          //language=java
-          java(testParent),
-          //language=java
-          java(testParentParent),
-          //language=java
-          java(
-            """
-              package com.example;
+                //language=java
+                java(testParent),
+                //language=java
+                java(testParentParent),
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              class Test extends TestParent {
-                  public void testParent() {
-                  }
+                                class Test extends TestParent {
+                                    public void testParent() {
+                                    }
 
-                  public void localMethod() {
-                  }
-              }
-              """,
-            """
-              package com.example;
+                                    public void localMethod() {
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
 
-              class Test extends TestParent {
-                  @Override
-                  public void testParent() {
-                  }
+                                class Test extends TestParent {
+                                    @Override
+                                    public void testParent() {
+                                    }
 
-                  public void localMethod() {
-                  }
-              }
-              """
-          )
+                                    public void localMethod() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void whenAMethodImplementsAnInterface() {
         rewriteRun(
-          //language=java
-          java(testInterface),
-          //language=java
-          java(
-            """
-              package com.example;
+                //language=java
+                java(testInterface),
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              class Test implements TestInterface {
-                  public void testInterface() {
-                  }
+                                class Test implements TestInterface {
+                                    public void testInterface() {
+                                    }
 
-                  public void localMethod() {
-                  }
-              }
-              """,
-            """
-              package com.example;
+                                    public void localMethod() {
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
 
-              class Test implements TestInterface {
-                  @Override
-                  public void testInterface() {
-                  }
+                                class Test implements TestInterface {
+                                    @Override
+                                    public void testInterface() {
+                                    }
 
-                  public void localMethod() {
-                  }
-              }
-              """
-          )
+                                    public void localMethod() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void whenMethodsAreImplementedFromMultipleInterfaces() {
         rewriteRun(
-          //language=java
-          java(testInterface),
-          //language=java
-          java(testInterface0),
-          //language=java
-          java(
-            """
-              package com.example;
+                //language=java
+                java(testInterface),
+                //language=java
+                java(testInterface0),
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              class Test implements TestInterface, TestInterface0 {
-                  public void testInterface() {
-                  }
+                                class Test implements TestInterface, TestInterface0 {
+                                    public void testInterface() {
+                                    }
 
-                  public void localMethod() {
-                  }
+                                    public void localMethod() {
+                                    }
 
-                  public void testInterface0() {
-                  }
-              }
-              """,
-            """
-              package com.example;
+                                    public void testInterface0() {
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
 
-              class Test implements TestInterface, TestInterface0 {
-                  @Override
-                  public void testInterface() {
-                  }
+                                class Test implements TestInterface, TestInterface0 {
+                                    @Override
+                                    public void testInterface() {
+                                    }
 
-                  public void localMethod() {
-                  }
+                                    public void localMethod() {
+                                    }
 
-                  @Override
-                  public void testInterface0() {
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public void testInterface0() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void whenMethodsAreImplementedFromMultipleLayersOfInterfaces() {
         rewriteRun(
-          //language=java
-          java(testInterfaceExtension),
-          //language=java
-          java(testInterface0),
-          //language=java
-          java(
-            """
-              package com.example;
+                //language=java
+                java(testInterfaceExtension),
+                //language=java
+                java(testInterface0),
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              class Test implements TestInterfaceExtension {
-                  public void testInterfaceExtension() {
-                  }
+                                class Test implements TestInterfaceExtension {
+                                    public void testInterfaceExtension() {
+                                    }
 
-                  public void localMethod() {
-                  }
+                                    public void localMethod() {
+                                    }
 
-                  public void testInterface0() {
-                  }
-              }
-              """,
-            """
-              package com.example;
+                                    public void testInterface0() {
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
 
-              class Test implements TestInterfaceExtension {
-                  @Override
-                  public void testInterfaceExtension() {
-                  }
+                                class Test implements TestInterfaceExtension {
+                                    @Override
+                                    public void testInterfaceExtension() {
+                                    }
 
-                  public void localMethod() {
-                  }
+                                    public void localMethod() {
+                                    }
 
-                  @Override
-                  public void testInterface0() {
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public void testInterface0() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void whenAMethodOverridesFromAParentAndAMethodImplementsAnInterface() {
         rewriteRun(
-          //language=java
-          java(testParent),
-          //language=java
-          java(testParentParent),
-          //language=java
-          java(testInterface),
-          //language=java
-          java(
-            """
-              package com.example;
+                //language=java
+                java(testParent),
+                //language=java
+                java(testParentParent),
+                //language=java
+                java(testInterface),
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              class Test extends TestParent implements TestInterface {
-                  public void testParent() {
-                  }
+                                class Test extends TestParent implements TestInterface {
+                                    public void testParent() {
+                                    }
 
-                  public void localMethod() {
-                  }
+                                    public void localMethod() {
+                                    }
 
-                  public void testInterface() {
-                  }
-              }
-              """,
-            """
-              package com.example;
+                                    public void testInterface() {
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
 
-              class Test extends TestParent implements TestInterface {
-                  @Override
-                  public void testParent() {
-                  }
+                                class Test extends TestParent implements TestInterface {
+                                    @Override
+                                    public void testParent() {
+                                    }
 
-                  public void localMethod() {
-                  }
+                                    public void localMethod() {
+                                    }
 
-                  @Override
-                  public void testInterface() {
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public void testInterface() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void whenTheSuperclassHasAbstractAndNonAbstractMethods() {
         rewriteRun(
-          //language=java
-          java(abstractTestParent),
-          //language=java
-          java(
-            """
-              package com.example;
+                //language=java
+                java(abstractTestParent),
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              class Test extends AbstractTestParent {
-                  public boolean isAbstractBoolean() {
-                      return false;
-                  }
+                                class Test extends AbstractTestParent {
+                                    public boolean isAbstractBoolean() {
+                                        return false;
+                                    }
 
-                  public boolean isBoolean() {
-                      return true;
-                  }
-              }
-              """,
-            """
-              package com.example;
+                                    public boolean isBoolean() {
+                                        return true;
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
 
-              class Test extends AbstractTestParent {
-                  @Override
-                  public boolean isAbstractBoolean() {
-                      return false;
-                  }
+                                class Test extends AbstractTestParent {
+                                    @Override
+                                    public boolean isAbstractBoolean() {
+                                        return false;
+                                    }
 
-                  @Override
-                  public boolean isBoolean() {
-                      return true;
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public boolean isBoolean() {
+                                        return true;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void whenAMethodOverridesFromTheBaseObjectClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              class Test {
-                  public String toString() {
-                      return super.toString();
-                  }
-              }
-              """,
-            """
-              package com.example;
+                                class Test {
+                                    public String toString() {
+                                        return super.toString();
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
 
-              class Test {
-                  @Override
-                  public String toString() {
-                      return super.toString();
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    @Override
+                                    public String toString() {
+                                        return super.toString();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -439,110 +439,110 @@ class MissingOverrideAnnotationTest implements RewriteTest {
         @Test
         void whenTheMethodIsStatic() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  package com.example;
+                    //language=java
+                    java(
+                            """
+                                    package com.example;
 
-                  import java.util.Collection;
-                  import java.util.Collections;
+                                    import java.util.Collection;
+                                    import java.util.Collections;
 
-                  class TestBase {
-                      protected static Collection<Object[]> parameters() {
-                          return Collections.emptyList();
-                      }
-                  }
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  package com.example;
+                                    class TestBase {
+                                        protected static Collection<Object[]> parameters() {
+                                            return Collections.emptyList();
+                                        }
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    package com.example;
 
-                  import java.util.Collection;
-                  import java.util.Collections;
+                                    import java.util.Collection;
+                                    import java.util.Collections;
 
-                  class Test extends TestBase {
-                      protected static Collection<Object[]> parameters() {
-                          return Collections.emptyList();
-                      }
-                  }
-                  """
-              )
+                                    class Test extends TestBase {
+                                        protected static Collection<Object[]> parameters() {
+                                            return Collections.emptyList();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void whenAMethodAlreadyHasAnAnnotation() {
             rewriteRun(
-              //language=java
-              java(testParent),
-              //language=java
-              java(testParentParent),
-              //language=java
-              java(
-                """
-                  package com.example;
+                    //language=java
+                    java(testParent),
+                    //language=java
+                    java(testParentParent),
+                    //language=java
+                    java(
+                            """
+                                    package com.example;
 
-                  class Test extends TestParent {
-                      @Override
-                      public void testParent() {
-                      }
-                  }
-                  """
-              )
+                                    class Test extends TestParent {
+                                        @Override
+                                        public void testParent() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void whenIgnoreAnonymousClassMethodsIsTrueAndAMethodOverridesWithinAnAnonymousClass() {
             rewriteRun(
-              spec -> spec.recipe(new MissingOverrideAnnotation(true)),
-              //language=java
-              java(
-                """
-                  package com.example;
+                    spec -> spec.recipe(new MissingOverrideAnnotation(true)),
+                    //language=java
+                    java(
+                            """
+                                    package com.example;
 
-                  class Test {
-                      public void method() {
-                          //noinspection all
-                          Runnable t = new Runnable() {
-                              public void run() {
-                              }
-                          };
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        public void method() {
+                                            //noinspection all
+                                            Runnable t = new Runnable() {
+                                                public void run() {
+                                                }
+                                            };
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void cloneInInterface() {
             rewriteRun(
-              java(
-                """
-                public interface Reproducer extends Cloneable {
-                  Reproducer clone();
-                }
-                """
-              ));
+                    java(
+                            """
+                                    public interface Reproducer extends Cloneable {
+                                      Reproducer clone();
+                                    }
+                                    """
+                    ));
         }
 
         @Test
         void doNotChangePython() {
             rewriteRun(
-              python(
-                """
-                  class Scorer:
-                      def predict(self, query: str, snippet: str) -> float:
-                          return 0.0
+                    python(
+                            """
+                                    class Scorer:
+                                        def predict(self, query: str, snippet: str) -> float:
+                                            return 0.0
 
-                  class LengthScorer(Scorer):
-                      def predict(self, query: str, snippet: str) -> float:
-                          return float(len(snippet))
-                  """
-              )
+                                    class LengthScorer(Scorer):
+                                        def predict(self, query: str, snippet: str) -> float:
+                                            return float(len(snippet))
+                                    """
+                    )
             );
         }
     }

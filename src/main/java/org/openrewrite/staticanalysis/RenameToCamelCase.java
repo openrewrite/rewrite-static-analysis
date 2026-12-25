@@ -63,7 +63,7 @@ public abstract class RenameToCamelCase extends JavaIsoVisitor<ExecutionContext>
     }
 
     protected abstract boolean shouldRename(Set<String> hasNameSet, J.VariableDeclarations.NamedVariable variable,
-                                            String toName);
+            String toName);
 
     protected void renameVariable(J.VariableDeclarations.NamedVariable variable, String toName) {
         getSourceFileCursor()

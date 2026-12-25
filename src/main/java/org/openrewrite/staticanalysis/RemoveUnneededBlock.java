@@ -157,10 +157,10 @@ public class RemoveUnneededBlock extends Recipe {
          */
         private static boolean sharesLine(Statement removed, J.Block nested, Statement first) {
             return removed.getComments().isEmpty() && nested.getComments().isEmpty() &&
-                   first.getComments().isEmpty() &&
-                   removed.getPrefix().getWhitespace().contains("\n") &&
-                   (removed == nested || !nested.getPrefix().getWhitespace().contains("\n")) &&
-                   !first.getPrefix().getWhitespace().contains("\n");
+                    first.getComments().isEmpty() &&
+                    removed.getPrefix().getWhitespace().contains("\n") &&
+                    (removed == nested || !nested.getPrefix().getWhitespace().contains("\n")) &&
+                    !first.getPrefix().getWhitespace().contains("\n");
         }
     }
 }

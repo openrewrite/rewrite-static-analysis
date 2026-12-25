@@ -34,207 +34,207 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
     @Test
     void simplifyLiteralMillisToSeconds() {
         rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                //language=java
+                java(
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofMillis(5000);
-              }
-              """,
-              """
-              import java.time.Duration;
+                                public class Test {
+                                    static Duration duration = Duration.ofMillis(5000);
+                                }
+                                """,
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofSeconds(5);
-              }
-              """
-          )
+                                public class Test {
+                                    static Duration duration = Duration.ofSeconds(5);
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLiteralMillisToMinutes() {
         rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                //language=java
+                java(
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofMillis(300000);
-              }
-              """,
-              """
-              import java.time.Duration;
+                                public class Test {
+                                    static Duration duration = Duration.ofMillis(300000);
+                                }
+                                """,
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofMinutes(5);
-              }
-              """
-          )
+                                public class Test {
+                                    static Duration duration = Duration.ofMinutes(5);
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLiteralMillisToHours() {
         rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                //language=java
+                java(
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofMillis(18000000);
-              }
-              """,
-              """
-              import java.time.Duration;
+                                public class Test {
+                                    static Duration duration = Duration.ofMillis(18000000);
+                                }
+                                """,
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofHours(5);
-              }
-              """
-          )
+                                public class Test {
+                                    static Duration duration = Duration.ofHours(5);
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLiteralMillisToDays() {
         rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                //language=java
+                java(
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofMillis(432000000);
-              }
-              """,
-              """
-              import java.time.Duration;
+                                public class Test {
+                                    static Duration duration = Duration.ofMillis(432000000);
+                                }
+                                """,
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofDays(5);
-              }
-              """
-          )
+                                public class Test {
+                                    static Duration duration = Duration.ofDays(5);
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLiteralMillisProduct() {
         rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                //language=java
+                java(
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofMillis(5 * 1000);
-              }
-              """,
-              """
-              import java.time.Duration;
+                                public class Test {
+                                    static Duration duration = Duration.ofMillis(5 * 1000);
+                                }
+                                """,
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofSeconds(5);
-              }
-              """
-          )
+                                public class Test {
+                                    static Duration duration = Duration.ofSeconds(5);
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLiteralMillisProductWithWeirdFactors() {
         rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                //language=java
+                java(
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofMillis(5 * 5000);
-              }
-              """,
-              """
-              import java.time.Duration;
+                                public class Test {
+                                    static Duration duration = Duration.ofMillis(5 * 5000);
+                                }
+                                """,
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofSeconds(25);
-              }
-              """
-          )
+                                public class Test {
+                                    static Duration duration = Duration.ofSeconds(25);
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLiteralSeconds() {
         rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                //language=java
+                java(
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofSeconds(300);
-              }
-              """,
-              """
-              import java.time.Duration;
+                                public class Test {
+                                    static Duration duration = Duration.ofSeconds(300);
+                                }
+                                """,
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofMinutes(5);
-              }
-              """
-          )
+                                public class Test {
+                                    static Duration duration = Duration.ofMinutes(5);
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLiteralMinutes() {
         rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                //language=java
+                java(
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofMinutes(120);
-              }
-              """,
-              """
-              import java.time.Duration;
+                                public class Test {
+                                    static Duration duration = Duration.ofMinutes(120);
+                                }
+                                """,
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofHours(2);
-              }
-              """
-          )
+                                public class Test {
+                                    static Duration duration = Duration.ofHours(2);
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLiteralHours() {
         rewriteRun(
-          //language=java
-          java(
-              """
-              import java.time.Duration;
+                //language=java
+                java(
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofHours(48);
-              }
-              """,
-              """
-              import java.time.Duration;
+                                public class Test {
+                                    static Duration duration = Duration.ofHours(48);
+                                }
+                                """,
+                        """
+                                import java.time.Duration;
 
-              public class Test {
-                  static Duration duration = Duration.ofDays(2);
-              }
-              """
-          )
+                                public class Test {
+                                    static Duration duration = Duration.ofDays(2);
+                                }
+                                """
+                )
         );
     }
 
@@ -244,32 +244,32 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
         @Test
         void doesNotChangeLiteralDays() {
             rewriteRun(
-              //language=java
-              java(
-                  """
-                  import java.time.Duration;
+                    //language=java
+                    java(
+                            """
+                                    import java.time.Duration;
 
-                  public class Test {
-                      static Duration duration = Duration.ofDays(14);
-                  }
-                  """
-              )
+                                    public class Test {
+                                        static Duration duration = Duration.ofDays(14);
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeSubSecondMillis() {
             rewriteRun(
-              //language=java
-              java(
-                  """
-                  import java.time.Duration;
+                    //language=java
+                    java(
+                            """
+                                    import java.time.Duration;
 
-                  public class Test {
-                      static Duration duration = Duration.ofMillis(5500);
-                  }
-                  """
-              )
+                                    public class Test {
+                                        static Duration duration = Duration.ofMillis(5500);
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -289,18 +289,18 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
         @Test
         void doesNotChangeNonMultiplicationArithmetic() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                import java.time.Duration;
+                    //language=java
+                    java(
+                            """
+                                    import java.time.Duration;
 
-                public class Test {
-                    static Duration durationPlus = Duration.ofMillis(1000 + 1000);
-                    static Duration durationMinus = Duration.ofMillis(2000 - 1000);
-                    static Duration durationDivide = Duration.ofMillis(5000 / 5);
-                }
-                """
-              )
+                                    public class Test {
+                                        static Duration durationPlus = Duration.ofMillis(1000 + 1000);
+                                        static Duration durationMinus = Duration.ofMillis(2000 - 1000);
+                                        static Duration durationDivide = Duration.ofMillis(5000 / 5);
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -312,17 +312,17 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
         @Test
         void doesNotChangeNonConstantUnitCount() {
             rewriteRun(
-              //language=java
-              java(
-                  """
-                  import java.time.Duration;
+                    //language=java
+                    java(
+                            """
+                                    import java.time.Duration;
 
-                  public class Test {
-                      int seconds = 30;
-                      static Duration duration = Duration.ofMillis(1000 * seconds);
-                  }
-                  """
-              )
+                                    public class Test {
+                                        int seconds = 30;
+                                        static Duration duration = Duration.ofMillis(1000 * seconds);
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -330,18 +330,18 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
         @Test
         void doesNotChangeZeroConstant() {
             rewriteRun(
-              //language=java
-              java(
-                  """
-                  import java.time.Duration;
+                    //language=java
+                    java(
+                            """
+                                    import java.time.Duration;
 
-                  public class Test {
-                      static Duration duration1 = Duration.ofMillis(0);
-                      static Duration duration2 = Duration.ofSeconds(0);
-                      static Duration duration3 = Duration.ofDays(0);
-                  }
-                  """
-              )
+                                    public class Test {
+                                        static Duration duration1 = Duration.ofMillis(0);
+                                        static Duration duration2 = Duration.ofSeconds(0);
+                                        static Duration duration3 = Duration.ofDays(0);
+                                    }
+                                    """
+                    )
             );
         }
     }

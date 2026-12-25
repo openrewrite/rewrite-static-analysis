@@ -67,7 +67,7 @@ public class RemoveCallsToSystemGc extends Recipe {
                 J.Block b = (J.Block) super.visitBlock(block, ctx);
                 b = b.withStatements(ListUtils.filter(b.getStatements(), s -> !(isEmptied(s) ||
                         s instanceof J.If && ((J.If) s).getElsePart() == null && isEmptied(((J.If) s).getThenPart()) &&
-                        !mayHaveSideEffects(((J.If) s).getIfCondition()))));
+                                !mayHaveSideEffects(((J.If) s).getIfCondition()))));
                 if (b.getStatements().isEmpty() && !block.getStatements().isEmpty() && b.getEnd().getComments().isEmpty()) {
                     emptiedBlocks.add(b.getId());
                 }

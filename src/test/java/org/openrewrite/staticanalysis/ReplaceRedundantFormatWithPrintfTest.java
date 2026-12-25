@@ -33,200 +33,200 @@ class ReplaceRedundantFormatWithPrintfTest implements RewriteTest {
     @Test
     void transformsNonLiteralFormatStringForPrint() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(String arg) {
-                      String formatString = "hello %s%n";
-                      System.out.print(String.format(formatString, arg));
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(String arg) {
-                      String formatString = "hello %s%n";
-                      System.out.printf(formatString, arg);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        String formatString = "hello %s%n";
+                                        System.out.print(String.format(formatString, arg));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        String formatString = "hello %s%n";
+                                        System.out.printf(formatString, arg);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotModifyNonLiteralFormatStringForPrintln() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(String arg) {
-                      String formatString = "hello %s%n";
-                      System.out.println(String.format(formatString, arg));
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        String formatString = "hello %s%n";
+                                        System.out.println(String.format(formatString, arg));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void modifiesCorrectArgumentGivenLocale() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Locale;
+                //language=java
+                java(
+                        """
+                                import java.util.Locale;
 
-              class Test {
-                  void test(String arg) {
-                      System.out.println(String.format(Locale.ENGLISH, "hello %s", arg));
-                  }
-              }
-              """,
-            """
-              import java.util.Locale;
+                                class Test {
+                                    void test(String arg) {
+                                        System.out.println(String.format(Locale.ENGLISH, "hello %s", arg));
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Locale;
 
-              class Test {
-                  void test(String arg) {
-                      System.out.printf(Locale.ENGLISH, "hello %s%n", arg);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(String arg) {
+                                        System.out.printf(Locale.ENGLISH, "hello %s%n", arg);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void transformsWhenTargetIsArbitraryPrintStreamSubclass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static class PrintStreamSubclass extends java.io.PrintStream {
-                      PrintStreamSubclass(java.io.OutputStream out) {
-                          super(out);
-                      }
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static class PrintStreamSubclass extends java.io.PrintStream {
+                                        PrintStreamSubclass(java.io.OutputStream out) {
+                                            super(out);
+                                        }
+                                    }
 
-                  void test(PrintStreamSubclass stream, String arg) {
-                      stream.println(String.format("hello %s", arg));
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static class PrintStreamSubclass extends java.io.PrintStream {
-                      PrintStreamSubclass(java.io.OutputStream out) {
-                          super(out);
-                      }
-                  }
+                                    void test(PrintStreamSubclass stream, String arg) {
+                                        stream.println(String.format("hello %s", arg));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static class PrintStreamSubclass extends java.io.PrintStream {
+                                        PrintStreamSubclass(java.io.OutputStream out) {
+                                            super(out);
+                                        }
+                                    }
 
-                  void test(PrintStreamSubclass stream, String arg) {
-                      stream.printf("hello %s%n", arg);
-                  }
-              }
-              """
-          )
+                                    void test(PrintStreamSubclass stream, String arg) {
+                                        stream.printf("hello %s%n", arg);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void transformsPrint() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(String arg) {
-                      System.out.print(String.format("hello %s", arg));
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(String arg) {
-                      System.out.printf("hello %s", arg);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        System.out.print(String.format("hello %s", arg));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        System.out.printf("hello %s", arg);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void transformsPrintWithTextBlockFormatString() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(String arg) {
-                      System.out.print(String.format(\"\"\"
-                        hello %s\"\"\", arg));
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(String arg) {
-                      System.out.printf(\"\"\"
-                              hello %s\"\"\", arg);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        System.out.print(String.format(\"\"\"
+                                          hello %s\"\"\", arg));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        System.out.printf(\"\"\"
+                                                hello %s\"\"\", arg);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void appendsNewlineForPrintln() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(String arg) {
-                      System.out.println(String.format("hello %s", arg));
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(String arg) {
-                      System.out.printf("hello %s%n", arg);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        System.out.println(String.format("hello %s", arg));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        System.out.printf("hello %s%n", arg);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void appendsNewlineForPrintlnWithTextBlockFormatString() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(String arg) {
-                      System.out.println(String.format(\"\"\"
-                        hello %s\"\"\", arg));
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(String arg) {
-                      System.out.printf(\"\"\"
-                              hello %s%n\"\"\", arg);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        System.out.println(String.format(\"\"\"
+                                          hello %s\"\"\", arg));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(String arg) {
+                                        System.out.printf(\"\"\"
+                                                hello %s%n\"\"\", arg);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -234,25 +234,25 @@ class ReplaceRedundantFormatWithPrintfTest implements RewriteTest {
     @Test
     void doesNotFailWhenArgHasParameterizedType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      java.util.List<Integer> ints = new java.util.ArrayList<>();
-                      System.out.print(String.format("hello %s", ints));
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      java.util.List<Integer> ints = new java.util.ArrayList<>();
-                      System.out.printf("hello %s", ints);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        java.util.List<Integer> ints = new java.util.ArrayList<>();
+                                        System.out.print(String.format("hello %s", ints));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        java.util.List<Integer> ints = new java.util.ArrayList<>();
+                                        System.out.printf("hello %s", ints);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -260,25 +260,25 @@ class ReplaceRedundantFormatWithPrintfTest implements RewriteTest {
     @Test
     void doesNotFailWhenArgHasPrimitiveType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      int value = 42;
-                      System.out.print(String.format("hello %i", value));
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      int value = 42;
-                      System.out.printf("hello %i", value);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        int value = 42;
+                                        System.out.print(String.format("hello %i", value));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        int value = 42;
+                                        System.out.printf("hello %i", value);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -286,23 +286,23 @@ class ReplaceRedundantFormatWithPrintfTest implements RewriteTest {
     @Test
     void doesNotFailWhenArgHasTemplateParameter() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test<T> {
-                  void test(T arg) {
-                      System.out.print(String.format("hello %s", arg));
-                  }
-              }
-              """,
-            """
-              class Test<T> {
-                  void test(T arg) {
-                      System.out.printf("hello %s", arg);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test<T> {
+                                    void test(T arg) {
+                                        System.out.print(String.format("hello %s", arg));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test<T> {
+                                    void test(T arg) {
+                                        System.out.printf("hello %s", arg);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

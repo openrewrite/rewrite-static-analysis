@@ -35,165 +35,165 @@ class ReplaceDeprecatedRuntimeExecMethodsTest implements RewriteTest {
     @Test
     void rawString() {
         rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                import java.io.File;
-                import java.io.IOException;
+                version(
+                        //language=java
+                        java(
+                                """
+                                        import java.io.File;
+                                        import java.io.IOException;
 
-                class A {
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        String[] envp = { "E1=1", "E2=2"};
-                        File dir = new File("/tmp");
+                                        class A {
+                                            void method() throws IOException {
+                                                Runtime runtime = Runtime.getRuntime();
+                                                String[] envp = { "E1=1", "E2=2"};
+                                                File dir = new File("/tmp");
 
-                        Process process1 = runtime.exec("  ls  -a\\t-l\\n\\r\\f ");
-                        Process process2 = runtime.exec("ls\\t-a  -l", envp);
-                        Process process3 = runtime.exec("ls\\f-a\\r-l\\n", envp, dir);
-                    }
-                }
-                """,
-              """
-                import java.io.File;
-                import java.io.IOException;
+                                                Process process1 = runtime.exec("  ls  -a\\t-l\\n\\r\\f ");
+                                                Process process2 = runtime.exec("ls\\t-a  -l", envp);
+                                                Process process3 = runtime.exec("ls\\f-a\\r-l\\n", envp, dir);
+                                            }
+                                        }
+                                        """,
+                                """
+                                        import java.io.File;
+                                        import java.io.IOException;
 
-                class A {
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        String[] envp = { "E1=1", "E2=2"};
-                        File dir = new File("/tmp");
+                                        class A {
+                                            void method() throws IOException {
+                                                Runtime runtime = Runtime.getRuntime();
+                                                String[] envp = { "E1=1", "E2=2"};
+                                                File dir = new File("/tmp");
 
-                        Process process1 = runtime.exec(new String[]{"ls", "-a", "-l"});
-                        Process process2 = runtime.exec(new String[]{"ls", "-a", "-l"}, envp);
-                        Process process3 = runtime.exec(new String[]{"ls", "-a", "-l"}, envp, dir);
-                    }
-                }
-                """
-            ), 18)
+                                                Process process1 = runtime.exec(new String[]{"ls", "-a", "-l"});
+                                                Process process2 = runtime.exec(new String[]{"ls", "-a", "-l"}, envp);
+                                                Process process3 = runtime.exec(new String[]{"ls", "-a", "-l"}, envp, dir);
+                                            }
+                                        }
+                                        """
+                        ), 18)
         );
     }
 
     @Test
     void escapesLiteralTokensAndLeavesEmptyCommandUnchanged() {
         rewriteRun(
-          version(
-            java(
-              """
-                import java.io.IOException;
+                version(
+                        java(
+                                """
+                                        import java.io.IOException;
 
-                class A {
-                    void method(Runtime runtime) throws IOException {
-                        runtime.exec("cmd \\"quoted\\" path\\\\name alpha\\013beta");
-                        runtime.exec("");
-                    }
-                }
-                """,
-              """
-                import java.io.IOException;
+                                        class A {
+                                            void method(Runtime runtime) throws IOException {
+                                                runtime.exec("cmd \\"quoted\\" path\\\\name alpha\\013beta");
+                                                runtime.exec("");
+                                            }
+                                        }
+                                        """,
+                                """
+                                        import java.io.IOException;
 
-                class A {
-                    void method(Runtime runtime) throws IOException {
-                        runtime.exec(new String[]{"cmd", "\\"quoted\\"", "path\\\\name", "alpha\\u000Bbeta"});
-                        runtime.exec("");
-                    }
-                }
-                """
-            ), 18)
+                                        class A {
+                                            void method(Runtime runtime) throws IOException {
+                                                runtime.exec(new String[]{"cmd", "\\"quoted\\"", "path\\\\name", "alpha\\u000Bbeta"});
+                                                runtime.exec("");
+                                            }
+                                        }
+                                        """
+                        ), 18)
         );
     }
 
     @Test
     void concatenatedRawStringsAsInput() {
         rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                import java.io.IOException;
+                version(
+                        //language=java
+                        java(
+                                """
+                                        import java.io.IOException;
 
-                class A {
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        Process process = runtime.exec("ls" + " " + "-a" + " " + "-l");
-                    }
-                }
-                """,
-              """
-                import java.io.IOException;
+                                        class A {
+                                            void method() throws IOException {
+                                                Runtime runtime = Runtime.getRuntime();
+                                                Process process = runtime.exec("ls" + " " + "-a" + " " + "-l");
+                                            }
+                                        }
+                                        """,
+                                """
+                                        import java.io.IOException;
 
-                class A {
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        Process process = runtime.exec(new String[]{"ls", "-a", "-l"});
-                    }
-                }
-                """
-            ), 18)
+                                        class A {
+                                            void method() throws IOException {
+                                                Runtime runtime = Runtime.getRuntime();
+                                                Process process = runtime.exec(new String[]{"ls", "-a", "-l"});
+                                            }
+                                        }
+                                        """
+                        ), 18)
         );
     }
 
     @Test
     void deprecatedMethod2() {
         rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                import java.io.IOException;
+                version(
+                        //language=java
+                        java(
+                                """
+                                        import java.io.IOException;
 
-                class A {
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        String[] envp = { "E1=1", "E2=2"};
-                        Process process = runtime.exec("ls -a -l", envp);
-                    }
-                }
-                """,
-              """
-                import java.io.IOException;
+                                        class A {
+                                            void method() throws IOException {
+                                                Runtime runtime = Runtime.getRuntime();
+                                                String[] envp = { "E1=1", "E2=2"};
+                                                Process process = runtime.exec("ls -a -l", envp);
+                                            }
+                                        }
+                                        """,
+                                """
+                                        import java.io.IOException;
 
-                class A {
-                    void method() throws IOException {
-                        Runtime runtime = Runtime.getRuntime();
-                        String[] envp = { "E1=1", "E2=2"};
-                        Process process = runtime.exec(new String[]{"ls", "-a", "-l"}, envp);
-                    }
-                }
-                """
-            ), 18)
+                                        class A {
+                                            void method() throws IOException {
+                                                Runtime runtime = Runtime.getRuntime();
+                                                String[] envp = { "E1=1", "E2=2"};
+                                                Process process = runtime.exec(new String[]{"ls", "-a", "-l"}, envp);
+                                            }
+                                        }
+                                        """
+                        ), 18)
         );
     }
 
     @Test
     void multipleInvocationsOfSameOverload() {
         rewriteRun(
-          version(
-            //language=java
-            java(
-              """
-                import java.io.IOException;
+                version(
+                        //language=java
+                        java(
+                                """
+                                        import java.io.IOException;
 
-                class A {
-                    void method(Runtime runtime, String command) throws IOException {
-                        runtime.exec("ls -a");
-                        runtime.exec("ls -l");
-                        runtime.exec(command);
-                    }
-                }
-                """,
-              """
-                import java.io.IOException;
+                                        class A {
+                                            void method(Runtime runtime, String command) throws IOException {
+                                                runtime.exec("ls -a");
+                                                runtime.exec("ls -l");
+                                                runtime.exec(command);
+                                            }
+                                        }
+                                        """,
+                                """
+                                        import java.io.IOException;
 
-                class A {
-                    void method(Runtime runtime, String command) throws IOException {
-                        runtime.exec(new String[]{"ls", "-a"});
-                        runtime.exec(new String[]{"ls", "-l"});
-                        runtime.exec(command);
-                    }
-                }
-                """
-            ), 18)
+                                        class A {
+                                            void method(Runtime runtime, String command) throws IOException {
+                                                runtime.exec(new String[]{"ls", "-a"});
+                                                runtime.exec(new String[]{"ls", "-l"});
+                                                runtime.exec(command);
+                                            }
+                                        }
+                                        """
+                        ), 18)
         );
     }
 
@@ -203,70 +203,70 @@ class ReplaceDeprecatedRuntimeExecMethodsTest implements RewriteTest {
         @Test
         void preservesDynamicCommandsAcrossAllOverloads() {
             rewriteRun(
-              version(
-                //language=java
-                java(
-                  """
-                    import java.io.File;
-                    import java.io.IOException;
+                    version(
+                            //language=java
+                            java(
+                                    """
+                                            import java.io.File;
+                                            import java.io.IOException;
 
-                    class B {
-                        void method() throws IOException {
-                            Runtime runtime = Runtime.getRuntime();
-                            String command = "  ls  -a\\t-l\\n\\r\\f ";
-                            String[] envp = { "E1=1", "E2=2"};
-                            File dir = new File("/tmp");
-                            Process process1 = runtime.exec(command);
-                            Process process2 = runtime.exec(command, envp);
-                            Process process3 = runtime.exec(command, envp, dir);
-                        }
-                    }
-                    """
-                ), 18)
+                                            class B {
+                                                void method() throws IOException {
+                                                    Runtime runtime = Runtime.getRuntime();
+                                                    String command = "  ls  -a\\t-l\\n\\r\\f ";
+                                                    String[] envp = { "E1=1", "E2=2"};
+                                                    File dir = new File("/tmp");
+                                                    Process process1 = runtime.exec(command);
+                                                    Process process2 = runtime.exec(command, envp);
+                                                    Process process3 = runtime.exec(command, envp, dir);
+                                                }
+                                            }
+                                            """
+                            ), 18)
             );
         }
 
         @Test
         void preservesMethodInvocationAsInput() {
             rewriteRun(
-              version(
-                //language=java
-                java(
-                  """
-                    import java.io.IOException;
+                    version(
+                            //language=java
+                            java(
+                                    """
+                                            import java.io.IOException;
 
-                    class B {
-                        String command() {
-                            return "ls -al";
-                        }
-                        void method() throws IOException {
-                            Runtime runtime = Runtime.getRuntime();
-                            Process process = runtime.exec(command());
-                        }
-                    }
-                    """
-                ), 18)
+                                            class B {
+                                                String command() {
+                                                    return "ls -al";
+                                                }
+                                                void method() throws IOException {
+                                                    Runtime runtime = Runtime.getRuntime();
+                                                    Process process = runtime.exec(command());
+                                                }
+                                            }
+                                            """
+                            ), 18)
             );
         }
 
         @Test
         void preservesConcatenationsWithDynamicParts() {
             rewriteRun(
-              version(
-                //language=java
-                java(
-                  """
-                    import java.io.IOException;
+                    version(
+                            //language=java
+                            java(
+                                    """
+                                            import java.io.IOException;
 
-                    class B {
-                        String options = "-a -l";
-                        void method() throws IOException {
-                            Runtime runtime = Runtime.getRuntime();
-                            Process process = runtime.exec("ls" + " " + options);
-                        }
-                    }
-                    """
-                ), 18)
+                                            class B {
+                                                String options = "-a -l";
+                                                void method() throws IOException {
+                                                    Runtime runtime = Runtime.getRuntime();
+                                                    Process process = runtime.exec("ls" + " " + options);
+                                                }
+                                            }
+                                            """
+                            ), 18)
             );
         }
 
@@ -274,86 +274,86 @@ class ReplaceDeprecatedRuntimeExecMethodsTest implements RewriteTest {
         @Test
         void doNotChangeIfUsingNewMethods() {
             rewriteRun(
-              version(
-                //language=java
-                java(
-                  """
-                    import java.io.File;
-                    import java.io.IOException;
+                    version(
+                            //language=java
+                            java(
+                                    """
+                                            import java.io.File;
+                                            import java.io.IOException;
 
-                    class A {
-                        void method() throws IOException {
-                            Runtime runtime = Runtime.getRuntime();
-                            String[] envp = { "E1=1", "E2=2"};
-                            File dir = new File("/tmp");
+                                            class A {
+                                                void method() throws IOException {
+                                                    Runtime runtime = Runtime.getRuntime();
+                                                    String[] envp = { "E1=1", "E2=2"};
+                                                    File dir = new File("/tmp");
 
-                            Process process1 = runtime.exec(new String[]{"ls", "-al"});
-                            Process process2 = runtime.exec(new String[]{"ls", "-al"}, envp);
-                            Process process3 = runtime.exec(new String[]{"ls", "-a", "-l"}, envp, dir);
-                        }
-                    }
-                    """
-                ), 18)
+                                                    Process process1 = runtime.exec(new String[]{"ls", "-al"});
+                                                    Process process2 = runtime.exec(new String[]{"ls", "-al"}, envp);
+                                                    Process process3 = runtime.exec(new String[]{"ls", "-a", "-l"}, envp, dir);
+                                                }
+                                            }
+                                            """
+                            ), 18)
             );
         }
 
         @Test
         void doNotChangeIfUnderJava18() {
             rewriteRun(
-              version(
-                //language=java
-                java(
-                  """
-                    import java.io.File;
-                    import java.io.IOException;
+                    version(
+                            //language=java
+                            java(
+                                    """
+                                            import java.io.File;
+                                            import java.io.IOException;
 
-                    class A {
-                        void method() throws IOException {
-                            Runtime runtime = Runtime.getRuntime();
-                            String[] envp = { "E1=1", "E2=2"};
-                            File dir = new File("/tmp");
+                                            class A {
+                                                void method() throws IOException {
+                                                    Runtime runtime = Runtime.getRuntime();
+                                                    String[] envp = { "E1=1", "E2=2"};
+                                                    File dir = new File("/tmp");
 
-                            Process process1 = runtime.exec("ls -al");
-                            Process process2 = runtime.exec("ls -al", envp);
-                            Process process3 = runtime.exec("ls -al", envp, dir);
-                        }
-                    }
-                    """
-                ), 17)
+                                                    Process process1 = runtime.exec("ls -al");
+                                                    Process process2 = runtime.exec("ls -al", envp);
+                                                    Process process3 = runtime.exec("ls -al", envp, dir);
+                                                }
+                                            }
+                                            """
+                            ), 17)
             );
         }
 
         @Test
         void doNotChangeKotlinFiles() {
             rewriteRun(
-              version(
-                //language=kotlin
-                kotlin(
-                  """
-                    class A {
-                        fun method() {
-                            val process = Runtime.getRuntime().exec("ls -a")
-                        }
-                    }
-                    """
-                ), 18)
+                    version(
+                            //language=kotlin
+                            kotlin(
+                                    """
+                                            class A {
+                                                fun method() {
+                                                    val process = Runtime.getRuntime().exec("ls -a")
+                                                }
+                                            }
+                                            """
+                            ), 18)
             );
         }
 
         @Test
         void javadoc() {
             rewriteRun(
-              version(
-                //language=java
-                java(
-                  """
-                    /**
-                     * @see java.lang.Runtime#exec(String, String[], java.io.File)
-                     */
-                    class B {
-                    }
-                    """
-               ), 18)
+                    version(
+                            //language=java
+                            java(
+                                    """
+                                            /**
+                                             * @see java.lang.Runtime#exec(String, String[], java.io.File)
+                                             */
+                                            class B {
+                                            }
+                                            """
+                            ), 18)
             );
         }
     }

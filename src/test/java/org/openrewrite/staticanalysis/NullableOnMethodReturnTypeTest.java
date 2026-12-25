@@ -36,254 +36,254 @@ class NullableOnMethodReturnTypeTest implements RewriteTest {
     @Test
     void nullableOnMethodReturnType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  @Nullable
-                  public String test() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  public @Nullable String test() {
-                      return null;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    @Nullable
+                                    public String test() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    public @Nullable String test() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void nestedType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package a;
-              public class B {
-                  public static class C {}
-              }
-              """,
-            SourceSpec::skip
-          ),
-          //language=java
-          java(
-            """
-              import a.B;
-              import org.openrewrite.internal.lang.Nullable;
+                //language=java
+                java(
+                        """
+                                package a;
+                                public class B {
+                                    public static class C {}
+                                }
+                                """,
+                        SourceSpec::skip
+                ),
+                //language=java
+                java(
+                        """
+                                import a.B;
+                                import org.openrewrite.internal.lang.Nullable;
 
-              public class Foo {
-                  @Nullable
-                  public B.C bar() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import a.B;
-              import org.openrewrite.internal.lang.Nullable;
+                                public class Foo {
+                                    @Nullable
+                                    public B.C bar() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import a.B;
+                                import org.openrewrite.internal.lang.Nullable;
 
-              public class Foo {
-                  public @Nullable B.C bar() {
-                      return null;
-                  }
-              }
-              """
-          )
+                                public class Foo {
+                                    public @Nullable B.C bar() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void moveNullableToArrayType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  @Nullable
-                  public String[] test() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  public String @Nullable[] test() {
-                      return null;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    @Nullable
+                                    public String[] test() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    public String @Nullable[] test() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void moveNullableToPrimitiveArrayType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  @Nullable
-                  public int[] test() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  public int @Nullable[] test() {
-                      return null;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    @Nullable
+                                    public int[] test() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    public int @Nullable[] test() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void moveNullableToMultiDimensionalArray() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  @Nullable
-                  public String[][] test() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  public String @Nullable[][] test() {
-                      return null;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    @Nullable
+                                    public String[][] test() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    public String @Nullable[][] test() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void moveTypeUseAnnotationToArrayType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package example;
+                //language=java
+                java(
+                        """
+                                package example;
 
-              import java.lang.annotation.ElementType;
-              import java.lang.annotation.Target;
+                                import java.lang.annotation.ElementType;
+                                import java.lang.annotation.Target;
 
-              @Target(ElementType.TYPE_USE)
-              public @interface Nullable {
-              }
-              """,
-            SourceSpec::skip
-          ),
-          //language=java
-          java(
-            """
-              package example;
+                                @Target(ElementType.TYPE_USE)
+                                public @interface Nullable {
+                                }
+                                """,
+                        SourceSpec::skip
+                ),
+                //language=java
+                java(
+                        """
+                                package example;
 
-              class Test {
-                  @Nullable
-                  public String[] value() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              package example;
+                                class Test {
+                                    @Nullable
+                                    public String[] value() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                package example;
 
-              class Test {
-                  public String @Nullable[] value() {
-                      return null;
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    public String @Nullable[] value() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void moveAnnotationTargetingBothMethodAndTypeUse() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package example;
+                //language=java
+                java(
+                        """
+                                package example;
 
-              import java.lang.annotation.ElementType;
-              import java.lang.annotation.Target;
+                                import java.lang.annotation.ElementType;
+                                import java.lang.annotation.Target;
 
-              @Target({ElementType.METHOD, ElementType.TYPE_USE})
-              public @interface Nullable {
-              }
-              """,
-            SourceSpec::skip
-          ),
-          //language=java
-          java(
-            """
-              package example;
+                                @Target({ElementType.METHOD, ElementType.TYPE_USE})
+                                public @interface Nullable {
+                                }
+                                """,
+                        SourceSpec::skip
+                ),
+                //language=java
+                java(
+                        """
+                                package example;
 
-              class Test {
-                  @Nullable
-                  public String[] value() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              package example;
+                                class Test {
+                                    @Nullable
+                                    public String[] value() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                package example;
 
-              class Test {
-                  public String @Nullable[] value() {
-                      return null;
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    public String @Nullable[] value() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void declarationOnlyAnnotationDoesNotBlockTypeUseAnnotation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  @javax.annotation.Nullable
-                  @org.jspecify.annotations.Nullable
-                  public String test() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  @javax.annotation.Nullable
-                  public @org.jspecify.annotations.Nullable String test() {
-                      return null;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    @javax.annotation.Nullable
+                                    @org.jspecify.annotations.Nullable
+                                    public String test() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    @javax.annotation.Nullable
+                                    public @org.jspecify.annotations.Nullable String test() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -293,214 +293,214 @@ class NullableOnMethodReturnTypeTest implements RewriteTest {
         @Test
         void dontTouchArguments() {
             rewriteRun(
-              java(
-                //language=java
-                """
-                  import org.openrewrite.internal.lang.Nullable;
-                  class Test {
-                      void test(@Nullable String s) {
-                      }
-                  }
-                  """
-              )
+                    java(
+                            //language=java
+                            """
+                                    import org.openrewrite.internal.lang.Nullable;
+                                    class Test {
+                                        void test(@Nullable String s) {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeForPackagePrivate() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.jspecify.annotations.Nullable;
+                    //language=java
+                    java(
+                            """
+                                    import org.jspecify.annotations.Nullable;
 
-                  class Test {
-                      @Nullable
-                      String test() {
-                          return null;
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        @Nullable
+                                        String test() {
+                                            return null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeForNullableElements() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.openrewrite.internal.lang.Nullable;
-                  class Test {
-                      public @Nullable String[] test() {
-                          return null;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    import org.openrewrite.internal.lang.Nullable;
+                                    class Test {
+                                        public @Nullable String[] test() {
+                                            return null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeForDeclarationOnlyAnnotation() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  package example;
+                    //language=java
+                    java(
+                            """
+                                    package example;
 
-                  import java.lang.annotation.ElementType;
-                  import java.lang.annotation.Target;
+                                    import java.lang.annotation.ElementType;
+                                    import java.lang.annotation.Target;
 
-                  @Target(ElementType.METHOD)
-                  public @interface Nullable {
-                  }
-                  """,
-                SourceSpec::skip
-              ),
-              //language=java
-              java(
-                """
-                  package example;
+                                    @Target(ElementType.METHOD)
+                                    public @interface Nullable {
+                                    }
+                                    """,
+                            SourceSpec::skip
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    package example;
 
-                  class Test {
-                      @Nullable
-                      public String scalar() {
-                          return null;
-                      }
+                                    class Test {
+                                        @Nullable
+                                        public String scalar() {
+                                            return null;
+                                        }
 
-                      @Nullable
-                      public String[] array() {
-                          return null;
-                      }
+                                        @Nullable
+                                        public String[] array() {
+                                            return null;
+                                        }
 
-                      @Nullable
-                      public String[][] multiDimensional() {
-                          return null;
-                      }
-                  }
-                  """
-              )
+                                        @Nullable
+                                        public String[][] multiDimensional() {
+                                            return null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeForAnnotationInModifierPosition() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  package example;
+                    //language=java
+                    java(
+                            """
+                                    package example;
 
-                  import java.lang.annotation.ElementType;
-                  import java.lang.annotation.Target;
+                                    import java.lang.annotation.ElementType;
+                                    import java.lang.annotation.Target;
 
-                  @Target(ElementType.METHOD)
-                  public @interface Nullable {
-                  }
-                  """,
-                SourceSpec::skip
-              ),
-              //language=java
-              java(
-                """
-                  package example;
+                                    @Target(ElementType.METHOD)
+                                    public @interface Nullable {
+                                    }
+                                    """,
+                            SourceSpec::skip
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    package example;
 
-                  class Test {
-                      public @Nullable String[] afterAllModifiers() {
-                          return null;
-                      }
+                                    class Test {
+                                        public @Nullable String[] afterAllModifiers() {
+                                            return null;
+                                        }
 
-                      public @Nullable static String[] betweenModifiers() {
-                          return null;
-                      }
-                  }
-                  """
-              )
+                                        public @Nullable static String[] betweenModifiers() {
+                                            return null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeForConstructor() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  package example;
+                    //language=java
+                    java(
+                            """
+                                    package example;
 
-                  import java.lang.annotation.ElementType;
-                  import java.lang.annotation.Target;
+                                    import java.lang.annotation.ElementType;
+                                    import java.lang.annotation.Target;
 
-                  @Target(ElementType.TYPE_USE)
-                  public @interface Nullable {
-                  }
-                  """,
-                SourceSpec::skip
-              ),
-              //language=java
-              java(
-                """
-                  package example;
+                                    @Target(ElementType.TYPE_USE)
+                                    public @interface Nullable {
+                                    }
+                                    """,
+                            SourceSpec::skip
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    package example;
 
-                  class Test {
-                      @Nullable
-                      public Test() {
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        @Nullable
+                                        public Test() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeForUnknownAnnotationType() {
             rewriteRun(
-              spec -> spec.typeValidationOptions(TypeValidation.none()),
-              //language=java
-              java(
-                """
-                  package example;
+                    spec -> spec.typeValidationOptions(TypeValidation.none()),
+                    //language=java
+                    java(
+                            """
+                                    package example;
 
-                  import com.unknown.Nullable;
+                                    import com.unknown.Nullable;
 
-                  class Test {
-                      @Nullable
-                      public String[] value() {
-                          return null;
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        @Nullable
+                                        public String[] value() {
+                                            return null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeForAnnotationWithoutTarget() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  package example;
+                    //language=java
+                    java(
+                            """
+                                    package example;
 
-                  public @interface Nullable {
-                  }
-                  """,
-                SourceSpec::skip
-              ),
-              //language=java
-              java(
-                """
-                  package example;
+                                    public @interface Nullable {
+                                    }
+                                    """,
+                            SourceSpec::skip
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    package example;
 
-                  class Test {
-                      @Nullable
-                      public String[] value() {
-                          return null;
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        @Nullable
+                                        public String[] value() {
+                                            return null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

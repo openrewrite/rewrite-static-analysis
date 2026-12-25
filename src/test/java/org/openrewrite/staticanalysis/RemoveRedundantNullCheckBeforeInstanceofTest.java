@@ -38,247 +38,247 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
     @Test
     void removeRedundantNullCheck() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s) {
-                      if (s != null && s instanceof String) {
-                          System.out.println("String value: " + s);
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo(String s) {
-                      if (s instanceof String) {
-                          System.out.println("String value: " + s);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo(String s) {
+                                        if (s != null && s instanceof String) {
+                                            System.out.println("String value: " + s);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo(String s) {
+                                        if (s instanceof String) {
+                                            System.out.println("String value: " + s);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preserveExistingVolatileFieldRewrites() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  volatile Object value;
+                java(
+                        """
+                                class A {
+                                    volatile Object value;
 
-                  boolean direct() {
-                      return value != null && value instanceof String;
-                  }
+                                    boolean direct() {
+                                        return value != null && value instanceof String;
+                                    }
 
-                  boolean qualified() {
-                      return null != this.value && this.value instanceof String;
-                  }
-              }
-              """,
-            """
-              class A {
-                  volatile Object value;
+                                    boolean qualified() {
+                                        return null != this.value && this.value instanceof String;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    volatile Object value;
 
-                  boolean direct() {
-                      return value instanceof String;
-                  }
+                                    boolean direct() {
+                                        return value instanceof String;
+                                    }
 
-                  boolean qualified() {
-                      return this.value instanceof String;
-                  }
-              }
-              """
-          )
+                                    boolean qualified() {
+                                        return this.value instanceof String;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void useThePlainGetterConventionWhenTheBodyIsNotVisible() {
         rewriteRun(
-          java(
-            """
-              interface Values {
-                  String getValue();
-              }
-              class A {
-                  boolean test(Values values) {
-                      return values.getValue() != null && values.getValue() instanceof String;
-                  }
-              }
-              """,
-            """
-              interface Values {
-                  String getValue();
-              }
-              class A {
-                  boolean test(Values values) {
-                      return values.getValue() instanceof String;
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                interface Values {
+                                    String getValue();
+                                }
+                                class A {
+                                    boolean test(Values values) {
+                                        return values.getValue() != null && values.getValue() instanceof String;
+                                    }
+                                }
+                                """,
+                        """
+                                interface Values {
+                                    String getValue();
+                                }
+                                class A {
+                                    boolean test(Values values) {
+                                        return values.getValue() instanceof String;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preserveAGetterWithALocalFieldRead() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  String value;
+                java(
+                        """
+                                class A {
+                                    String value;
 
-                  String getValue() {
-                      String result = value;
-                      return result;
-                  }
+                                    String getValue() {
+                                        String result = value;
+                                        return result;
+                                    }
 
-                  boolean test() {
-                      return getValue() != null && getValue() instanceof String;
-                  }
-              }
-              """,
-            """
-              class A {
-                  String value;
+                                    boolean test() {
+                                        return getValue() != null && getValue() instanceof String;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    String value;
 
-                  String getValue() {
-                      String result = value;
-                      return result;
-                  }
+                                    String getValue() {
+                                        String result = value;
+                                        return result;
+                                    }
 
-                  boolean test() {
-                      return getValue() instanceof String;
-                  }
-              }
-              """
-          )
+                                    boolean test() {
+                                        return getValue() instanceof String;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preservePlainMethodsRegardlessOfTheirName() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  Object value;
+                java(
+                        """
+                                class A {
+                                    Object value;
 
-                  Object value() {
-                      return value;
-                  }
+                                    Object value() {
+                                        return value;
+                                    }
 
-                  Object value(int ignored) {
-                      return value;
-                  }
+                                    Object value(int ignored) {
+                                        return value;
+                                    }
 
-                  boolean test() {
-                      return value() != null && value() instanceof String;
-                  }
+                                    boolean test() {
+                                        return value() != null && value() instanceof String;
+                                    }
 
-                  boolean withArgument() {
-                      return value(0) != null && value(0) instanceof String;
-                  }
-              }
-              """,
-            """
-              class A {
-                  Object value;
+                                    boolean withArgument() {
+                                        return value(0) != null && value(0) instanceof String;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    Object value;
 
-                  Object value() {
-                      return value;
-                  }
+                                    Object value() {
+                                        return value;
+                                    }
 
-                  Object value(int ignored) {
-                      return value;
-                  }
+                                    Object value(int ignored) {
+                                        return value;
+                                    }
 
-                  boolean test() {
-                      return value() instanceof String;
-                  }
+                                    boolean test() {
+                                        return value() instanceof String;
+                                    }
 
-                  boolean withArgument() {
-                      return value(0) instanceof String;
-                  }
-              }
-              """
-          )
+                                    boolean withArgument() {
+                                        return value(0) instanceof String;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preserveImplicitRecordAccessors() {
         rewriteRun(
-          java(
-            """
-              record R(Object value) {
-                  boolean test() {
-                      return value() != null && value() instanceof String;
-                  }
-              }
-              """,
-            """
-              record R(Object value) {
-                  boolean test() {
-                      return value() instanceof String;
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                record R(Object value) {
+                                    boolean test() {
+                                        return value() != null && value() instanceof String;
+                                    }
+                                }
+                                """,
+                        """
+                                record R(Object value) {
+                                    boolean test() {
+                                        return value() instanceof String;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preserveRecordAccessorsFromTheClassPath() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn("record R(Object value) {}")),
-          java(
-            """
-              class A {
-                  boolean test(R record) {
-                      return record.value() != null && record.value() instanceof String;
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean test(R record) {
-                      return record.value() instanceof String;
-                  }
-              }
-              """
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn("record R(Object value) {}")),
+                java(
+                        """
+                                class A {
+                                    boolean test(R record) {
+                                        return record.value() != null && record.value() instanceof String;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean test(R record) {
+                                        return record.value() instanceof String;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeRedundantNullCheckWithNullOnLeft() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(Object obj) {
-                      if (null != obj && obj instanceof String) {
-                          System.out.println("String value: " + obj);
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo(Object obj) {
-                      if (obj instanceof String) {
-                          System.out.println("String value: " + obj);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo(Object obj) {
+                                        if (null != obj && obj instanceof String) {
+                                            System.out.println("String value: " + obj);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo(Object obj) {
+                                        if (obj instanceof String) {
+                                            System.out.println("String value: " + obj);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -286,138 +286,138 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
     @Test
     void removeRedundantNullCheckWithMethodInvocation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo() {
-                      if (getValue() != null && getValue() instanceof String) {
-                          System.out.println("String value");
-                      }
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo() {
+                                        if (getValue() != null && getValue() instanceof String) {
+                                            System.out.println("String value");
+                                        }
+                                    }
 
-                  String getValue() {
-                      return "test";
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo() {
-                      if (getValue() instanceof String) {
-                          System.out.println("String value");
-                      }
-                  }
+                                    String getValue() {
+                                        return "test";
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo() {
+                                        if (getValue() instanceof String) {
+                                            System.out.println("String value");
+                                        }
+                                    }
 
-                  String getValue() {
-                      return "test";
-                  }
-              }
-              """
-          )
+                                    String getValue() {
+                                        return "test";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeRedundantNullCheckWithFieldAccess() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  String field;
+                //language=java
+                java(
+                        """
+                                class A {
+                                    String field;
 
-                  void foo() {
-                      if (this.field != null && this.field instanceof String) {
-                          System.out.println("String value: " + this.field);
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  String field;
+                                    void foo() {
+                                        if (this.field != null && this.field instanceof String) {
+                                            System.out.println("String value: " + this.field);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    String field;
 
-                  void foo() {
-                      if (this.field instanceof String) {
-                          System.out.println("String value: " + this.field);
-                      }
-                  }
-              }
-              """
-          )
+                                    void foo() {
+                                        if (this.field instanceof String) {
+                                            System.out.println("String value: " + this.field);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeRedundantNullCheckWithTwoVariables() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(String s, Object obj) {
-                      if (s != null && s instanceof String && obj != null && obj instanceof String) {
-                          System.out.println("Both are strings");
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo(String s, Object obj) {
-                      if (s instanceof String && obj instanceof String) {
-                          System.out.println("Both are strings");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo(String s, Object obj) {
+                                        if (s != null && s instanceof String && obj != null && obj instanceof String) {
+                                            System.out.println("Both are strings");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo(String s, Object obj) {
+                                        if (s instanceof String && obj instanceof String) {
+                                            System.out.println("Both are strings");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void partialRemovalWithMixedConditions() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(Object a, Object b, Object c) {
-                      if (a != null && a instanceof String && b != null && c instanceof Integer) {
-                          System.out.println("Only first null check is redundant");
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo(Object a, Object b, Object c) {
-                      if (a instanceof String && b != null && c instanceof Integer) {
-                          System.out.println("Only first null check is redundant");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo(Object a, Object b, Object c) {
+                                        if (a != null && a instanceof String && b != null && c instanceof Integer) {
+                                            System.out.println("Only first null check is redundant");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo(Object a, Object b, Object c) {
+                                        if (a instanceof String && b != null && c instanceof Integer) {
+                                            System.out.println("Only first null check is redundant");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeOnlySequentialNullChecks() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo(Object a, Object b) {
-                      if (a != null && b != null && a instanceof String && b instanceof Integer) {
-                          System.out.println("Both null checks are redundant");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo(Object a, Object b) {
+                                        if (a != null && b != null && a instanceof String && b instanceof Integer) {
+                                            System.out.println("Both null checks are redundant");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -427,327 +427,327 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
         @Test
         void retainEffectfulRepeatedCalls() {
             rewriteRun(
-              java(
-                """
-                  class A {
-                      int calls;
+                    java(
+                            """
+                                    class A {
+                                        int calls;
 
-                      Object next() {
-                          return ++calls == 1 ? "expected" : null;
-                      }
+                                        Object next() {
+                                            return ++calls == 1 ? "expected" : null;
+                                        }
 
-                      boolean direct() {
-                          return next() != null && next() instanceof String;
-                      }
+                                        boolean direct() {
+                                            return next() != null && next() instanceof String;
+                                        }
 
-                      boolean reversed() {
-                          return null != next() && next() instanceof String;
-                      }
+                                        boolean reversed() {
+                                            return null != next() && next() instanceof String;
+                                        }
 
-                      boolean chained(boolean enabled) {
-                          return enabled && next() != null && next() instanceof String;
-                      }
-                  }
-                  """
-              )
+                                        boolean chained(boolean enabled) {
+                                            return enabled && next() != null && next() instanceof String;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainEffectfulFieldQualifiers() {
             rewriteRun(
-              java(
-                """
-                  class A {
-                      int calls;
-                      Object value;
+                    java(
+                            """
+                                    class A {
+                                        int calls;
+                                        Object value;
 
-                      A next() {
-                          calls++;
-                          return this;
-                      }
+                                        A next() {
+                                            calls++;
+                                            return this;
+                                        }
 
-                      boolean test() {
-                          return next().value != null && next().value instanceof String;
-                      }
-                  }
-                  """
-              )
+                                        boolean test() {
+                                            return next().value != null && next().value instanceof String;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainImplicitToStringCalls() {
             rewriteRun(
-              java(
-                """
-                  class A {
-                      boolean test(Object value) {
-                          return (value + "") != null && (value + "") instanceof String;
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class A {
+                                        boolean test(Object value) {
+                                            return (value + "") != null && (value + "") instanceof String;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainGettersWhoseVisibleBodyHasEffects() {
             rewriteRun(
-              java(
-                """
-                  class A {
-                      int calls;
+                    java(
+                            """
+                                    class A {
+                                        int calls;
 
-                      String getValue() {
-                          calls++;
-                          return "expected";
-                      }
+                                        String getValue() {
+                                            calls++;
+                                            return "expected";
+                                        }
 
-                      boolean test() {
-                          return getValue() != null && getValue() instanceof String;
-                      }
-                  }
-                  """
-              )
+                                        boolean test() {
+                                            return getValue() != null && getValue() instanceof String;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainEffectfulExplicitRecordAccessors() {
             rewriteRun(
-              java(
-                """
-                  record R(Object value) {
-                      static int calls;
+                    java(
+                            """
+                                    record R(Object value) {
+                                        static int calls;
 
-                      public Object value() {
-                          calls++;
-                          return value;
-                      }
+                                        public Object value() {
+                                            calls++;
+                                            return value;
+                                        }
 
-                      boolean test() {
-                          return value() != null && value() instanceof String;
-                      }
-                  }
-                  """
-              )
+                                        boolean test() {
+                                            return value() != null && value() instanceof String;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainUnknownNonGetterCalls() {
             rewriteRun(
-              java(
-                """
-                  interface Values {
-                      Object next();
-                  }
-                  class A {
-                      boolean test(Values values) {
-                          return values.next() != null && values.next() instanceof String;
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    interface Values {
+                                        Object next();
+                                    }
+                                    class A {
+                                        boolean test(Values values) {
+                                            return values.next() != null && values.next() instanceof String;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenDifferentVariables() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(String s, Object obj) {
-                          if (s != null && obj instanceof String) {
-                              System.out.println("String value");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(String s, Object obj) {
+                                            if (s != null && obj instanceof String) {
+                                                System.out.println("String value");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenNotNullCheck() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(String s) {
-                          if (s == null && s instanceof String) {
-                              System.out.println("String value");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(String s) {
+                                            if (s == null && s instanceof String) {
+                                                System.out.println("String value");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenNotInstanceofCheck() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(String s) {
-                          if (s != null && s.length() > 0) {
-                              System.out.println("String value");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(String s) {
+                                            if (s != null && s.length() > 0) {
+                                                System.out.println("String value");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenOnlyInstanceofCheck() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(String s) {
-                          if (s instanceof String) {
-                              System.out.println("String value");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(String s) {
+                                            if (s instanceof String) {
+                                                System.out.println("String value");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenOrOperator() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(String s) {
-                          if (s != null || s instanceof String) {
-                              System.out.println("String value");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(String s) {
+                                            if (s != null || s instanceof String) {
+                                                System.out.println("String value");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenWrongOrder() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(String s) {
-                          if (s instanceof String && s != null) {
-                              System.out.println("String value");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(String s) {
+                                            if (s instanceof String && s != null) {
+                                                System.out.println("String value");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenNullCheckForDifferentVariable() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(String s, Object obj) {
-                          if (s != null && obj instanceof String) {
-                              System.out.println("Mixed check");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(String s, Object obj) {
+                                            if (s != null && obj instanceof String) {
+                                                System.out.println("Mixed check");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenMultipleInstanceofWithoutMatchingNullChecks() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(Object a, Object b, Object c) {
-                          if (a instanceof String && b instanceof Integer && c != null) {
-                              System.out.println("Mixed types");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(Object a, Object b, Object c) {
+                                            if (a instanceof String && b instanceof Integer && c != null) {
+                                                System.out.println("Mixed types");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenNullCheckBetweenUnrelatedInstanceof() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(Object a, Object b, Object c) {
-                          if (a instanceof String && b != null && c instanceof Integer) {
-                              System.out.println("Null check for different variable");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(Object a, Object b, Object c) {
+                                            if (a instanceof String && b != null && c instanceof Integer) {
+                                                System.out.println("Null check for different variable");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenComplexMixedConditions() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(String s, Object obj, Integer num) {
-                          if (s instanceof String && obj != null && num instanceof Integer && obj.hashCode() > 0) {
-                              System.out.println("Complex condition");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(String s, Object obj, Integer num) {
+                                            if (s instanceof String && obj != null && num instanceof Integer && obj.hashCode() > 0) {
+                                                System.out.println("Complex condition");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenNullCheckAfterInstanceof() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      void foo(Object a, Object b) {
-                          if (a instanceof String && b instanceof Integer && a != null && b != null) {
-                              System.out.println("Null checks after instanceof");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        void foo(Object a, Object b) {
+                                            if (a instanceof String && b instanceof Integer && a != null && b != null) {
+                                                System.out.println("Null checks after instanceof");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -755,18 +755,18 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
         @Test
         void kotlinIsNotInstanceOf() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                  class A {
-                    fun foo(s: Object?) {
-                      if (s != null && s !is String) {
-                        println("Not null nor String")
-                      }
-                    }
-                  }
-                  """
-              )
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    class A {
+                                      fun foo(s: Object?) {
+                                        if (s != null && s !is String) {
+                                          println("Not null nor String")
+                                        }
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
     }

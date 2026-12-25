@@ -32,30 +32,30 @@ class RemoveRedundantTypeCastMemberSelectionTest implements RewriteTest {
     @Test
     void retainSubclassCastSelectingChildOnlyFieldInInitializer() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Parent {
-              }
+                //language=java
+                java(
+                        """
+                                class Parent {
+                                }
 
-              class Child extends Parent {
-                  private final Parent delegate;
+                                class Child extends Parent {
+                                    private final Parent delegate;
 
-                  Child(Parent delegate) {
-                      this.delegate = delegate;
-                  }
+                                    Child(Parent delegate) {
+                                        this.delegate = delegate;
+                                    }
 
-                  Parent otherDelegate(Parent rawOther) {
-                      if (!(rawOther instanceof Child)) {
-                          throw new IllegalStateException();
-                      }
+                                    Parent otherDelegate(Parent rawOther) {
+                                        if (!(rawOther instanceof Child)) {
+                                            throw new IllegalStateException();
+                                        }
 
-                      final Parent otherDelegate = ((Child) rawOther).delegate;
-                      return otherDelegate;
-                  }
-              }
-              """
-          )
+                                        final Parent otherDelegate = ((Child) rawOther).delegate;
+                                        return otherDelegate;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

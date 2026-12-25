@@ -101,8 +101,8 @@ public class CovariantEquals extends Recipe {
                 }
 
                 return JavaTemplate.builder("@Override\npublic boolean equals(Object obj) {\n" +
-                                "    return obj instanceof #{} && equals((#{}) obj);\n" +
-                                "}")
+                        "    return obj instanceof #{} && equals((#{}) obj);\n" +
+                        "}")
                         .contextSensitive()
                         .build()
                         .apply(updateCursor(cd), covariant.getCoordinates().after(), cd.getSimpleName(), cd.getSimpleName());

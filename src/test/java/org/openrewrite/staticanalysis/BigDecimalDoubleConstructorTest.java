@@ -39,32 +39,33 @@ class BigDecimalDoubleConstructorTest implements RewriteTest {
     @Test
     void bigDecimalDoubleConstructor() {
         rewriteRun(
-          java(
-            """
-            import java.math.BigDecimal;
-            class Test {
-                void test(double d) {
-                    BigDecimal bd = new BigDecimal(1.0);
-                    BigDecimal bd2 = new BigDecimal(d);
-                }
-            }
-            """,
-            """
-            import java.math.BigDecimal;
-            class Test {
-                void test(double d) {
-                    BigDecimal bd = BigDecimal.valueOf(1.0);
-                    BigDecimal bd2 = BigDecimal.valueOf(d);
-                }
-            }
-            """
-          )
+                java(
+                        """
+                                import java.math.BigDecimal;
+                                class Test {
+                                    void test(double d) {
+                                        BigDecimal bd = new BigDecimal(1.0);
+                                        BigDecimal bd2 = new BigDecimal(d);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.math.BigDecimal;
+                                class Test {
+                                    void test(double d) {
+                                        BigDecimal bd = BigDecimal.valueOf(1.0);
+                                        BigDecimal bd2 = BigDecimal.valueOf(d);
+                                    }
+                                }
+                                """
+                )
         );
     }
+
     @Test
     void exactBinaryValueAndScaleDifferFromDecimalRoundTrip() {
         assertThat(new BigDecimal(0.1)).isEqualTo(
-          new BigDecimal("0.1000000000000000055511151231257827021181583404541015625"));
+                new BigDecimal("0.1000000000000000055511151231257827021181583404541015625"));
         assertThat(valueOf(0.1)).isEqualTo(new BigDecimal("0.1"));
         assertThat(new BigDecimal(0.1)).isGreaterThan(valueOf(0.1));
         assertThat(new BigDecimal(1.0).scale()).isZero();

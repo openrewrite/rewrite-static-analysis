@@ -91,8 +91,8 @@ public class SimplifyConstantIfBranchExecution extends Recipe {
 
         private static boolean isEmpty(Statement statement) {
             return statement instanceof J.Block &&
-                   ((J.Block) statement).getStatements().isEmpty() &&
-                   ((J.Block) statement).getEnd().getComments().isEmpty();
+                    ((J.Block) statement).getStatements().isEmpty() &&
+                    ((J.Block) statement).getEnd().getComments().isEmpty();
         }
 
         @SuppressWarnings("unchecked")
@@ -100,8 +100,8 @@ public class SimplifyConstantIfBranchExecution extends Recipe {
             E ex1 = (E) new UnnecessaryParenthesesVisitor<>().visitNonNull(expression, ctx, c.getParentOrThrow());
             ex1 = (E) new SimplifyBooleanExpressionVisitor().visitNonNull(ex1, ctx, c.getParentTreeCursor());
             if (expression == ex1 ||
-                J.Literal.isLiteralValue(ex1, Boolean.FALSE) ||
-                J.Literal.isLiteralValue(ex1, Boolean.TRUE)) {
+                    J.Literal.isLiteralValue(ex1, Boolean.FALSE) ||
+                    J.Literal.isLiteralValue(ex1, Boolean.TRUE)) {
                 return ex1;
             }
             return cleanupBooleanExpression(ex1, c, ctx);
@@ -111,7 +111,7 @@ public class SimplifyConstantIfBranchExecution extends Recipe {
         public J visitIf(J.If if_, ExecutionContext ctx) {
             J.If if__ = (J.If) super.visitIf(if_, ctx);
             if (if_.getElsePart() != null && if_.getElsePart().getBody() instanceof J.If &&
-                if__.getElsePart() != null && isEmpty(if__.getElsePart().getBody())) {
+                    if__.getElsePart() != null && isEmpty(if__.getElsePart().getBody())) {
                 // An `else if` that was simplified away
                 if__ = if__.withElsePart(null);
             }

@@ -201,12 +201,12 @@ public class TernaryOperatorsShouldNotBeNested extends Recipe {
         @Override
         public J visitTernary(final J.Ternary ternary, final ExecutionContext ctx) {
             return findConditionIdentifier(ternary).map(switchVar -> {
-                        List<J.Ternary> nestList = findNestedTernaries(ternary, switchVar);
-                        if (nestList.size() < 2 || !keepsBranchValues(ternary, null)) {
-                            return null;
-                        }
-                        return autoFormat(toSwitch(switchVar, nestList, ternary.getType()), ctx);
-                    }).map(J.class::cast)
+                List<J.Ternary> nestList = findNestedTernaries(ternary, switchVar);
+                if (nestList.size() < 2 || !keepsBranchValues(ternary, null)) {
+                    return null;
+                }
+                return autoFormat(toSwitch(switchVar, nestList, ternary.getType()), ctx);
+            }).map(J.class::cast)
                     .orElseGet(() -> super.visitTernary(ternary, ctx));
         }
 

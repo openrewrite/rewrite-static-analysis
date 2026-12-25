@@ -103,8 +103,8 @@ public class FindNewExceptionWithoutCause extends Recipe {
                         break;
                     }
                     if (v instanceof J.Try || v instanceof J.Lambda || v instanceof J.MethodDeclaration ||
-                        v instanceof J.ClassDeclaration ||
-                        (v instanceof J.NewClass && ((J.NewClass) v).getBody() != null)) {
+                            v instanceof J.ClassDeclaration ||
+                            (v instanceof J.NewClass && ((J.NewClass) v).getBody() != null)) {
                         break;
                     }
                 }

@@ -40,47 +40,47 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
     @Test
     void renamePrivateMembers() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private int DoChange = 10;
-                  public int DoNotChangePublicMember;
-                  int DoNotChangeDefaultMember;
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private int DoChange = 10;
+                                    public int DoNotChangePublicMember;
+                                    int DoNotChangeDefaultMember;
 
-                  public int getTen() {
-                      return DoChange;
-                  }
+                                    public int getTen() {
+                                        return DoChange;
+                                    }
 
-                  public int getTwenty() {
-                      return this.DoChange * 2;
-                  }
+                                    public int getTwenty() {
+                                        return this.DoChange * 2;
+                                    }
 
-                  public int getThirty() {
-                      return DoChange * 3;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  private int doChange = 10;
-                  public int DoNotChangePublicMember;
-                  int DoNotChangeDefaultMember;
+                                    public int getThirty() {
+                                        return DoChange * 3;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private int doChange = 10;
+                                    public int DoNotChangePublicMember;
+                                    int DoNotChangeDefaultMember;
 
-                  public int getTen() {
-                      return doChange;
-                  }
+                                    public int getTen() {
+                                        return doChange;
+                                    }
 
-                  public int getTwenty() {
-                      return this.doChange * 2;
-                  }
+                                    public int getTwenty() {
+                                        return this.doChange * 2;
+                                    }
 
-                  public int getThirty() {
-                      return doChange * 3;
-                  }
-              }
-              """
-          )
+                                    public int getThirty() {
+                                        return doChange * 3;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -88,19 +88,19 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
     @Test
     void upperSnakeToLowerCamel() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private String D_TYPE_CONNECT = "";
-              }
-              """,
-            """
-              class Test {
-                  private String dTypeConnect = "";
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private String D_TYPE_CONNECT = "";
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private String dTypeConnect = "";
+                                }
+                                """
+                )
         );
     }
 
@@ -108,251 +108,251 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
     @Test
     void doesNotRenameAssociatedIdentifiers() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private static String MY_STRING = "VAR";
-                  void doSomething() {
-                      MY_STRING.toLowerCase();
-                      AB.INNER_STRING.toLowerCase();
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private static String MY_STRING = "VAR";
+                                    void doSomething() {
+                                        MY_STRING.toLowerCase();
+                                        AB.INNER_STRING.toLowerCase();
+                                    }
 
-                  private static class AB {
-                      private static String INNER_STRING = "var";
-                      void doSomething() {
-                          MY_STRING.toLowerCase();
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  private static String myString = "VAR";
-                  void doSomething() {
-                      myString.toLowerCase();
-                      AB.INNER_STRING.toLowerCase();
-                  }
+                                    private static class AB {
+                                        private static String INNER_STRING = "var";
+                                        void doSomething() {
+                                            MY_STRING.toLowerCase();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private static String myString = "VAR";
+                                    void doSomething() {
+                                        myString.toLowerCase();
+                                        AB.INNER_STRING.toLowerCase();
+                                    }
 
-                  private static class AB {
-                      private static String INNER_STRING = "var";
-                      void doSomething() {
-                          myString.toLowerCase();
-                      }
-                  }
-              }
-              """
-          )
+                                    private static class AB {
+                                        private static String INNER_STRING = "var";
+                                        void doSomething() {
+                                            myString.toLowerCase();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeInheritedFields() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  public int _inheritedField_ = 0;
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Test extends A {
-                  private int _inheritedField_ = super._inheritedField_;
-              }
-              """,
-            """
-              class Test extends A {
-                  private int inheritedField = super._inheritedField_;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    public int _inheritedField_ = 0;
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class Test extends A {
+                                    private int _inheritedField_ = super._inheritedField_;
+                                }
+                                """,
+                        """
+                                class Test extends A {
+                                    private int inheritedField = super._inheritedField_;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void renameWithFieldAccess() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class ClassWithPublicField {
-                  public int publicField = 10;
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Test {
-                  private ClassWithPublicField DoChange = new ClassWithPublicField();
+                //language=java
+                java(
+                        """
+                                class ClassWithPublicField {
+                                    public int publicField = 10;
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private ClassWithPublicField DoChange = new ClassWithPublicField();
 
-                  public int getTen() {
-                      return DoChange.publicField;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  private ClassWithPublicField doChange = new ClassWithPublicField();
+                                    public int getTen() {
+                                        return DoChange.publicField;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private ClassWithPublicField doChange = new ClassWithPublicField();
 
-                  public int getTen() {
-                      return doChange.publicField;
-                  }
-              }
-              """
-          )
+                                    public int getTen() {
+                                        return doChange.publicField;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void renameUsageInInnerClasses() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private int DoChange = 10;
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private int DoChange = 10;
 
-                  private class InnerClass{
-                      private int test = DoChange + 1;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  private int doChange = 10;
+                                    private class InnerClass{
+                                        private int test = DoChange + 1;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private int doChange = 10;
 
-                  private class InnerClass{
-                      private int test = doChange + 1;
-                  }
-              }
-              """
-          )
+                                    private class InnerClass{
+                                        private int test = doChange + 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handleStaticMethods() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private int _variable;
-                  public static A getInstance(){
-                      A a = new A();
-                      a._variable = 12;
-                      return a;
-                  }
-              }
-              """,
-            """
-              class A {
-                  private int variable;
-                  public static A getInstance(){
-                      A a = new A();
-                      a.variable = 12;
-                      return a;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private int _variable;
+                                    public static A getInstance(){
+                                        A a = new A();
+                                        a._variable = 12;
+                                        return a;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private int variable;
+                                    public static A getInstance(){
+                                        A a = new A();
+                                        a.variable = 12;
+                                        return a;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void renameFinalMembers() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private final int _final_variable = 0;
-                  private static int _static_variable;
-                  private static final int DO_NOT_CHANGE = 0;
-              }
-              """,
-            """
-              class A {
-                  private final int finalVariable = 0;
-                  private static int staticVariable;
-                  private static final int DO_NOT_CHANGE = 0;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private final int _final_variable = 0;
+                                    private static int _static_variable;
+                                    private static final int DO_NOT_CHANGE = 0;
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final int finalVariable = 0;
+                                    private static int staticVariable;
+                                    private static final int DO_NOT_CHANGE = 0;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void renameWhenSameMethodExists() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private boolean _hasMethod;
-                  public boolean hasMethod() {
-                      return _hasMethod;
-                  }
-              }
-              """,
-            """
-              class A {
-                  private boolean hasMethod;
-                  public boolean hasMethod() {
-                      return hasMethod;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private boolean _hasMethod;
+                                    public boolean hasMethod() {
+                                        return _hasMethod;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private boolean hasMethod;
+                                    public boolean hasMethod() {
+                                        return hasMethod;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void markConstantsStatic() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                private final int CONSTANT = 42;
-              }
-              """,
-            """
-              class A {
-                private static final int CONSTANT = 42;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                  private final int CONSTANT = 42;
+                                }
+                                """,
+                        """
+                                class A {
+                                  private static final int CONSTANT = 42;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void leaveNonConstantsNonStatic() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                private final int CONSTANT = getFortyTwo();
-                private int getFortyTwo() {
-                  return 42;
-                }
-              }
-              """,
-            """
-              class A {
-                private final int constant = getFortyTwo();
-                private int getFortyTwo() {
-                  return 42;
-                }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                  private final int CONSTANT = getFortyTwo();
+                                  private int getFortyTwo() {
+                                    return 42;
+                                  }
+                                }
+                                """,
+                        """
+                                class A {
+                                  private final int constant = getFortyTwo();
+                                  private int getFortyTwo() {
+                                    return 42;
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -361,14 +361,14 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
         @Test
         void lowerCaseWithLeadingDollarCharacter() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      private String $t = "";
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        private String $t = "";
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -376,174 +376,174 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
         @Test
         void renameBesideAnUnrelatedLocalOfTheNewName() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private final String _var = "";
-                      private void a() {
-                          if (true) {
-                              Thread t = new Thread() {
-                                  public void run() {
-                                      String var = "a";
-                                  }
-                              };
-                          }
-                      }
-                  }
-                  """,
-                """
-                  class A {
-                      private final String var = "";
-                      private void a() {
-                          if (true) {
-                              Thread t = new Thread() {
-                                  public void run() {
-                                      String var = "a";
-                                  }
-                              };
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private final String _var = "";
+                                        private void a() {
+                                            if (true) {
+                                                Thread t = new Thread() {
+                                                    public void run() {
+                                                        String var = "a";
+                                                    }
+                                                };
+                                            }
+                                        }
+                                    }
+                                    """,
+                            """
+                                    class A {
+                                        private final String var = "";
+                                        private void a() {
+                                            if (true) {
+                                                Thread t = new Thread() {
+                                                    public void run() {
+                                                        String var = "a";
+                                                    }
+                                                };
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeStaticImports() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  package p;
-                  public class B {
-                      public static int _staticImport_ = 0;
-                  }
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  import static p.B._staticImport_;
+                    //language=java
+                    java(
+                            """
+                                    package p;
+                                    public class B {
+                                        public static int _staticImport_ = 0;
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    import static p.B._staticImport_;
 
-                  class Test {
-                      private int member = _staticImport_;
-                  }
-                  """
-              )
+                                    class Test {
+                                        private int member = _staticImport_;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeIfToNameExists() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int test_value;
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int test_value;
 
-                      public int addTen(int testValue) {
-                          return test_value + testValue;
-                      }
-                  }
-                  """
-              )
+                                        public int addTen(int testValue) {
+                                            return test_value + testValue;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeExistsInOnlyOneMethod() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      private int DoNoTChange;
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        private int DoNoTChange;
 
-                      public int addTwenty(String doNoTChange) {
-                          return DoNoTChange + 20;
-                      }
-                      public int addTen(String value) {
-                          return DoNoTChange + 10;
-                      }
-                  }
-                  """
-              )
+                                        public int addTwenty(String doNoTChange) {
+                                            return DoNoTChange + 20;
+                                        }
+                                        public int addTen(String value) {
+                                            return DoNoTChange + 10;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRenameInnerClassesMembers() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      private int test = new InnerClass().DoNotChange + new InnerClass().DoNotChange2;
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        private int test = new InnerClass().DoNotChange + new InnerClass().DoNotChange2;
 
-                      private class InnerClass{
-                          public int DoNotChange = 10;
-                          private int DoNotChange2 = 10;
-                      }
-                  }
-                  """
-              )
+                                        private class InnerClass{
+                                            public int DoNotChange = 10;
+                                            private int DoNotChange2 = 10;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRenameAnonymousInnerClasses() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  interface Book{}
-                  """
-              ),
-              //language=java
-              java(
-                """
-                  class B {
-                      B(){
-                          new Book() {
-                            private String DoChange;
+                    //language=java
+                    java(
+                            """
+                                    interface Book{}
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    class B {
+                                        B(){
+                                            new Book() {
+                                              private String DoChange;
 
-                            @Override
-                            public String toString() {
-                              return DoChange;
-                            }
-                          };
-                      }
-                  }
-                  """
-              )
+                                              @Override
+                                              public String toString() {
+                                                return DoChange;
+                                              }
+                                            };
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void renameBesideAParameterOfTheOldName() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private int _variable;
-                      public void getInstance(int _variable) {
-                          this._variable = _variable;
-                      }
-                  }
-                  """,
-                """
-                  class A {
-                      private int variable;
-                      public void getInstance(int _variable) {
-                          this.variable = _variable;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private int _variable;
+                                        public void getInstance(int _variable) {
+                                            this._variable = _variable;
+                                        }
+                                    }
+                                    """,
+                            """
+                                    class A {
+                                        private int variable;
+                                        public void getInstance(int _variable) {
+                                            this.variable = _variable;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -551,17 +551,17 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
         @Test
         void doNotRenameUnderscoreNumber() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private boolean _20th;
-                       public boolean method() {
-                           return _20th;
-                       }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private boolean _20th;
+                                         public boolean method() {
+                                             return _20th;
+                                         }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -569,17 +569,17 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
         @Test
         void doNotRenameUnderscoresOnly() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      private boolean __;
-                       public boolean method() {
-                           return __;
-                       }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        private boolean __;
+                                         public boolean method() {
+                                             return __;
+                                         }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -587,28 +587,28 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
         @Test
         void recordCompactConstructor() {
             rewriteRun(
-              spec -> spec.beforeRecipe(cu -> {
-                  var javaRuntimeVersion = System.getProperty("java.runtime.version");
-                  var javaVendor = System.getProperty("java.vm.vendor");
-                  if (new JavaVersion(UUID.randomUUID(), javaRuntimeVersion, javaVendor, javaRuntimeVersion, javaRuntimeVersion).getMajorVersion() != 17) {
-                      spec.recipe(Recipe.noop());
-                  }
-              }),
-              //language=java
-              java(
-                """
-                  public record MyRecord(
-                     boolean bar,
-                     String foo
-                  ) {
-                     public MyRecord {
-                        if (foo == null) {
-                            foo = "defaultValue";
+                    spec -> spec.beforeRecipe(cu -> {
+                        var javaRuntimeVersion = System.getProperty("java.runtime.version");
+                        var javaVendor = System.getProperty("java.vm.vendor");
+                        if (new JavaVersion(UUID.randomUUID(), javaRuntimeVersion, javaVendor, javaRuntimeVersion, javaRuntimeVersion).getMajorVersion() != 17) {
+                            spec.recipe(Recipe.noop());
                         }
-                    }
-                  }
-                  """
-              )
+                    }),
+                    //language=java
+                    java(
+                            """
+                                    public record MyRecord(
+                                       boolean bar,
+                                       String foo
+                                    ) {
+                                       public MyRecord {
+                                          if (foo == null) {
+                                              foo = "defaultValue";
+                                          }
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -616,16 +616,16 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
         @Test
         void doNotChangeLombokAnnotatedClasses() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-              //language=java
-              java(
-                """
-                  @lombok.RequiredArgsConstructor
-                  class Test {
-                      private String D_TYPE_CONNECT = "";
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+                    //language=java
+                    java(
+                            """
+                                    @lombok.RequiredArgsConstructor
+                                    class Test {
+                                        private String D_TYPE_CONNECT = "";
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -633,16 +633,16 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
         @Test
         void doNotChangeLombokAnnotatedFields() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-              //language=java
-              java(
-                """
-                  class Test {
-                      @lombok.Setter
-                      private String D_TYPE_CONNECT = "";
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        @lombok.Setter
+                                        private String D_TYPE_CONNECT = "";
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -651,29 +651,29 @@ class RenamePrivateFieldsToCamelCaseTest implements RewriteTest {
     @Test
     void renameFieldAssignedFromAParameterOfTheNewName() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private int foo_nr = 1;
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private int foo_nr = 1;
 
-                  public Test setFoo_nr(int fooNr) {
-                      this.foo_nr = fooNr;
-                      return this;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  private int fooNr = 1;
+                                    public Test setFoo_nr(int fooNr) {
+                                        this.foo_nr = fooNr;
+                                        return this;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private int fooNr = 1;
 
-                  public Test setFoo_nr(int fooNr) {
-                      this.fooNr = fooNr;
-                      return this;
-                  }
-              }
-              """
-          )
+                                    public Test setFoo_nr(int fooNr) {
+                                        this.fooNr = fooNr;
+                                        return this;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

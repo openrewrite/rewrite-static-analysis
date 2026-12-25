@@ -52,8 +52,8 @@ public class IndexOfChecksShouldUseAStartPosition extends Recipe {
             public J.Binary visitBinary(J.Binary binary, ExecutionContext ctx) {
                 J.Binary b = super.visitBinary(binary, ctx);
                 if (b.getLeft() instanceof J.MethodInvocation && STRING_INDEX_MATCHER.matches(b.getLeft()) &&
-                    b.getOperator() == J.Binary.Type.GreaterThan &&
-                    b.getRight() instanceof J.Literal && isValueNotCompliant((J.Literal) b.getRight())) {
+                        b.getOperator() == J.Binary.Type.GreaterThan &&
+                        b.getRight() instanceof J.Literal && isValueNotCompliant((J.Literal) b.getRight())) {
 
                     J.MethodInvocation m = (J.MethodInvocation) b.getLeft();
                     Cursor cursor = new Cursor(getCursor(), b.getLeft());

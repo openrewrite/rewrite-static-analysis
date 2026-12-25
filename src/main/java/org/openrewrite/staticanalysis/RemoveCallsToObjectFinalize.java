@@ -60,7 +60,7 @@ public class RemoveCallsToObjectFinalize extends Recipe {
                 J.MethodInvocation invocation = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
 
                 if (invocation.getMethodType() != null && "finalize".equals(invocation.getMethodType().getName()) &&
-                    (invocation.getMethodType().getDeclaringType().getSupertype() != null && Object.class.getName().equals(invocation.getMethodType().getDeclaringType().getSupertype().getFullyQualifiedName()))) {
+                        (invocation.getMethodType().getDeclaringType().getSupertype() != null && Object.class.getName().equals(invocation.getMethodType().getDeclaringType().getSupertype().getFullyQualifiedName()))) {
                     return StatementRemoval.remove(getCursor(), invocation);
                 }
                 return invocation;

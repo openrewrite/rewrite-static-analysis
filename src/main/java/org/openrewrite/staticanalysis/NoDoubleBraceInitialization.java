@@ -82,7 +82,7 @@ public class NoDoubleBraceInitialization extends Recipe {
             }
             J.ClassDeclaration cd = getCursor().firstEnclosing(J.ClassDeclaration.class);
             if (cd != null && (cd.getKind() == J.ClassDeclaration.Kind.Type.Interface ||
-                               cd.getKind() == J.ClassDeclaration.Kind.Type.Annotation)) {
+                    cd.getKind() == J.ClassDeclaration.Kind.Type.Annotation)) {
                 return false;
             }
             if (nc.getBody() != null && !nc.getBody().getStatements().isEmpty() &&
@@ -122,7 +122,7 @@ public class NoDoubleBraceInitialization extends Recipe {
                 boolean hasMethodInvocationInDoubleBrace = FindMethodInvocationInDoubleBrace.find(secondBlock);
 
                 if (hasMethodInvocationInDoubleBrace && var != null && parentBlockCursor.getParent() != null &&
-                    isWholeInitializerOfOnlyVariable(var, newClass) && canInstantiateDirectly(newClass)) {
+                        isWholeInitializerOfOnlyVariable(var, newClass) && canInstantiateDirectly(newClass)) {
                     Cursor namedVarCursor = getCursor().dropParentUntil(J.VariableDeclarations.NamedVariable.class::isInstance);
                     Cursor varDeclsCursor = namedVarCursor.dropParentUntil(J.VariableDeclarations.class::isInstance);
                     J.VariableDeclarations varDecls = varDeclsCursor.getValue();
@@ -186,7 +186,7 @@ public class NoDoubleBraceInitialization extends Recipe {
             J.VariableDeclarations declarations = getCursor().firstEnclosing(J.VariableDeclarations.class);
             Expression initializer = Expression.unwrap(var.getInitializer());
             return declarations != null && declarations.getVariables().size() == 1 &&
-                   initializer != null && initializer.getId().equals(newClass.getId());
+                    initializer != null && initializer.getId().equals(newClass.getId());
         }
 
         // A protected constructor is accessible to the anonymous subclass, not to a plain `new` in another package
@@ -205,9 +205,9 @@ public class NoDoubleBraceInitialization extends Recipe {
             for (JavaType.Method constructor : type.getMethods()) {
                 int parameters = constructor.getParameterTypes().size();
                 boolean couldBeCalled = parameters == arguments ||
-                                        constructor.hasFlags(Flag.Varargs) && arguments >= parameters - 1;
+                        constructor.hasFlags(Flag.Varargs) && arguments >= parameters - 1;
                 if (constructor.isConstructor() && couldBeCalled &&
-                    !constructor.hasFlags(Flag.Public) && (constructor.hasFlags(Flag.Private) || !samePackage)) {
+                        !constructor.hasFlags(Flag.Public) && (constructor.hasFlags(Flag.Private) || !samePackage)) {
                     return false;
                 }
             }
@@ -225,8 +225,8 @@ public class NoDoubleBraceInitialization extends Recipe {
          * @return the statements with the anonymous class's calls made on the variable, or null if they cannot move
          */
         private @Nullable List<Statement> qualifyMembersOfAnonymousClass(J.NewClass anonymous, J.Block initializer, J.VariableDeclarations.NamedVariable var,
-                                                                         J.VariableDeclarations declarations, J.@Nullable Block classBody,
-                                                                         boolean capturable) {
+                J.VariableDeclarations declarations, J.@Nullable Block classBody,
+                boolean capturable) {
             Cursor bodyCursor = new Cursor(getCursor(), anonymous.getBody());
             JavaType.FullyQualified variableType = TypeUtils.asFullyQualified(var.getType());
             JavaType created = anonymous.getClazz() == null ? null : anonymous.getClazz().getType();
@@ -251,7 +251,7 @@ public class NoDoubleBraceInitialization extends Recipe {
                 for (JavaType parameter : ((JavaType.Parameterized) type).getTypeParameters()) {
                     // A nested wildcard, as in Map<String, Class<?>>, is fine
                     if (parameter instanceof JavaType.GenericTypeVariable &&
-                        "?".equals(((JavaType.GenericTypeVariable) parameter).getName())) {
+                            "?".equals(((JavaType.GenericTypeVariable) parameter).getName())) {
                         return true;
                     }
                 }
@@ -288,7 +288,7 @@ public class NoDoubleBraceInitialization extends Recipe {
                         return qualify((J.MethodInvocation) super.visitMethodInvocation(method, p));
                     }
                 } else if (select instanceof J.Identifier && "this".equals(((J.Identifier) select).getSimpleName()) &&
-                           !inNestedClassBody()) {
+                        !inNestedClassBody()) {
                     return qualify(method.withArguments(ListUtils.map(method.getArguments(), a -> (Expression) visit(a, p))));
                 }
                 return super.visitMethodInvocation(method, p);
@@ -309,7 +309,7 @@ public class NoDoubleBraceInitialization extends Recipe {
                     return false;
                 }
                 return !inNestedClassBody() && (capturable || !anyEnclosingInAnonymous(c -> c.getValue() instanceof J.Lambda)) &&
-                       accessibleFromOutside(method) && callableOnVariable(method);
+                        accessibleFromOutside(method) && callableOnVariable(method);
             }
 
             @Override
@@ -317,8 +317,8 @@ public class NoDoubleBraceInitialization extends Recipe {
                 // The field read as T.L is null in the anonymous class but set once the code moves
                 JavaType.Variable read = fieldAccess.getName().getFieldType();
                 if (classBody != null && read != null && variable.getFieldType() != null &&
-                    read.getName().equals(variable.getFieldType().getName()) &&
-                    TypeUtils.isOfType(read.getOwner(), variable.getFieldType().getOwner())) {
+                        read.getName().equals(variable.getFieldType().getName()) &&
+                        TypeUtils.isOfType(read.getOwner(), variable.getFieldType().getOwner())) {
                     unsafe = true;
                     return fieldAccess;
                 }
@@ -343,7 +343,7 @@ public class NoDoubleBraceInitialization extends Recipe {
                         parent instanceof J.EnumValue || parent instanceof J.Label || parent instanceof J.Break || parent instanceof J.Continue ||
                         parent instanceof J.Case && ((J.Case) parent).getCaseLabels().contains(identifier) &&
                                 ("default".equals(identifier.getSimpleName()) ||
-                                 identifier.getFieldType() != null && identifier.getFieldType().hasFlags(Flag.Enum))) {
+                                        identifier.getFieldType() != null && identifier.getFieldType().hasFlags(Flag.Enum))) {
                     return identifier;
                 }
                 String name = identifier.getSimpleName();
@@ -357,7 +357,7 @@ public class NoDoubleBraceInitialization extends Recipe {
                     Scope scope = Scope.at(getCursor());
                     Optional<Scope.Binding> variable = scope.lookup(name, Scope.Namespace.VARIABLE);
                     boolean type = !variable.isPresent() && identifier.getFieldType() == null &&
-                                   TypeUtils.asFullyQualified(identifier.getType()) != null;
+                            TypeUtils.asFullyQualified(identifier.getType()) != null;
                     (type ? scope.lookup(name, Scope.Namespace.TYPE) : variable).ifPresent(binding -> {
                         if (isMemberOfAnonymous(binding) || !type && isFieldDeclaredFromHereOn(binding)) {
                             unsafe = true;
@@ -371,13 +371,13 @@ public class NoDoubleBraceInitialization extends Recipe {
             private boolean isFieldDeclaredFromHereOn(Scope.Binding binding) {
                 Tree scope = binding.getScope().getTree();
                 if (classBody == null || !scope.getId().equals(classBody.getId()) &&
-                                         !(scope instanceof J.ClassDeclaration &&
-                                           ((J.ClassDeclaration) scope).getBody().getId().equals(classBody.getId()))) {
+                        !(scope instanceof J.ClassDeclaration &&
+                                ((J.ClassDeclaration) scope).getBody().getId().equals(classBody.getId()))) {
                     return false;
                 }
                 boolean staticBinding = binding.getType() instanceof JavaType.Variable &&
-                                        ((JavaType.Variable) binding.getType()).hasFlags(Flag.Static) ||
-                                        binding.getDeclaration().map(d -> d.firstEnclosing(J.EnumValue.class) != null).orElse(false);
+                        ((JavaType.Variable) binding.getType()).hasFlags(Flag.Static) ||
+                        binding.getDeclaration().map(d -> d.firstEnclosing(J.EnumValue.class) != null).orElse(false);
                 if (staticBinding && !declarations.hasModifier(J.Modifier.Type.Static)) {
                     // An enum's instance initializer cannot read its non-constant static fields
                     J.ClassDeclaration owner = getCursor().firstEnclosing(J.ClassDeclaration.class);
@@ -433,13 +433,13 @@ public class NoDoubleBraceInitialization extends Recipe {
 
             private boolean accessibleFromOutside(JavaType.Method method) {
                 return method.hasFlags(Flag.Public) ||
-                       !method.hasFlags(Flag.Private) && packageName(getCursor()).equals(method.getDeclaringType().getPackageName());
+                        !method.hasFlags(Flag.Private) && packageName(getCursor()).equals(method.getDeclaringType().getPackageName());
             }
 
             private boolean inNestedClassBody() {
                 return anyEnclosingInAnonymous(c -> c.getValue() instanceof J.Block &&
-                                                    (c.getParentTreeCursor().getValue() instanceof J.ClassDeclaration ||
-                                                     c.getParentTreeCursor().getValue() instanceof J.NewClass));
+                        (c.getParentTreeCursor().getValue() instanceof J.ClassDeclaration ||
+                                c.getParentTreeCursor().getValue() instanceof J.NewClass));
             }
 
             private boolean anyEnclosingInAnonymous(Predicate<Cursor> matches) {

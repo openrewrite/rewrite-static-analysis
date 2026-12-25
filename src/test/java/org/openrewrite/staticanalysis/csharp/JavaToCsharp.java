@@ -43,21 +43,21 @@ public class JavaToCsharp {
 
     private static Cs.CompilationUnit compilationUnit(J.CompilationUnit cu) {
         return new Cs.CompilationUnit(
-          cu.getId(),
-          cu.getPrefix(),
-          cu.getMarkers(),
-          cu.getSourcePath(),
-          cu.getFileAttributes(),
-          cu.getCharset().name(),
-          cu.isCharsetBomMarked(),
-          cu.getChecksum(),
-          emptyList(),
-          emptyList(),
-          emptyList(),
-          cu.getClasses().stream()
-            .map(Statement.class::cast)
-            .map(JRightPadded::build)
-            .toList(),
-          cu.getEof());
+                cu.getId(),
+                cu.getPrefix(),
+                cu.getMarkers(),
+                cu.getSourcePath(),
+                cu.getFileAttributes(),
+                cu.getCharset().name(),
+                cu.isCharsetBomMarked(),
+                cu.getChecksum(),
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                cu.getClasses().stream()
+                        .map(Statement.class::cast)
+                        .map(JRightPadded::build)
+                        .toList(),
+                cu.getEof());
     }
 }

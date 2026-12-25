@@ -33,60 +33,60 @@ class URLEqualsHashCodeTest implements RewriteTest {
     @Test
     void urlHashCode() {
         rewriteRun(
-          java(
-                """
-              import java.net.URL;
+                java(
+                        """
+                                import java.net.URL;
 
-              class Test {
-                  public void test() throws java.net.MalformedURLException {
-                      URL url = new URL("https://example.com");
-                      int hash = url.hashCode();
-                  }
-              }
-              """,
-            """
-              import java.net.URI;
-              import java.net.URL;
+                                class Test {
+                                    public void test() throws java.net.MalformedURLException {
+                                        URL url = new URL("https://example.com");
+                                        int hash = url.hashCode();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.net.URI;
+                                import java.net.URL;
 
-              class Test {
-                  public void test() throws java.net.MalformedURLException {
-                      URL url = new URL("https://example.com");
-                      int hash = URI.create(url.toString()).hashCode();
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    public void test() throws java.net.MalformedURLException {
+                                        URL url = new URL("https://example.com");
+                                        int hash = URI.create(url.toString()).hashCode();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void urlEquals() {
         rewriteRun(
-          java(
-                """
-              import java.net.URL;
+                java(
+                        """
+                                import java.net.URL;
 
-              class Test {
-                  public void test() throws java.net.MalformedURLException {
-                      URL url1 = new URL("https://example.com");
-                      URL url2 = new URL("https://example.com");
-                      boolean equals = url1.equals(url2);
-                  }
-              }
-              """,
-            """
-              import java.net.URI;
-              import java.net.URL;
+                                class Test {
+                                    public void test() throws java.net.MalformedURLException {
+                                        URL url1 = new URL("https://example.com");
+                                        URL url2 = new URL("https://example.com");
+                                        boolean equals = url1.equals(url2);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.net.URI;
+                                import java.net.URL;
 
-              class Test {
-                  public void test() throws java.net.MalformedURLException {
-                      URL url1 = new URL("https://example.com");
-                      URL url2 = new URL("https://example.com");
-                      boolean equals = URI.create(url1.toString()).equals(URI.create(url2.toString()));
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    public void test() throws java.net.MalformedURLException {
+                                        URL url1 = new URL("https://example.com");
+                                        URL url2 = new URL("https://example.com");
+                                        boolean equals = URI.create(url1.toString()).equals(URI.create(url2.toString()));
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

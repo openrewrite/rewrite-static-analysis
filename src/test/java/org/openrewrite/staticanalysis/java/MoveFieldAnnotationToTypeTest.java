@@ -40,179 +40,179 @@ class MoveFieldAnnotationToTypeTest implements RewriteTest {
     @Test
     void fieldAnnotation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              import org.openrewrite.xml.tree.Xml;
-              class Test {
-                  @Nullable Xml.Tag tag;
-              }
-              """,
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              import org.openrewrite.xml.tree.Xml;
-              class Test {
-                  Xml.@Nullable Tag tag;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                import org.openrewrite.xml.tree.Xml;
+                                class Test {
+                                    @Nullable Xml.Tag tag;
+                                }
+                                """,
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                import org.openrewrite.xml.tree.Xml;
+                                class Test {
+                                    Xml.@Nullable Tag tag;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fullyQualifiedFieldAnnotation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  @Nullable java.util.List<String> l;
-              }
-              """,
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              class Test {
-                  java.util.@Nullable List<String> l;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    @Nullable java.util.List<String> l;
+                                }
+                                """,
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                class Test {
+                                    java.util.@Nullable List<String> l;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void publicFieldAnnotation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              import org.openrewrite.xml.tree.Xml;
-              class Test {
-                  public @Nullable Xml.Tag tag;
-              }
-              """,
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              import org.openrewrite.xml.tree.Xml;
-              class Test {
-                  public Xml.@Nullable Tag tag;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                import org.openrewrite.xml.tree.Xml;
+                                class Test {
+                                    public @Nullable Xml.Tag tag;
+                                }
+                                """,
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                import org.openrewrite.xml.tree.Xml;
+                                class Test {
+                                    public Xml.@Nullable Tag tag;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodAnnotation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              import org.openrewrite.xml.tree.Xml;
-              interface Test {
-                  @Nullable Xml.Tag tag();
-              }
-              """,
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              import org.openrewrite.xml.tree.Xml;
-              interface Test {
-                  Xml.@Nullable Tag tag();
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                import org.openrewrite.xml.tree.Xml;
+                                interface Test {
+                                    @Nullable Xml.Tag tag();
+                                }
+                                """,
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                import org.openrewrite.xml.tree.Xml;
+                                interface Test {
+                                    Xml.@Nullable Tag tag();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void publicMethodAnnotation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              import org.openrewrite.xml.tree.Xml;
-              interface Test {
-                  public @Nullable Xml.Tag tag();
-              }
-              """,
-            """
-              import org.openrewrite.internal.lang.Nullable;
-              import org.openrewrite.xml.tree.Xml;
-              interface Test {
-                  public Xml.@Nullable Tag tag();
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                import org.openrewrite.xml.tree.Xml;
+                                interface Test {
+                                    public @Nullable Xml.Tag tag();
+                                }
+                                """,
+                        """
+                                import org.openrewrite.internal.lang.Nullable;
+                                import org.openrewrite.xml.tree.Xml;
+                                interface Test {
+                                    public Xml.@Nullable Tag tag();
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fullyDefinedAnnotationInMethodDeclaration() {
         rewriteRun(
-          java(
-            """
-              package org.openrewrite;
+                java(
+                        """
+                                package org.openrewrite;
 
-              public class Test {
-                 public void someFunction(@org.openrewrite.internal.lang.Nullable org.openrewrite.internal.MetricsHelper metrics) {
-                 }
-              }
-              """,
-            """
-              package org.openrewrite;
+                                public class Test {
+                                   public void someFunction(@org.openrewrite.internal.lang.Nullable org.openrewrite.internal.MetricsHelper metrics) {
+                                   }
+                                }
+                                """,
+                        """
+                                package org.openrewrite;
 
-              import org.openrewrite.internal.lang.Nullable;
+                                import org.openrewrite.internal.lang.Nullable;
 
-              public class Test {
-                 public void someFunction(org.openrewrite.internal.@Nullable MetricsHelper metrics) {
-                 }
-              }
-              """
-          )
+                                public class Test {
+                                   public void someFunction(org.openrewrite.internal.@Nullable MetricsHelper metrics) {
+                                   }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void nestedType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package a;
-              public class B {
-                  public static class C {}
-              }
-              """,
-            SourceSpec::skip
-          ),
-          //language=java
-          java(
-            """
-              import a.B;
-              import org.openrewrite.internal.lang.Nullable;
+                //language=java
+                java(
+                        """
+                                package a;
+                                public class B {
+                                    public static class C {}
+                                }
+                                """,
+                        SourceSpec::skip
+                ),
+                //language=java
+                java(
+                        """
+                                import a.B;
+                                import org.openrewrite.internal.lang.Nullable;
 
-              public class Foo {
-                  @Nullable
-                  public B.C bar() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import a.B;
-              import org.openrewrite.internal.lang.Nullable;
+                                public class Foo {
+                                    @Nullable
+                                    public B.C bar() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import a.B;
+                                import org.openrewrite.internal.lang.Nullable;
 
-              public class Foo {
-                  public B.@Nullable C bar() {
-                      return null;
-                  }
-              }
-              """
-          )
+                                public class Foo {
+                                    public B.@Nullable C bar() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -222,16 +222,16 @@ class MoveFieldAnnotationToTypeTest implements RewriteTest {
         @Test
         void alreadyOnInnerClass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.openrewrite.internal.lang.Nullable;
-                  import org.openrewrite.xml.tree.Xml;
-                  class Test {
-                      Xml.@Nullable Tag tag;
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    import org.openrewrite.internal.lang.Nullable;
+                                    import org.openrewrite.xml.tree.Xml;
+                                    class Test {
+                                        Xml.@Nullable Tag tag;
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -239,88 +239,88 @@ class MoveFieldAnnotationToTypeTest implements RewriteTest {
         void arrayFieldAnnotationUnchanged() {
             // As per: https://jspecify.dev/docs/user-guide/#type-use-annotation-syntax
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.openrewrite.internal.lang.Nullable;
-                  class ArrayOfNullableElements {
-                      @Nullable String[] l;
-                  }
-                  """
-              ),
-              java(
-                """
-                  import org.openrewrite.internal.lang.Nullable;
-                  class ArrayItselfNullable {
-                      String @Nullable[] l;
-                  }
-                  """
-              ),
-              java(
-                """
-                  import org.openrewrite.internal.lang.Nullable;
-                  class NullableArrayOfNullableElements {
-                      @Nullable String @Nullable[] l;
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    import org.openrewrite.internal.lang.Nullable;
+                                    class ArrayOfNullableElements {
+                                        @Nullable String[] l;
+                                    }
+                                    """
+                    ),
+                    java(
+                            """
+                                    import org.openrewrite.internal.lang.Nullable;
+                                    class ArrayItselfNullable {
+                                        String @Nullable[] l;
+                                    }
+                                    """
+                    ),
+                    java(
+                            """
+                                    import org.openrewrite.internal.lang.Nullable;
+                                    class NullableArrayOfNullableElements {
+                                        @Nullable String @Nullable[] l;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void parameterizedFieldAnnotation() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.openrewrite.internal.lang.Nullable;
-                  import java.util.List;
-                  class Test {
-                      @Nullable List<String> l;
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    import org.openrewrite.internal.lang.Nullable;
+                                    import java.util.List;
+                                    class Test {
+                                        @Nullable List<String> l;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeNonJavaSources() {
             rewriteRun(
-              spec -> spec.recipe(new MoveFieldAnnotationToType("org.jspecify.annotations.*"))
-                .parser(GroovyParser.builder().classpath("jspecify"))
-                .parser(KotlinParser.builder().classpath("jspecify")),
-              //language=groovy
-              groovy(
-                """
-                  import org.jspecify.annotations.NonNull
-                  import java.util.function.Consumer
+                    spec -> spec.recipe(new MoveFieldAnnotationToType("org.jspecify.annotations.*"))
+                            .parser(GroovyParser.builder().classpath("jspecify"))
+                            .parser(KotlinParser.builder().classpath("jspecify")),
+                    //language=groovy
+                    groovy(
+                            """
+                                    import org.jspecify.annotations.NonNull
+                                    import java.util.function.Consumer
 
-                  class Test {
-                      @NonNull Map.Entry field
+                                    class Test {
+                                        @NonNull Map.Entry field
 
-                      @NonNull Map.Entry method(@NonNull Map.Entry entry) {
-                          entry
-                      }
+                                        @NonNull Map.Entry method(@NonNull Map.Entry entry) {
+                                            entry
+                                        }
 
-                      Consumer<Map.Entry> consumer = new Consumer<Map.Entry>() {
-                          @Override
-                          void accept(@NonNull Map.Entry entry) {
-                          }
-                      }
-                  }
-                  """
-              ),
-              //language=kotlin
-              kotlin(
-                """
-                  import org.jspecify.annotations.NonNull
+                                        Consumer<Map.Entry> consumer = new Consumer<Map.Entry>() {
+                                            @Override
+                                            void accept(@NonNull Map.Entry entry) {
+                                            }
+                                        }
+                                    }
+                                    """
+                    ),
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    import org.jspecify.annotations.NonNull
 
-                  class Test {
-                      fun method(@NonNull entry: java.util.Map.Entry<String, String>) {
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        fun method(@NonNull entry: java.util.Map.Entry<String, String>) {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

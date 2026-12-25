@@ -62,7 +62,7 @@ public class ReplaceStringBuilderWithString extends Recipe {
             @Override
             public J preVisit(J tree, ExecutionContext ctx) {
                 if (tree instanceof SourceFile && !(tree instanceof J.CompilationUnit) &&
-                    !tree.getClass().getName().startsWith("org.openrewrite.kotlin.")) {
+                        !tree.getClass().getName().startsWith("org.openrewrite.kotlin.")) {
                     stopAfterPreVisit();
                 }
                 return tree;
@@ -120,8 +120,8 @@ public class ReplaceStringBuilderWithString extends Recipe {
             private boolean isLengthSelect(J.MethodInvocation method) {
                 Cursor parent = getCursor().getParent(2);
                 return parent != null && parent.getValue() instanceof J.MethodInvocation &&
-                       ((J.MethodInvocation) parent.getValue()).getSelect() == method &&
-                       STRING_LENGTH.matches((J.MethodInvocation) parent.getValue());
+                        ((J.MethodInvocation) parent.getValue()).getSelect() == method &&
+                        STRING_LENGTH.matches((J.MethodInvocation) parent.getValue());
             }
 
             private boolean knownNonEmpty(Expression expression) {
@@ -131,7 +131,7 @@ public class ReplaceStringBuilderWithString extends Recipe {
                     return value != null && (!(value instanceof String) || !((String) value).isEmpty());
                 }
                 if (expression instanceof J.Binary && ((J.Binary) expression).getOperator() == J.Binary.Type.Addition &&
-                    TypeUtils.isString(expression.getType())) {
+                        TypeUtils.isString(expression.getType())) {
                     return knownNonEmpty(((J.Binary) expression).getLeft()) || knownNonEmpty(((J.Binary) expression).getRight());
                 }
                 return false;
@@ -140,8 +140,8 @@ public class ReplaceStringBuilderWithString extends Recipe {
             private boolean nonNullString(Expression expression) {
                 expression = expression.unwrap();
                 return expression instanceof J.Literal && ((J.Literal) expression).getValue() instanceof String ||
-                       expression instanceof J.NewClass || expression instanceof J.Binary &&
-                       ((J.Binary) expression).getOperator() == J.Binary.Type.Addition && TypeUtils.isString(expression.getType());
+                        expression instanceof J.NewClass || expression instanceof J.Binary &&
+                        ((J.Binary) expression).getOperator() == J.Binary.Type.Addition && TypeUtils.isString(expression.getType());
             }
 
             private boolean potentiallyConstant(Expression expression) {
@@ -159,7 +159,7 @@ public class ReplaceStringBuilderWithString extends Recipe {
                 }
                 if (expression instanceof J.Binary) {
                     return potentiallyConstant(((J.Binary) expression).getLeft()) &&
-                           potentiallyConstant(((J.Binary) expression).getRight());
+                            potentiallyConstant(((J.Binary) expression).getRight());
                 }
                 if (expression instanceof J.Unary) {
                     return potentiallyConstant(((J.Unary) expression).getExpression());
@@ -170,7 +170,7 @@ public class ReplaceStringBuilderWithString extends Recipe {
                 if (expression instanceof J.Ternary) {
                     J.Ternary ternary = (J.Ternary) expression;
                     return potentiallyConstant(ternary.getCondition()) && potentiallyConstant(ternary.getTruePart()) &&
-                           potentiallyConstant(ternary.getFalsePart());
+                            potentiallyConstant(ternary.getFalsePart());
                 }
                 return false;
             }
@@ -261,7 +261,7 @@ public class ReplaceStringBuilderWithString extends Recipe {
                     JRightPadded<Expression> jrp = selectMethod.getPadding().getSelect();
                     Space prefix = jrp == null ? arg.getPrefix() : jrp.getAfter();
                     if (STRING_BUILDER_APPEND_KOTLIN_CHAR_ARRAY.matches(selectMethod) ||
-                        STRING_BUILDER_APPEND_CHAR_SEQUENCE.matches(selectMethod)) {
+                            STRING_BUILDER_APPEND_CHAR_SEQUENCE.matches(selectMethod)) {
                         return false;
                     }
                     if (STRING_BUILDER_APPEND_CHAR_ARRAY.matches(selectMethod)) {
@@ -288,8 +288,8 @@ public class ReplaceStringBuilderWithString extends Recipe {
                     } else if (!arguments.isEmpty()) {
                         Expression capacity = nc.getArguments().get(0).unwrap();
                         if (STRING_BUILDER_CAPACITY.matches(nc) &&
-                            (!(capacity instanceof J.Literal) || !(((J.Literal) capacity).getValue() instanceof Number) ||
-                             ((Number) ((J.Literal) capacity).getValue()).longValue() < 0)) {
+                                (!(capacity instanceof J.Literal) || !(((J.Literal) capacity).getValue() instanceof Number) ||
+                                        ((Number) ((J.Literal) capacity).getValue()).longValue() < 0)) {
                             return false;
                         }
                         Expression lastArgument = arguments.get(arguments.size() - 1);

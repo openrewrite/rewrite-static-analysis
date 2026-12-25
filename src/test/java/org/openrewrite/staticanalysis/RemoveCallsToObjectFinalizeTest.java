@@ -34,75 +34,75 @@ class RemoveCallsToObjectFinalizeTest implements RewriteTest {
     @Test
     void removeCallToFinalize() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
+                //language=java
+                java(
+                        """
+                                public class A {
 
-                      @Override
-                      protected void finalize() throws Throwable {
-                          super.finalize();
-                      }
+                                        @Override
+                                        protected void finalize() throws Throwable {
+                                            super.finalize();
+                                        }
 
-                      public static void main(String[] args) throws Throwable {
+                                        public static void main(String[] args) throws Throwable {
 
-                          A a = new A();
-                          System.out.println("Clean object");
-                          a.finalize();
-                      }
-                  }
-              """,
-            """
-                public class A {
+                                            A a = new A();
+                                            System.out.println("Clean object");
+                                            a.finalize();
+                                        }
+                                    }
+                                """,
+                        """
+                                public class A {
 
-                        @Override
-                        protected void finalize() throws Throwable {
-                            super.finalize();
-                        }
+                                        @Override
+                                        protected void finalize() throws Throwable {
+                                            super.finalize();
+                                        }
 
-                        public static void main(String[] args) throws Throwable {
+                                        public static void main(String[] args) throws Throwable {
 
-                            A a = new A();
-                            System.out.println("Clean object");
-                        }
-                    }
-                """
-          )
+                                            A a = new A();
+                                            System.out.println("Clean object");
+                                        }
+                                    }
+                                """
+                )
         );
     }
 
     @Test
     void replaceSoleBodyStatementWithEmptyBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  @Override
-                  protected void finalize() throws Throwable {
-                      super.finalize();
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    @Override
+                                    protected void finalize() throws Throwable {
+                                        super.finalize();
+                                    }
 
-                  void m(A a, boolean d) throws Throwable {
-                      if (d) a.finalize();
-                      do a.finalize(); while (d);
-                  }
-              }
-              """,
-            """
-              class A {
-                  @Override
-                  protected void finalize() throws Throwable {
-                      super.finalize();
-                  }
+                                    void m(A a, boolean d) throws Throwable {
+                                        if (d) a.finalize();
+                                        do a.finalize(); while (d);
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    @Override
+                                    protected void finalize() throws Throwable {
+                                        super.finalize();
+                                    }
 
-                  void m(A a, boolean d) throws Throwable {
-                      if (d) {}
-                      do {} while (d);
-                  }
-              }
-              """
-          )
+                                    void m(A a, boolean d) throws Throwable {
+                                        if (d) {}
+                                        do {} while (d);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -113,24 +113,24 @@ class RemoveCallsToObjectFinalizeTest implements RewriteTest {
         @Test
         void privateFinalizeIsNotChanged() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public class A {
+                    //language=java
+                    java(
+                            """
+                                    public class A {
 
-                          private void finalize() {
-                             System.out.println("I am just a friendly finalizer");
-                          }
+                                            private void finalize() {
+                                               System.out.println("I am just a friendly finalizer");
+                                            }
 
-                          public static void main(String[] args) throws Throwable {
+                                            public static void main(String[] args) throws Throwable {
 
-                              A a = new A();
-                              System.out.println("Clean object");
-                              a.finalize();
-                          }
-                      }
-                  """
-              )
+                                                A a = new A();
+                                                System.out.println("Clean object");
+                                                a.finalize();
+                                            }
+                                        }
+                                    """
+                    )
             );
         }
 
@@ -138,24 +138,24 @@ class RemoveCallsToObjectFinalizeTest implements RewriteTest {
         @Test
         void publicFinalizeIsNotChanged() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public class A {
+                    //language=java
+                    java(
+                            """
+                                    public class A {
 
-                          public void finalize() {
-                             System.out.println("I am just a friendly finalizer");
-                          }
+                                            public void finalize() {
+                                               System.out.println("I am just a friendly finalizer");
+                                            }
 
-                          public static void main(String[] args) throws Throwable {
+                                            public static void main(String[] args) throws Throwable {
 
-                              A a = new A();
-                              System.out.println("Clean object");
-                              a.finalize();
-                          }
-                      }
-                  """
-              )
+                                                A a = new A();
+                                                System.out.println("Clean object");
+                                                a.finalize();
+                                            }
+                                        }
+                                    """
+                    )
             );
         }
 
@@ -163,46 +163,47 @@ class RemoveCallsToObjectFinalizeTest implements RewriteTest {
         @Test
         void protectedFinalizeIsNotRemoved() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public class A {
+                    //language=java
+                    java(
+                            """
+                                    public class A {
 
-                          protected void finalize() {
-                             System.out.println("I am just a friendly finalizer");
-                          }
+                                            protected void finalize() {
+                                               System.out.println("I am just a friendly finalizer");
+                                            }
 
-                          public static void main(String[] args) throws Throwable {
+                                            public static void main(String[] args) throws Throwable {
 
-                              A a = new A();
-                              System.out.println("Clean object");
-                              a.finalize();
-                          }
-                      }
-                  """
-              )
+                                                A a = new A();
+                                                System.out.println("Clean object");
+                                                a.finalize();
+                                            }
+                                        }
+                                    """
+                    )
             );
         }
-            @Test
-            void staticFinalizeIsNotRemoved() {
-                rewriteRun(
-                  //language=java
-                  java(
-                    """
-                      public class A {
 
-                              static void finalize() {
-                                 System.out.println("I am just a friendly finalizer");
-                              }
+        @Test
+        void staticFinalizeIsNotRemoved() {
+            rewriteRun(
+                    //language=java
+                    java(
+                            """
+                                    public class A {
 
-                              public static void main(String[] args) throws Throwable {
+                                            static void finalize() {
+                                               System.out.println("I am just a friendly finalizer");
+                                            }
 
-                                  A.finalize();
-                              }
-                          }
-                      """
-                  )
-                );
+                                            public static void main(String[] args) throws Throwable {
+
+                                                A.finalize();
+                                            }
+                                        }
+                                    """
+                    )
+            );
         }
     }
 }

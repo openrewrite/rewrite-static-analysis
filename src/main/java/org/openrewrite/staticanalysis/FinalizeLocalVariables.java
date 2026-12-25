@@ -77,10 +77,10 @@ public class FinalizeLocalVariables extends Recipe {
                     // A new Java constant variable can change string interning, conditional expression types,
                     // and loop reachability. Effectively final alone does not preserve those behaviors.
                     if (getCursor().firstEnclosing(J.CompilationUnit.class) != null &&
-                        mv.getVariables().stream().anyMatch(v -> isConstantType(v.getType()) &&
-                                mayBeConstant(new Cursor(new Cursor(getCursor(), v), v.getInitializer()), new HashSet<>()) &&
-                                Scope.bindingOf(getCursor(), v)
-                                        .map(binding -> hasConstantSensitiveUse(binding, new HashSet<>())).orElse(true))) {
+                            mv.getVariables().stream().anyMatch(v -> isConstantType(v.getType()) &&
+                                    mayBeConstant(new Cursor(new Cursor(getCursor(), v), v.getInitializer()), new HashSet<>()) &&
+                                    Scope.bindingOf(getCursor(), v)
+                                            .map(binding -> hasConstantSensitiveUse(binding, new HashSet<>())).orElse(true))) {
                         return mv;
                     }
                     mv = maybeAutoFormat(mv,
@@ -106,34 +106,34 @@ public class FinalizeLocalVariables extends Recipe {
                          child = parent, parent = parent.getParentTreeCursor()) {
                         Object tree = parent.getValue();
                         if (tree instanceof J.Binary && TypeUtils.isString(((J.Binary) tree).getType()) &&
-                            mayBeConstant(parent, new HashSet<>())) {
+                                mayBeConstant(parent, new HashSet<>())) {
                             return true;
                         }
                         if (tree instanceof J.Ternary && ((J.Ternary) tree).getType() instanceof JavaType.Primitive &&
-                            ((J.Ternary) tree).getType() != JavaType.Primitive.Boolean &&
-                            !TypeUtils.isString(((J.Ternary) tree).getType())) {
+                                ((J.Ternary) tree).getType() != JavaType.Primitive.Boolean &&
+                                !TypeUtils.isString(((J.Ternary) tree).getType())) {
                             return true;
                         }
                         if (tree instanceof J.ControlParentheses &&
-                            (parent.getParentTreeCursor().getValue() instanceof J.WhileLoop ||
-                             parent.getParentTreeCursor().getValue() instanceof J.DoWhileLoop) &&
-                            mayBeConstant(new Cursor(parent, ((J.ControlParentheses<?>) tree).getTree()), new HashSet<>())) {
+                                (parent.getParentTreeCursor().getValue() instanceof J.WhileLoop ||
+                                        parent.getParentTreeCursor().getValue() instanceof J.DoWhileLoop) &&
+                                mayBeConstant(new Cursor(parent, ((J.ControlParentheses<?>) tree).getTree()), new HashSet<>())) {
                             return true;
                         }
                         if (tree instanceof J.ForLoop.Control &&
-                            ((J.ForLoop.Control) tree).getCondition() == child.getValue() &&
-                            mayBeConstant(child, new HashSet<>())) {
+                                ((J.ForLoop.Control) tree).getCondition() == child.getValue() &&
+                                mayBeConstant(child, new HashSet<>())) {
                             return true;
                         }
                         if (tree instanceof J.VariableDeclarations.NamedVariable) {
                             J.VariableDeclarations.NamedVariable alias = (J.VariableDeclarations.NamedVariable) tree;
                             if (isConstantType(alias.getType()) && alias.getInitializer() != null &&
-                                mayBeConstant(new Cursor(parent, alias.getInitializer()), new HashSet<>())) {
+                                    mayBeConstant(new Cursor(parent, alias.getInitializer()), new HashSet<>())) {
                                 Optional<Scope.Binding> target = Scope.bindingOf(parent, alias);
                                 if (target.isPresent() &&
-                                    (target.get().getKind() != Scope.Kind.LOCAL &&
-                                     ((J.VariableDeclarations) parent.getParentTreeCursor().getValue()).hasModifier(J.Modifier.Type.Final) ||
-                                     target.get().isEffectivelyFinal() && hasConstantSensitiveUse(target.get(), visited))) {
+                                        (target.get().getKind() != Scope.Kind.LOCAL &&
+                                                ((J.VariableDeclarations) parent.getParentTreeCursor().getValue()).hasModifier(J.Modifier.Type.Final) ||
+                                                target.get().isEffectivelyFinal() && hasConstantSensitiveUse(target.get(), visited))) {
                                     return true;
                                 }
                             }
@@ -141,7 +141,7 @@ public class FinalizeLocalVariables extends Recipe {
                         }
                         // Constant expressions cannot flow through calls or across statement boundaries.
                         if (tree instanceof J.MethodInvocation || tree instanceof J.NewClass ||
-                            tree instanceof J.Return || tree instanceof J.Block || tree instanceof J.Lambda) {
+                                tree instanceof J.Return || tree instanceof J.Block || tree instanceof J.Lambda) {
                             break;
                         }
                     }
@@ -157,16 +157,16 @@ public class FinalizeLocalVariables extends Recipe {
                     return mayBeConstant(new Cursor(cursor, ((J.Parentheses<?>) tree).getTree()), visited);
                 } else if (tree instanceof J.Unary) {
                     return !((J.Unary) tree).getOperator().isModifying() &&
-                           mayBeConstant(new Cursor(cursor, ((J.Unary) tree).getExpression()), visited);
+                            mayBeConstant(new Cursor(cursor, ((J.Unary) tree).getExpression()), visited);
                 } else if (tree instanceof J.Binary) {
                     J.Binary binary = (J.Binary) tree;
                     return mayBeConstant(new Cursor(cursor, binary.getLeft()), new HashSet<>(visited)) &&
-                           mayBeConstant(new Cursor(cursor, binary.getRight()), new HashSet<>(visited));
+                            mayBeConstant(new Cursor(cursor, binary.getRight()), new HashSet<>(visited));
                 } else if (tree instanceof J.Ternary) {
                     J.Ternary ternary = (J.Ternary) tree;
                     return mayBeConstant(new Cursor(cursor, ternary.getCondition()), new HashSet<>(visited)) &&
-                           mayBeConstant(new Cursor(cursor, ternary.getTruePart()), new HashSet<>(visited)) &&
-                           mayBeConstant(new Cursor(cursor, ternary.getFalsePart()), new HashSet<>(visited));
+                            mayBeConstant(new Cursor(cursor, ternary.getTruePart()), new HashSet<>(visited)) &&
+                            mayBeConstant(new Cursor(cursor, ternary.getFalsePart()), new HashSet<>(visited));
                 } else if (tree instanceof J.TypeCast) {
                     J.TypeCast cast = (J.TypeCast) tree;
                     return isConstantType(cast.getType()) && mayBeConstant(new Cursor(cursor, cast.getExpression()), visited);
@@ -178,15 +178,15 @@ public class FinalizeLocalVariables extends Recipe {
                     Optional<Scope.Binding> binding = new VariableAccess(cursor).getBinding();
                     if (binding.isPresent()) {
                         if (binding.get().getKind() == Scope.Kind.PARAMETER ||
-                            !visited.add(binding.get().getTree().getId())) {
+                                !visited.add(binding.get().getTree().getId())) {
                             return false;
                         }
                         Optional<Cursor> declaration = binding.get().getDeclaration();
                         if (declaration.isPresent() && declaration.get().getValue() instanceof J.VariableDeclarations.NamedVariable) {
                             J.VariableDeclarations.NamedVariable variable = declaration.get().getValue();
                             return isConstantType(variable.getType()) && variable.getInitializer() != null &&
-                                   binding.get().isEffectivelyFinal() &&
-                                   mayBeConstant(new Cursor(declaration.get(), variable.getInitializer()), visited);
+                                    binding.get().isEffectivelyFinal() &&
+                                    mayBeConstant(new Cursor(declaration.get(), variable.getInitializer()), visited);
                         }
                     }
                     JavaType.Variable field = identifier.getFieldType();

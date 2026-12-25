@@ -58,7 +58,7 @@ public class ReplaceValidateNotNullHavingVarargsWithObjectsRequireNonNull extend
                 String template = arguments.size() == 2 ?
                         "Objects.requireNonNull(#{any()}, #{any(java.lang.String)})" :
                         String.format("Objects.requireNonNull(#{any()}, () -> String.format(#{any(java.lang.String)}, %s))",
-                        String.join(", ", nCopies(arguments.size() - 2, "#{any()}")));
+                                String.join(", ", nCopies(arguments.size() - 2, "#{any()}")));
 
 
                 maybeRemoveImport("org.apache.commons.lang3.Validate");

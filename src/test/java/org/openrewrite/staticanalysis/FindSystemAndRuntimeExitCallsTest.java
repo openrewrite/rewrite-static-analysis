@@ -33,107 +33,107 @@ class FindSystemAndRuntimeExitCallsTest implements RewriteTest {
     @Test
     void flagsSystemExit() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void bail() {
-                      System.exit(1);
-                  }
-              }
-              """,
-            """
-              class A {
-                  void bail() {
-                      /*~~(JVM exit call; terminating from application code bypasses normal shutdown.)~~>*/System.exit(1);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void bail() {
+                                        System.exit(1);
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void bail() {
+                                        /*~~(JVM exit call; terminating from application code bypasses normal shutdown.)~~>*/System.exit(1);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void flagsRuntimeExit() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void bail() {
-                      Runtime.getRuntime().exit(1);
-                  }
-              }
-              """,
-            """
-              class A {
-                  void bail() {
-                      /*~~(JVM exit call; terminating from application code bypasses normal shutdown.)~~>*/Runtime.getRuntime().exit(1);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void bail() {
+                                        Runtime.getRuntime().exit(1);
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void bail() {
+                                        /*~~(JVM exit call; terminating from application code bypasses normal shutdown.)~~>*/Runtime.getRuntime().exit(1);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void flagsRuntimeHalt() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void bail() {
-                      Runtime.getRuntime().halt(1);
-                  }
-              }
-              """,
-            """
-              class A {
-                  void bail() {
-                      /*~~(JVM exit call; terminating from application code bypasses normal shutdown.)~~>*/Runtime.getRuntime().halt(1);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void bail() {
+                                        Runtime.getRuntime().halt(1);
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void bail() {
+                                        /*~~(JVM exit call; terminating from application code bypasses normal shutdown.)~~>*/Runtime.getRuntime().halt(1);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotFlagUnrelatedMethods() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int exit() {
-                      return 0;
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    int exit() {
+                                        return 0;
+                                    }
 
-                  void run() {
-                      exit();
-                      System.gc();
-                      System.out.println("still running");
-                  }
-              }
-              """
-          )
+                                    void run() {
+                                        exit();
+                                        System.gc();
+                                        System.out.println("still running");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotFlagOtherExitOverloads() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void notReallyExit() {
-                      new Thread().interrupt();
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void notReallyExit() {
+                                        new Thread().interrupt();
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

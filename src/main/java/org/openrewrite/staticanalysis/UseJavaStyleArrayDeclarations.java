@@ -54,7 +54,7 @@ public class UseJavaStyleArrayDeclarations extends Recipe {
                 }
                 List<JLeftPadded<Space>> dimensions = varDecls.getVariables().get(0).getDimensionsAfterName();
                 if (dimensions.isEmpty() ||
-                    varDecls.getVariables().stream().anyMatch(nv -> nv.getDimensionsAfterName().size() != dimensions.size())) {
+                        varDecls.getVariables().stream().anyMatch(nv -> nv.getDimensionsAfterName().size() != dimensions.size())) {
                     return varDecls;
                 }
                 TypeTree typeExpression = varDecls.getTypeExpression();

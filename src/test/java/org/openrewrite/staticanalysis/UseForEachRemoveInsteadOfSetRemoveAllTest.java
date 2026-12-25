@@ -34,152 +34,152 @@ class UseForEachRemoveInsteadOfSetRemoveAllTest implements RewriteTest {
     @Test
     void returnExpressionIgnored() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collection;
-              import java.util.Collections;
-              import java.util.HashSet;
-              import java.util.List;
-              import java.util.Set;
+                //language=java
+                java(
+                        """
+                                import java.util.Collection;
+                                import java.util.Collections;
+                                import java.util.HashSet;
+                                import java.util.List;
+                                import java.util.Set;
 
-              class T {
-                  static {
-                      Set<String> s = new HashSet<>();
-                      List<String> l = Collections.singletonList("a");
-                      s.removeAll(l);
-                  }
+                                class T {
+                                    static {
+                                        Set<String> s = new HashSet<>();
+                                        List<String> l = Collections.singletonList("a");
+                                        s.removeAll(l);
+                                    }
 
-                  Set<String> removeFromSet(Set<String> s, Collection<String> c) {
-                      s.removeAll(c);
-                      return s;
-                  }
-              }
-              """,
-            """
-              import java.util.Collection;
-              import java.util.Collections;
-              import java.util.HashSet;
-              import java.util.List;
-              import java.util.Set;
+                                    Set<String> removeFromSet(Set<String> s, Collection<String> c) {
+                                        s.removeAll(c);
+                                        return s;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Collection;
+                                import java.util.Collections;
+                                import java.util.HashSet;
+                                import java.util.List;
+                                import java.util.Set;
 
-              class T {
-                  static {
-                      Set<String> s = new HashSet<>();
-                      List<String> l = Collections.singletonList("a");
-                      l.forEach(s::remove);
-                  }
+                                class T {
+                                    static {
+                                        Set<String> s = new HashSet<>();
+                                        List<String> l = Collections.singletonList("a");
+                                        l.forEach(s::remove);
+                                    }
 
-                  Set<String> removeFromSet(Set<String> s, Collection<String> c) {
-                      c.forEach(s::remove);
-                      return s;
-                  }
-              }
-              """
-          )
+                                    Set<String> removeFromSet(Set<String> s, Collection<String> c) {
+                                        c.forEach(s::remove);
+                                        return s;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void usedInAnonymousClassOrLambda() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collection;
-              import java.util.Set;
+                //language=java
+                java(
+                        """
+                                import java.util.Collection;
+                                import java.util.Set;
 
-              class T {
-                  MyThings howAboutAnonymousInitializer(Set<String> s, Collection<String> c) {
-                      return new MyThings() {
-                          @Override
-                          public void removeOtherThings(Set<String> s, Collection<String> c) {
-                              s.removeAll(c);
-                          }
-                      };
-                  }
+                                class T {
+                                    MyThings howAboutAnonymousInitializer(Set<String> s, Collection<String> c) {
+                                        return new MyThings() {
+                                            @Override
+                                            public void removeOtherThings(Set<String> s, Collection<String> c) {
+                                                s.removeAll(c);
+                                            }
+                                        };
+                                    }
 
-                  MyThings howLambda(Set<String> s, Collection<String> c) {
-                      return (s1, c1) -> s1.removeAll(c1);
-                  }
+                                    MyThings howLambda(Set<String> s, Collection<String> c) {
+                                        return (s1, c1) -> s1.removeAll(c1);
+                                    }
 
-                  @FunctionalInterface
-                  interface MyThings {
-                      void removeOtherThings(Set<String> s, Collection<String> c);
-                  }
-              }
-              """,
-            """
-              import java.util.Collection;
-              import java.util.Set;
+                                    @FunctionalInterface
+                                    interface MyThings {
+                                        void removeOtherThings(Set<String> s, Collection<String> c);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Collection;
+                                import java.util.Set;
 
-              class T {
-                  MyThings howAboutAnonymousInitializer(Set<String> s, Collection<String> c) {
-                      return new MyThings() {
-                          @Override
-                          public void removeOtherThings(Set<String> s, Collection<String> c) {
-                              c.forEach(s::remove);
-                          }
-                      };
-                  }
+                                class T {
+                                    MyThings howAboutAnonymousInitializer(Set<String> s, Collection<String> c) {
+                                        return new MyThings() {
+                                            @Override
+                                            public void removeOtherThings(Set<String> s, Collection<String> c) {
+                                                c.forEach(s::remove);
+                                            }
+                                        };
+                                    }
 
-                  MyThings howLambda(Set<String> s, Collection<String> c) {
-                      return (s1, c1) -> c1.forEach(s1::remove);
-                  }
+                                    MyThings howLambda(Set<String> s, Collection<String> c) {
+                                        return (s1, c1) -> c1.forEach(s1::remove);
+                                    }
 
-                  @FunctionalInterface
-                  interface MyThings {
-                      void removeOtherThings(Set<String> s, Collection<String> c);
-                  }
-              }
-              """
-          )
+                                    @FunctionalInterface
+                                    interface MyThings {
+                                        void removeOtherThings(Set<String> s, Collection<String> c);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void returnExpressionIsReferenced() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Collection;
-              import java.util.HashSet;
-              import java.util.Set;
+                //language=java
+                java(
+                        """
+                                import java.util.Collection;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              class T {
+                                class T {
 
-                  Set<String> removeFromSet(Set<String> s, Collection<String> c) {
-                      if (s.removeAll(c)) {
-                          return s;
-                      }
-                      return new HashSet<>(c);
-                  }
+                                    Set<String> removeFromSet(Set<String> s, Collection<String> c) {
+                                        if (s.removeAll(c)) {
+                                            return s;
+                                        }
+                                        return new HashSet<>(c);
+                                    }
 
-                  Set<String> doSomething(Set<String> s, Collection<String> c) {
-                      if (!c.isEmpty() && s.removeAll(c)) {
-                          return s;
-                      } else if (s.isEmpty()) {
-                          return new HashSet<>(c);
-                      }
-                      return new HashSet<>();
-                  }
+                                    Set<String> doSomething(Set<String> s, Collection<String> c) {
+                                        if (!c.isEmpty() && s.removeAll(c)) {
+                                            return s;
+                                        } else if (s.isEmpty()) {
+                                            return new HashSet<>(c);
+                                        }
+                                        return new HashSet<>();
+                                    }
 
-                  void workWithSet(Set<String> s, Collection<String> c) {
-                      boolean removedALl = s.removeAll(c);
-                  }
+                                    void workWithSet(Set<String> s, Collection<String> c) {
+                                        boolean removedALl = s.removeAll(c);
+                                    }
 
-                  String didItRemoveAnything(Set<String> s, Collection<String> c) {
-                      String success = s.removeAll(c) ? "YES" : "NO";
-                      return success;
-                  }
+                                    String didItRemoveAnything(Set<String> s, Collection<String> c) {
+                                        String success = s.removeAll(c) ? "YES" : "NO";
+                                        return success;
+                                    }
 
-                  boolean returnsResult(Set<String> s, Collection<String> c) {
-                      return s.removeAll(c);
-                  }
-              }
-              """
-          )
+                                    boolean returnsResult(Set<String> s, Collection<String> c) {
+                                        return s.removeAll(c);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

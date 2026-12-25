@@ -34,48 +34,48 @@ class CommonStaticAnalysisTest implements RewriteTest {
     @Test
     void indexOfOnList() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static boolean hasIndex(List<String> strList, String str) {
-                      if (strList.indexOf(str) > 0) {
-                      }
-                      return strList.indexOf(str) > 0;
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    static boolean hasIndex(List<String> strList, String str) {
+                                        if (strList.indexOf(str) > 0) {
+                                        }
+                                        return strList.indexOf(str) > 0;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static boolean hasIndex(List<String> strList, String str) {
-                      strList.indexOf(str);
-                      return strList.indexOf(str) >= 1;
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static boolean hasIndex(List<String> strList, String str) {
+                                        strList.indexOf(str);
+                                        return strList.indexOf(str) >= 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void convertImmediatelyUnboxedWrapper() {
         rewriteRun(
-          java(
-            """
-              class PrimitiveFixture {
-                  public int number = new Integer(1);
-              }
-              """,
-            """
-              class PrimitiveFixture {
-                  public int number = Integer.valueOf(1);
-              }
-              """
-          )
+                java(
+                        """
+                                class PrimitiveFixture {
+                                    public int number = new Integer(1);
+                                }
+                                """,
+                        """
+                                class PrimitiveFixture {
+                                    public int number = Integer.valueOf(1);
+                                }
+                                """
+                )
         );
     }
 
@@ -84,96 +84,96 @@ class CommonStaticAnalysisTest implements RewriteTest {
         @Test
         void preserveUncommentedSwitchFallThrough() {
             rewriteRun(
-              java(
-                """
-                  class NumberParser {
-                      int parseInt(char[] digits, int offset, int length) {
-                          int value = 0;
-                          switch (length) {
-                              case 3:
-                                  value += (digits[offset++] - '0') * 100;
-                              case 2:
-                                  value += (digits[offset++] - '0') * 10;
-                              case 1:
-                                  value += digits[offset] - '0';
-                          }
-                          return value;
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class NumberParser {
+                                        int parseInt(char[] digits, int offset, int length) {
+                                            int value = 0;
+                                            switch (length) {
+                                                case 3:
+                                                    value += (digits[offset++] - '0') * 100;
+                                                case 2:
+                                                    value += (digits[offset++] - '0') * 10;
+                                                case 1:
+                                                    value += digits[offset] - '0';
+                                            }
+                                            return value;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void preserveFinalizerCleanup() {
             rewriteRun(
-              java(
-                """
-                  class FinalizableCounter {
-                      static int count;
+                    java(
+                            """
+                                    class FinalizableCounter {
+                                        static int count;
 
-                      FinalizableCounter() {
-                          count++;
-                      }
+                                        FinalizableCounter() {
+                                            count++;
+                                        }
 
-                      @Override
-                      protected void finalize() throws Throwable {
-                          count--;
-                          super.finalize();
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        protected void finalize() throws Throwable {
+                                            count--;
+                                            super.finalize();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void preserveFreshWrapperIdentity() {
             rewriteRun(
-              java(
-                """
-                  import java.util.IdentityHashMap;
-                  import java.util.Map;
+                    java(
+                            """
+                                    import java.util.IdentityHashMap;
+                                    import java.util.Map;
 
-                  class IdentityFixtures {
-                      public static final Integer FIRST = new Integer(1);
-                      public static final Integer SECOND = new Integer(1);
+                                    class IdentityFixtures {
+                                        public static final Integer FIRST = new Integer(1);
+                                        public static final Integer SECOND = new Integer(1);
 
-                      public Map<Integer, String> fixtures() {
-                          Map<Integer, String> values = new IdentityHashMap<>();
-                          values.put(FIRST, "first");
-                          values.put(SECOND, "second");
-                          return values;
-                      }
-                  }
-                  """
-              )
+                                        public Map<Integer, String> fixtures() {
+                                            Map<Integer, String> values = new IdentityHashMap<>();
+                                            values.put(FIRST, "first");
+                                            values.put(SECOND, "second");
+                                            return values;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void preserveExactDoubleConstructorForNumericalOracle() {
             rewriteRun(
-              java(
-                """
-                  import java.math.BigDecimal;
+                    java(
+                            """
+                                    import java.math.BigDecimal;
 
-                  class ToDecimalChecker {
-                      public BigDecimal exact(double v) {
-                          return new BigDecimal(v);
-                      }
+                                    class ToDecimalChecker {
+                                        public BigDecimal exact(double v) {
+                                            return new BigDecimal(v);
+                                        }
 
-                      public BigDecimal tenth() {
-                          return new BigDecimal(0.1);
-                      }
+                                        public BigDecimal tenth() {
+                                            return new BigDecimal(0.1);
+                                        }
 
-                      public BigDecimal integralDouble() {
-                          return new BigDecimal(1.0);
-                      }
-                  }
-                  """
-              )
+                                        public BigDecimal integralDouble() {
+                                            return new BigDecimal(1.0);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

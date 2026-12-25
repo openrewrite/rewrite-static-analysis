@@ -37,234 +37,234 @@ class RemoveEmptyJavaDocDeprecatedTagTest implements RewriteTest {
     @Test
     void removeEmptyTagFromDeprecatedMethod() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  /**
-                   * Does something.
-                   *
-                   * @deprecated
-                   */
-                  @Deprecated
-                  void method() {
-                  }
-              }
-              """,
-            """
-              class Test {
-                  /**
-                   * Does something.
-                   */
-                  @Deprecated
-                  void method() {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    /**
+                                     * Does something.
+                                     *
+                                     * @deprecated
+                                     */
+                                    @Deprecated
+                                    void method() {
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    /**
+                                     * Does something.
+                                     */
+                                    @Deprecated
+                                    void method() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeJavadocThatOnlyHadTheEmptyTag() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  /**
-                   * @deprecated
-                   */
-                  @Deprecated
-                  void method() {
-                  }
-              }
-              """,
-            """
-              class Test {
-                  @Deprecated
-                  void method() {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    /**
+                                     * @deprecated
+                                     */
+                                    @Deprecated
+                                    void method() {
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    @Deprecated
+                                    void method() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeEmptyTagFollowedByOtherTags() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  /**
-                   * Does something.
-                   * @deprecated
-                   * @param arg the argument
-                   */
-                  @Deprecated
-                  void method(int arg) {
-                  }
-              }
-              """,
-            """
-              class Test {
-                  /**
-                   * Does something.
-                   * @param arg the argument
-                   */
-                  @Deprecated
-                  void method(int arg) {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    /**
+                                     * Does something.
+                                     * @deprecated
+                                     * @param arg the argument
+                                     */
+                                    @Deprecated
+                                    void method(int arg) {
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    /**
+                                     * Does something.
+                                     * @param arg the argument
+                                     */
+                                    @Deprecated
+                                    void method(int arg) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepBlankLineAfterRemovedTag() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  /**
-                   * Does something.
-                   * @deprecated
-                   *
-                   * @param arg the argument
-                   */
-                  @Deprecated
-                  void method(int arg) {
-                  }
-              }
-              """,
-            """
-              class Test {
-                  /**
-                   * Does something.
-                   *
-                   * @param arg the argument
-                   */
-                  @Deprecated
-                  void method(int arg) {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    /**
+                                     * Does something.
+                                     * @deprecated
+                                     *
+                                     * @param arg the argument
+                                     */
+                                    @Deprecated
+                                    void method(int arg) {
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    /**
+                                     * Does something.
+                                     *
+                                     * @param arg the argument
+                                     */
+                                    @Deprecated
+                                    void method(int arg) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeEmptyTagBetweenBlankLines() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  /**
-                   * Does something.
-                   *
-                   * @deprecated
-                   *
-                   * @param arg the argument
-                   */
-                  @Deprecated
-                  void method(int arg) {
-                  }
-              }
-              """,
-            """
-              class Test {
-                  /**
-                   * Does something.
-                   *
-                   * @param arg the argument
-                   */
-                  @Deprecated
-                  void method(int arg) {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    /**
+                                     * Does something.
+                                     *
+                                     * @deprecated
+                                     *
+                                     * @param arg the argument
+                                     */
+                                    @Deprecated
+                                    void method(int arg) {
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    /**
+                                     * Does something.
+                                     *
+                                     * @param arg the argument
+                                     */
+                                    @Deprecated
+                                    void method(int arg) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeEmptyTagFromDeprecatedClassAndField() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              /**
-               * A class.
-               * @deprecated
-               */
-              @Deprecated
-              class Test {
-                  /**
-                   * A field.
-                   * @deprecated
-                   */
-                  @Deprecated
-                  int field;
-              }
-              """,
-            """
-              /**
-               * A class.
-               */
-              @Deprecated
-              class Test {
-                  /**
-                   * A field.
-                   */
-                  @Deprecated
-                  int field;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                /**
+                                 * A class.
+                                 * @deprecated
+                                 */
+                                @Deprecated
+                                class Test {
+                                    /**
+                                     * A field.
+                                     * @deprecated
+                                     */
+                                    @Deprecated
+                                    int field;
+                                }
+                                """,
+                        """
+                                /**
+                                 * A class.
+                                 */
+                                @Deprecated
+                                class Test {
+                                    /**
+                                     * A field.
+                                     */
+                                    @Deprecated
+                                    int field;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeEmptyTagFromDeprecatedEnumConstants() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              enum Test {
-                  /**
-                   * First.
-                   * @deprecated
-                   */
-                  @Deprecated
-                  FIRST,
-                  /**
-                   * Second.
-                   * @deprecated
-                   */
-                  @Deprecated
-                  SECOND
-              }
-              """,
-            """
-              enum Test {
-                  /**
-                   * First.
-                   */
-                  @Deprecated
-                  FIRST,
-                  /**
-                   * Second.
-                   */
-                  @Deprecated
-                  SECOND
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                enum Test {
+                                    /**
+                                     * First.
+                                     * @deprecated
+                                     */
+                                    @Deprecated
+                                    FIRST,
+                                    /**
+                                     * Second.
+                                     * @deprecated
+                                     */
+                                    @Deprecated
+                                    SECOND
+                                }
+                                """,
+                        """
+                                enum Test {
+                                    /**
+                                     * First.
+                                     */
+                                    @Deprecated
+                                    FIRST,
+                                    /**
+                                     * Second.
+                                     */
+                                    @Deprecated
+                                    SECOND
+                                }
+                                """
+                )
         );
     }
 
@@ -273,61 +273,61 @@ class RemoveEmptyJavaDocDeprecatedTagTest implements RewriteTest {
         @Test
         void tagWithDescription() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      /**
-                       * @deprecated use {@link #other()} instead
-                       */
-                      @Deprecated
-                      void method() {
-                      }
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        /**
+                                         * @deprecated use {@link #other()} instead
+                                         */
+                                        @Deprecated
+                                        void method() {
+                                        }
 
-                      void other() {
-                      }
-                  }
-                  """
-              )
+                                        void other() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void withoutDeprecatedAnnotation() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      /**
-                       * Does something.
-                       * @deprecated
-                       */
-                      void method() {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        /**
+                                         * Does something.
+                                         * @deprecated
+                                         */
+                                        void method() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void memberOfDeprecatedClassWithoutAnnotation() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  @Deprecated
-                  class Test {
-                      /**
-                       * Does something.
-                       * @deprecated
-                       */
-                      void method() {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    @Deprecated
+                                    class Test {
+                                        /**
+                                         * Does something.
+                                         * @deprecated
+                                         */
+                                        void method() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

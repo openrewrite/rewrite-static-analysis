@@ -86,7 +86,7 @@ public class FindMissingJavadocOnPublicMethods extends Recipe {
                 // Any explicit non-public visibility rules the method out in every language
                 for (J.Modifier modifier : md.getModifiers()) {
                     if (modifier.getType() == J.Modifier.Type.Private || modifier.getType() == J.Modifier.Type.Protected ||
-                        (modifier.getType() == J.Modifier.Type.LanguageExtension && "internal".equals(modifier.getKeyword()))) {
+                            (modifier.getType() == J.Modifier.Type.LanguageExtension && "internal".equals(modifier.getKeyword()))) {
                         return false;
                     }
                 }

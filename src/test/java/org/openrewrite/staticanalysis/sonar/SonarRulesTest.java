@@ -39,61 +39,61 @@ class SonarRulesTest implements RewriteTest {
     @Test
     void runsSonarRules() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int count;
+                //language=java
+                java(
+                        """
+                                class A {
+                                    int count;
 
-                  int sum(int[] values) {
-                      int count = 0;
-                      for (int value : values) {
-                          count += value;
-                      }
-                      return count;
-                  }
-              }
-              """,
-            """
-              class A {
-                  int count;
+                                    int sum(int[] values) {
+                                        int count = 0;
+                                        for (int value : values) {
+                                            count += value;
+                                        }
+                                        return count;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    int count;
 
-                  int sum(int[] values) {
-                      int count1 = 0;
-                      for (int value : values) {
-                          count1 += value;
-                      }
-                      return count1;
-                  }
-              }
-              """,
-            // keep the trailing newline, which EmptyNewlineAtEndOfFile would otherwise add
-            SourceSpec::noTrim
-          )
+                                    int sum(int[] values) {
+                                        int count1 = 0;
+                                        for (int value : values) {
+                                            count1 += value;
+                                        }
+                                        return count1;
+                                    }
+                                }
+                                """,
+                        // keep the trailing newline, which EmptyNewlineAtEndOfFile would otherwise add
+                        SourceSpec::noTrim
+                )
         );
     }
 
     @Test
     void compositesResolve() {
         assertThat(Environment.builder().scanRuntimeClasspath().build()
-          .activateRecipes("org.openrewrite.staticanalysis.sonar.SonarRules")
-          .validateAll())
-          .filteredOn(Validated::isInvalid)
-          .isEmpty();
+                .activateRecipes("org.openrewrite.staticanalysis.sonar.SonarRules")
+                .validateAll())
+                .filteredOn(Validated::isInvalid)
+                .isEmpty();
     }
 
     @Test
     void skipsKotlinSources() {
         rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              fun foo() {
-                  var EMPTY_METAS = HashMap<String, Any>()
-                  EMPTY_METAS.isEmpty()
-              }
-              """
-          )
+                //language=kotlin
+                kotlin(
+                        """
+                                fun foo() {
+                                    var EMPTY_METAS = HashMap<String, Any>()
+                                    EMPTY_METAS.isEmpty()
+                                }
+                                """
+                )
         );
     }
 }

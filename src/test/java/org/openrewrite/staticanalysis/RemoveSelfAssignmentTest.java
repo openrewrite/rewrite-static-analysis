@@ -43,215 +43,215 @@ class RemoveSelfAssignmentTest implements RewriteTest {
     @Test
     void removeSelfAssignment() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x) {
-                      x = x;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(int x) {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(int x) {
+                                        x = x;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(int x) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeSelfAssignmentOfField() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int x;
-                  void test() {
-                      this.x = this.x;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int x;
-                  void test() {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int x;
+                                    void test() {
+                                        this.x = this.x;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int x;
+                                    void test() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeSelfAssignmentPreservingSurroundingStatements() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x) {
-                      System.out.println("before");
-                      x = x;
-                      System.out.println("after");
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(int x) {
-                      System.out.println("before");
-                      System.out.println("after");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(int x) {
+                                        System.out.println("before");
+                                        x = x;
+                                        System.out.println("after");
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(int x) {
+                                        System.out.println("before");
+                                        System.out.println("after");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeSelfAssignmentKotlin() {
         rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              fun test(a: Int) {
-                  var x = a
-                  x = x
-              }
-              """,
-            """
-              fun test(a: Int) {
-                  var x = a
-              }
-              """
-          )
+                //language=kotlin
+                kotlin(
+                        """
+                                fun test(a: Int) {
+                                    var x = a
+                                    x = x
+                                }
+                                """,
+                        """
+                                fun test(a: Int) {
+                                    var x = a
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeSelfAssignmentGroovy() {
         rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              void test(int x) {
-                  println("before")
-                  x = x
-                  println("after")
-              }
-              """,
-            """
-              void test(int x) {
-                  println("before")
-                  println("after")
-              }
-              """
-          )
+                //language=groovy
+                groovy(
+                        """
+                                void test(int x) {
+                                    println("before")
+                                    x = x
+                                    println("after")
+                                }
+                                """,
+                        """
+                                void test(int x) {
+                                    println("before")
+                                    println("after")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeSelfAssignmentTypeScript() {
         rewriteRun(
-          //language=typescript
-          typescript(
-            """
-              function test(x: number) {
-                  x = x;
-              }
-              """,
-            """
-              function test(x: number) {
-              }
-              """
-          )
+                //language=typescript
+                typescript(
+                        """
+                                function test(x: number) {
+                                    x = x;
+                                }
+                                """,
+                        """
+                                function test(x: number) {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeSelfAssignmentPython() {
         rewriteRun(
-          //language=python
-          python(
-            """
-              x = 1
-              x = x
-              print(x)
-              """,
-            """
-              x = 1
-              print(x)
-              """
-          )
+                //language=python
+                python(
+                        """
+                                x = 1
+                                x = x
+                                print(x)
+                                """,
+                        """
+                                x = 1
+                                print(x)
+                                """
+                )
         );
     }
 
     @Test
     void removeSelfAssignmentGo() {
         rewriteRun(
-          //language=go
-          go(
-            """
-              package main
+                //language=go
+                go(
+                        """
+                                package main
 
-              type Profile struct {
-                  Name string
-              }
+                                type Profile struct {
+                                    Name string
+                                }
 
-              func normalize(profile *Profile) {
-                  profile.Name = profile.Name
-                  trimName(profile)
-              }
+                                func normalize(profile *Profile) {
+                                    profile.Name = profile.Name
+                                    trimName(profile)
+                                }
 
-              func trimName(profile *Profile) {}
-              """,
-            """
-              package main
+                                func trimName(profile *Profile) {}
+                                """,
+                        """
+                                package main
 
-              type Profile struct {
-                  Name string
-              }
+                                type Profile struct {
+                                    Name string
+                                }
 
-              func normalize(profile *Profile) {
-                  trimName(profile)
-              }
+                                func normalize(profile *Profile) {
+                                    trimName(profile)
+                                }
 
-              func trimName(profile *Profile) {}
-              """
-          )
+                                func trimName(profile *Profile) {}
+                                """
+                )
         );
     }
 
     @Test
     void replaceSoleBodyStatementWithEmptyBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int x;
-                  void m(boolean d, int y) {
-                      if (d) x = x; else x = y;
-                      for (int i = 0; i < y; i++) x = x;
-                      for (x = x; x < y; x++, x = x) {}
-                  }
-              }
-              """,
-            """
-              class A {
-                  int x;
-                  void m(boolean d, int y) {
-                      if (d) {} else x = y;
-                      for (int i = 0; i < y; i++) {}
-                      for (; x < y; x++) {}
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    int x;
+                                    void m(boolean d, int y) {
+                                        if (d) x = x; else x = y;
+                                        for (int i = 0; i < y; i++) x = x;
+                                        for (x = x; x < y; x++, x = x) {}
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    int x;
+                                    void m(boolean d, int y) {
+                                        if (d) {} else x = y;
+                                        for (int i = 0; i < y; i++) {}
+                                        for (; x < y; x++) {}
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -261,49 +261,49 @@ class RemoveSelfAssignmentTest implements RewriteTest {
         @Test
         void doNotChangeFieldAssignedFromParameter() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int x;
-                      void test(int x) {
-                          this.x = x;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int x;
+                                        void test(int x) {
+                                            this.x = x;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeDifferentVariables() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(int x, int y) {
-                          x = y;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(int x, int y) {
+                                            x = y;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeCompoundAssignment() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(int x) {
-                          x += x;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(int x) {
+                                            x += x;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -311,18 +311,18 @@ class RemoveSelfAssignmentTest implements RewriteTest {
         @Test
         void doNotChangeFieldAssignedFromParameterGroovy() {
             rewriteRun(
-              //language=groovy
-              groovy(
-                """
-                  class Test {
-                      private final boolean readOnly
+                    //language=groovy
+                    groovy(
+                            """
+                                    class Test {
+                                        private final boolean readOnly
 
-                      Test(boolean readOnly) {
-                          this.readOnly = readOnly
-                      }
-                  }
-                  """
-              )
+                                        Test(boolean readOnly) {
+                                            this.readOnly = readOnly
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -330,47 +330,47 @@ class RemoveSelfAssignmentTest implements RewriteTest {
         @Test
         void doNotChangeFieldAssignedFromParameterWithoutTypeAttribution() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      private final int x;
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        private final int x;
 
-                      Test(int x) {
-                          this.x = x;
-                      }
-                  }
-                  """,
-                spec -> spec.mapBeforeRecipe(cu -> (J.CompilationUnit) new JavaIsoVisitor<Integer>() {
-                    @Override
-                    public J.Identifier visitIdentifier(J.Identifier identifier, Integer p) {
-                        return identifier.withFieldType(null).withType(null);
-                    }
-                }.visitNonNull(cu, 0))
-              )
+                                        Test(int x) {
+                                            this.x = x;
+                                        }
+                                    }
+                                    """,
+                            spec -> spec.mapBeforeRecipe(cu -> (J.CompilationUnit) new JavaIsoVisitor<Integer>() {
+                                @Override
+                                public J.Identifier visitIdentifier(J.Identifier identifier, Integer p) {
+                                    return identifier.withFieldType(null).withType(null);
+                                }
+                            }.visitNonNull(cu, 0))
+                    )
             );
         }
 
         @Test
         void doNotRemoveSelfAssignmentInExpressionPosition() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      int x;
-                      int m(int n) {
-                          return switch (n) {
-                              case 1 -> x = x;
-                              default -> x;
-                          };
-                      }
-                      int m() {
-                          return x = x;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        int x;
+                                        int m(int n) {
+                                            return switch (n) {
+                                                case 1 -> x = x;
+                                                default -> x;
+                                            };
+                                        }
+                                        int m() {
+                                            return x = x;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

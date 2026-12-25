@@ -72,7 +72,7 @@ public class FinalClassVisitor extends JavaIsoVisitor<ExecutionContext> {
         excludeSupertypes(cd.getType());
 
         if (cd.hasModifier(J.Modifier.Type.Abstract) || cd.hasModifier(J.Modifier.Type.Final) ||
-            PublicApi.isExternallyVisible(cd)) {
+                PublicApi.isExternallyVisible(cd)) {
             return cd;
         }
 

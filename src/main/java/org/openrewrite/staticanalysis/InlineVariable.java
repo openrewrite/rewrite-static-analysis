@@ -113,7 +113,7 @@ public class InlineVariable extends Recipe {
             }
 
             private boolean preservesDeclarationContext(@Nullable JavaType variableType, @Nullable Expression value,
-                                                        Statement last) {
+                    Statement last) {
                 if (value == null || variableType == null || !isReferenceType(variableType)) {
                     return true;
                 }
@@ -381,7 +381,7 @@ public class InlineVariable extends Recipe {
             }
 
             private boolean checkedCatchNeedsOriginalType(JavaType caught, JavaType variableType,
-                                                         @Nullable JavaType valueType) {
+                    @Nullable JavaType valueType) {
                 return !TypeUtils.isAssignableTo("java.lang.RuntimeException", caught) &&
                         !TypeUtils.isAssignableTo("java.lang.Error", caught) &&
                         !TypeUtils.isAssignableTo(caught, valueType) &&
@@ -468,7 +468,7 @@ public class InlineVariable extends Recipe {
             }
 
             private J.Block inlineExpression(@Nullable Expression expression, J.Block bl, List<Statement> statements,
-                                             Space prefix, List<Comment> comments) {
+                    Space prefix, List<Comment> comments) {
                 if (expression == null) {
                     return bl;
                 }

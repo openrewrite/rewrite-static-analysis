@@ -126,7 +126,7 @@ public class UseTryWithResources extends Recipe {
                 TypedTree resource = res.getVariableDeclarations();
                 if (resource instanceof J.Identifier && ((J.Identifier) resource).getSimpleName().equals(varName) ||
                         resource instanceof J.VariableDeclarations &&
-                        ((J.VariableDeclarations) resource).getVariables().get(0).getSimpleName().equals(varName)) {
+                                ((J.VariableDeclarations) resource).getVariables().get(0).getSimpleName().equals(varName)) {
                     return true;
                 }
             }

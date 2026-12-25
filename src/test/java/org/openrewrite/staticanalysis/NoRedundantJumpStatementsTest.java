@@ -39,64 +39,64 @@ class NoRedundantJumpStatementsTest implements RewriteTest {
     @Test
     void noRedundantJumpStatements() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean condition1;
-                  boolean condition2;
-                  void test() {
-                      while (condition1) {
-                          if (condition2) {
-                              continue;
-                          } else {
-                              System.out.println();
-                          }
-                      }
-                      return;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean condition1;
-                  boolean condition2;
-                  void test() {
-                      while (condition1) {
-                          if (!condition2) {
-                              System.out.println();
-                          }
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean condition1;
+                                    boolean condition2;
+                                    void test() {
+                                        while (condition1) {
+                                            if (condition2) {
+                                                continue;
+                                            } else {
+                                                System.out.println();
+                                            }
+                                        }
+                                        return;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean condition1;
+                                    boolean condition2;
+                                    void test() {
+                                        while (condition1) {
+                                            if (!condition2) {
+                                                System.out.println();
+                                            }
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepCommentsOfRemovedReturn() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      System.out.println();
-                      // nothing left to do
-                      return;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      System.out.println();
-                      // nothing left to do
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        System.out.println();
+                                        // nothing left to do
+                                        return;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        System.out.println();
+                                        // nothing left to do
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -104,19 +104,19 @@ class NoRedundantJumpStatementsTest implements RewriteTest {
     void doNotRemoveGoReturnWithExpression() {
         assumeTrue(GoEngineTestListener.isAvailable(), "rewrite-go-rpc engine unavailable");
         rewriteRun(
-          go(
-            """
-              package main
+                go(
+                        """
+                                package main
 
-              func doWork() {
-                  println("work")
-              }
+                                func doWork() {
+                                    println("work")
+                                }
 
-              func wrapper() {
-                  return doWork()
-              }
-              """
-          )
+                                func wrapper() {
+                                    return doWork()
+                                }
+                                """
+                )
         );
     }
 
@@ -126,69 +126,69 @@ class NoRedundantJumpStatementsTest implements RewriteTest {
         @Test
         void doNotRemoveLabelledContinue() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(int[][] rows, boolean stop) {
-                          outer:
-                          for (int[] row : rows) {
-                              for (int cell : row) {
-                                  if (stop) {
-                                      continue outer;
-                                  } else {
-                                      System.out.println(cell);
-                                  }
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(int[][] rows, boolean stop) {
+                                            outer:
+                                            for (int[] row : rows) {
+                                                for (int cell : row) {
+                                                    if (stop) {
+                                                        continue outer;
+                                                    } else {
+                                                        System.out.println(cell);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveLabelledContinueWithoutBraces() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(int[][] rows, boolean stop) {
-                          outer:
-                          for (int[] row : rows) {
-                              for (int cell : row) {
-                                  if (stop) continue outer;
-                                  else System.out.println(cell);
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(int[][] rows, boolean stop) {
+                                            outer:
+                                            for (int[] row : rows) {
+                                                for (int cell : row) {
+                                                    if (stop) continue outer;
+                                                    else System.out.println(cell);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveLabelledContinueInKotlin() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                  fun test(rows: List<List<Int>>, stop: Boolean) {
-                      outer@ for (row in rows) {
-                          for (cell in row) {
-                              if (stop) {
-                                  continue@outer
-                              } else {
-                                  println(cell)
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    fun test(rows: List<List<Int>>, stop: Boolean) {
+                                        outer@ for (row in rows) {
+                                            for (cell in row) {
+                                                if (stop) {
+                                                    continue@outer
+                                                } else {
+                                                    println(cell)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

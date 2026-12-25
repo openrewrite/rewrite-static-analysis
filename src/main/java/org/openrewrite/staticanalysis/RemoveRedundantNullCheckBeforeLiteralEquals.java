@@ -39,7 +39,7 @@ public class RemoveRedundantNullCheckBeforeLiteralEquals extends Recipe {
     String displayName = "Remove redundant null checks before literal equals";
 
     String description = "Removes redundant null checks before `equals()` comparisons when the receiver is a literal string, " +
-               "since literals can never be null and `equals()` returns false for null arguments.";
+            "since literals can never be null and `equals()` returns false for null arguments.";
 
     Duration estimatedEffortPerOccurrence = Duration.ofMinutes(1);
 

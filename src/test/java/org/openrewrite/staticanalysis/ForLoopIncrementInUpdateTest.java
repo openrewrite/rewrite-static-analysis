@@ -35,94 +35,94 @@ class ForLoopIncrementInUpdateTest implements RewriteTest {
     @Test
     void moveIncrementToUpdate() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int h, int j) {
-                      for (int i = 0; i < 10; h++, j++) {
-                          i++;
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(int h, int j) {
-                      for (int i = 0; i < 10; h++, i++, j++) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(int h, int j) {
+                                        for (int i = 0; i < 10; h++, j++) {
+                                            i++;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(int h, int j) {
+                                        for (int i = 0; i < 10; h++, i++, j++) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void moveIncrementWhenOnlyOtherVariablesAreModified() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int test(int[] a) {
-                      int sum = 0;
-                      for (int i = 0; i < a.length; ) {
-                          sum += a[i];
-                          i++;
-                      }
-                      return sum;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int test(int[] a) {
-                      int sum = 0;
-                      for (int i = 0; i < a.length; i++) {
-                          sum += a[i];
-                      }
-                      return sum;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int test(int[] a) {
+                                        int sum = 0;
+                                        for (int i = 0; i < a.length; ) {
+                                            sum += a[i];
+                                            i++;
+                                        }
+                                        return sum;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int test(int[] a) {
+                                        int sum = 0;
+                                        for (int i = 0; i < a.length; i++) {
+                                            sum += a[i];
+                                        }
+                                        return sum;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void moveIncrementWhenContinueTargetsNestedLoop() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int[] a) {
-                      for (int i = 0; i < 10; ) {
-                          for (int x : a) {
-                              if (x == i) {
-                                  continue;
-                              }
-                          }
-                          i++;
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(int[] a) {
-                      for (int i = 0; i < 10; i++) {
-                          for (int x : a) {
-                              if (x == i) {
-                                  continue;
-                              }
-                          }
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(int[] a) {
+                                        for (int i = 0; i < 10; ) {
+                                            for (int x : a) {
+                                                if (x == i) {
+                                                    continue;
+                                                }
+                                            }
+                                            i++;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(int[] a) {
+                                        for (int i = 0; i < 10; i++) {
+                                            for (int x : a) {
+                                                if (x == i) {
+                                                    continue;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -133,48 +133,48 @@ class ForLoopIncrementInUpdateTest implements RewriteTest {
         @Test
         void doNotMoveIncrementSkippedByContinue() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int count(String s) {
-                          int n = 0;
-                          for (int i = 0; i < s.length(); i++) {
-                              if (s.charAt(i) != '#') {
-                                  continue;
-                              }
-                              n++;
-                              i++;
-                          }
-                          return n;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int count(String s) {
+                                            int n = 0;
+                                            for (int i = 0; i < s.length(); i++) {
+                                                if (s.charAt(i) != '#') {
+                                                    continue;
+                                                }
+                                                n++;
+                                                i++;
+                                            }
+                                            return n;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotMoveIncrementSkippedByLabeledContinue() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(int[] a) {
-                          outer:
-                          for (int i = 0; i < 10; ) {
-                              for (int x : a) {
-                                  if (x == i) {
-                                      continue outer;
-                                  }
-                              }
-                              i++;
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(int[] a) {
+                                            outer:
+                                            for (int i = 0; i < 10; ) {
+                                                for (int x : a) {
+                                                    if (x == i) {
+                                                        continue outer;
+                                                    }
+                                                }
+                                                i++;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -182,44 +182,44 @@ class ForLoopIncrementInUpdateTest implements RewriteTest {
         @Test
         void doNotMoveIncrementOfVariableIncrementedMoreThanOnce() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.List;
 
-                  class Test {
-                      void test(List<Object> ps, String[] strings) {
-                          for (int k = 0, pos = 1; k < strings.length; k++) {
-                              ps.add(pos);
-                              pos++;
-                              ps.add(strings[k]);
-                              pos++;
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void test(List<Object> ps, String[] strings) {
+                                            for (int k = 0, pos = 1; k < strings.length; k++) {
+                                                ps.add(pos);
+                                                pos++;
+                                                ps.add(strings[k]);
+                                                pos++;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotMoveIncrementOfVariableAssignedInBody() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(int[] a) {
-                          for (int i = 0; i < a.length; ) {
-                              if (a[i] < 0) {
-                                  i += 2;
-                              }
-                              i++;
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(int[] a) {
+                                            for (int i = 0; i < a.length; ) {
+                                                if (a[i] < 0) {
+                                                    i += 2;
+                                                }
+                                                i++;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

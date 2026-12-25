@@ -57,26 +57,26 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void removeUnusedLocalVariables() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static int method(int x) {
-                      int a = 0;
-                      int b = 0;
-                      return a;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static int method(int x) {
-                      int a = 0;
-                      return a;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static int method(int x) {
+                                        int a = 0;
+                                        int b = 0;
+                                        return a;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static int method(int x) {
+                                        int a = 0;
+                                        return a;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -84,18 +84,18 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void ignoreSuppressWarnings() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static int method(int x) {
-                      int a = 0;
-                      @SuppressWarnings("unused") int b = 0;
-                      return a + 1;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static int method(int x) {
+                                        int a = 0;
+                                        @SuppressWarnings("unused") int b = 0;
+                                        return a + 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -104,25 +104,25 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void ignoreVariablesNamed() {
         rewriteRun(
-          spec -> spec.recipe(new RemoveUnusedLocalVariables(new String[]{"unused"}, null, null)),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method(Object someData) {
-                      int unused = 123;
-                      int removed = 123;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method(Object someData) {
-                      int unused = 123;
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new RemoveUnusedLocalVariables(new String[]{"unused"}, null, null)),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method(Object someData) {
+                                        int unused = 123;
+                                        int removed = 123;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method(Object someData) {
+                                        int unused = 123;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -131,57 +131,57 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void keepRightHandSideStatement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method(Object someData) {
-                      int doNotRemoveMe = writeDataToTheDB(someData);
-                      int doNotRemoveMeEither = 1 + writeDataToTheDB(someData);
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method(Object someData) {
+                                        int doNotRemoveMe = writeDataToTheDB(someData);
+                                        int doNotRemoveMeEither = 1 + writeDataToTheDB(someData);
+                                    }
 
-                  int writeDataToTheDB(Object save) {
-                      return 1;
-                  }
-              }
-              """
-          )
+                                    int writeDataToTheDB(Object save) {
+                                        return 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepStatementWhenSideEffectInInitialization() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method(Object someData) {
-                      // Don't write code like this.... Please
-                      int a = null == (someData = null) ? 0 : 9;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method(Object someData) {
+                                        // Don't write code like this.... Please
+                                        int a = null == (someData = null) ? 0 : 9;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepStatementWhenSideEffectInAccess() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method(java.util.Scanner reader, Object someData) {
-                      String a = "";
-                      while((a = reader.nextLine()) != null) {
-                          System.out.println(a);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method(java.util.Scanner reader, Object someData) {
+                                        String a = "";
+                                        while((a = reader.nextLine()) != null) {
+                                            System.out.println(a);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -189,182 +189,182 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void preserveComment() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  Long method() {
-                      // Keep comment
-                      String foo;
-                      return Long.parseLong("123");
-                  }
-              }
-              """,
-            """
-              class Test {
-                  Long method() {
-                      // Keep comment
-                      return Long.parseLong("123");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    Long method() {
+                                        // Keep comment
+                                        String foo;
+                                        return Long.parseLong("123");
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    Long method() {
+                                        // Keep comment
+                                        return Long.parseLong("123");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeUnusedLocalVariablesReassignedButNeverUsed() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static int method() {
-                      int isRead = -1;
-                      int notRead = 0;
-                      notRead = 1;
-                      notRead += 1;
-                      notRead = isRead + 1;
-                      return isRead + 1;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static int method() {
-                      int isRead = -1;
-                      return isRead + 1;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static int method() {
+                                        int isRead = -1;
+                                        int notRead = 0;
+                                        notRead = 1;
+                                        notRead += 1;
+                                        notRead = isRead + 1;
+                                        return isRead + 1;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static int method() {
+                                        int isRead = -1;
+                                        return isRead + 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreClassFields() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int a = 0;
-                  int b = 1;
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int a = 0;
+                                    int b = 1;
 
-                  int method(int x) {
-                      b = 2;
-                      return x + 1;
-                  }
-              }
-              """
-          )
+                                    int method(int x) {
+                                        b = 2;
+                                        return x + 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeUnusedLocalVariablesInClassInitializer() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static {
-                      int unused = 0;
-                      int used = 1;
-                      System.out.println(used);
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static {
+                                        int unused = 0;
+                                        int used = 1;
+                                        System.out.println(used);
+                                    }
 
-                  {
-                      int unused = 0;
-                      int used = 1;
-                      System.out.println(used);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static {
-                      int used = 1;
-                      System.out.println(used);
-                  }
+                                    {
+                                        int unused = 0;
+                                        int used = 1;
+                                        System.out.println(used);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static {
+                                        int used = 1;
+                                        System.out.println(used);
+                                    }
 
-                  {
-                      int used = 1;
-                      System.out.println(used);
-                  }
-              }
-              """
-          )
+                                    {
+                                        int used = 1;
+                                        System.out.println(used);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handleLocalVariablesShadowingClassFields() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int a = 0;
-                  int unused = 1;
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int a = 0;
+                                    int unused = 1;
 
-                  static int method(int x) {
-                      int unused = 2;
-                      return x + 1;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int a = 0;
-                  int unused = 1;
+                                    static int method(int x) {
+                                        int unused = 2;
+                                        return x + 1;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int a = 0;
+                                    int unused = 1;
 
-                  static int method(int x) {
-                      return x + 1;
-                  }
-              }
-              """
-          )
+                                    static int method(int x) {
+                                        return x + 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void localVariableUnusedIncrementOperation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean isTrue() {
-                      return false;
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean isTrue() {
+                                        return false;
+                                    }
 
-                  static int method(int x) {
-                      int a = 0;
-                      int b = 99;
-                      a++;
-                      for (int i = 0; isTrue(); i++) {
-                          a++;
-                      }
-                      return b++;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static boolean isTrue() {
-                      return false;
-                  }
+                                    static int method(int x) {
+                                        int a = 0;
+                                        int b = 99;
+                                        a++;
+                                        for (int i = 0; isTrue(); i++) {
+                                            a++;
+                                        }
+                                        return b++;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static boolean isTrue() {
+                                        return false;
+                                    }
 
-                  static int method(int x) {
-                      int b = 99;
-                      for (int i = 0; isTrue(); i++) {
-                      }
-                      return b++;
-                  }
-              }
-              """
-          )
+                                    static int method(int x) {
+                                        int b = 99;
+                                        for (int i = 0; isTrue(); i++) {
+                                        }
+                                        return b++;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -372,22 +372,22 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void keepLocalVariablesAssignmentOperationToOtherVariables() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static int method() {
-                      int dataSize = 0;
-                      int size = 0;
-                      for (int j = 0; j < 10; j++) {
-                          dataSize += 1;
-                      }
-                      size += dataSize;
-                      return size;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static int method() {
+                                        int dataSize = 0;
+                                        int size = 0;
+                                        for (int j = 0; j < 10; j++) {
+                                            dataSize += 1;
+                                        }
+                                        size += dataSize;
+                                        return size;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -395,17 +395,17 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void keepLocalVariableAssignmentOperation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean method() {
-                      boolean a = false;
-                      return a |= false;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean method() {
+                                        boolean a = false;
+                                        return a |= false;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -413,27 +413,27 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void removeUnusedLocalVariableBitwiseAssignmentOperation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean method() {
-                      boolean a = false;
-                      boolean b = false;
-                      b &= true;
-                      return a |= false;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static boolean method() {
-                      boolean a = false;
-                      return a |= false;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean method() {
+                                        boolean a = false;
+                                        boolean b = false;
+                                        b &= true;
+                                        return a |= false;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static boolean method() {
+                                        boolean a = false;
+                                        return a |= false;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -441,22 +441,22 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void keepLocalVariableBitwiseAssignmentOperationWithinExpression() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean method(String string) {
-                      boolean a = false;
-                      for (char c : string.toCharArray()) {
-                          if (false || (a |= !Character.isWhitespace(c))) {
-                              break;
-                          }
-                      }
-                      return a;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean method(String string) {
+                                        boolean a = false;
+                                        for (char c : string.toCharArray()) {
+                                            if (false || (a |= !Character.isWhitespace(c))) {
+                                                break;
+                                            }
+                                        }
+                                        return a;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -464,107 +464,107 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void handleInstanceOf() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Stack;
+                //language=java
+                java(
+                        """
+                                import java.util.Stack;
 
-              class Test {
-                  static boolean method(Stack<Object> typeStack) {
-                      for (Object e = typeStack.pop(); ; e = typeStack.pop()) {
-                          if (e instanceof String) {
-                              break;
-                          }
-                      }
-                      return true;
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static boolean method(Stack<Object> typeStack) {
+                                        for (Object e = typeStack.pop(); ; e = typeStack.pop()) {
+                                            if (e instanceof String) {
+                                                break;
+                                            }
+                                        }
+                                        return true;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeUnusedLocalVariablesFromMultiVariablesDeclaration() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static int method(int x) {
-                      int a = 0, b = 0, c = 0, d = 0;
-                      return b + c;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static int method(int x) {
-                      int b = 0, c = 0;
-                      return b + c;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static int method(int x) {
+                                        int a = 0, b = 0, c = 0, d = 0;
+                                        return b + c;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static int method(int x) {
+                                        int b = 0, c = 0;
+                                        return b + c;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepLocalVariablesWhenUsedAsMethodInvocationArgument() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      int a = 0;
-                      System.out.println(a);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        int a = 0;
+                                        System.out.println(a);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepLocalVariablesWhenMethodInvocationsCalledOnThem() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      Worker worker = new Worker();
-                      worker.doWork();
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        Worker worker = new Worker();
+                                        worker.doWork();
+                                    }
 
-                  class Worker {
-                      void doWork() {
-                          //
-                      }
-                  }
-              }
-              """
-          )
+                                    class Worker {
+                                        void doWork() {
+                                            //
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreClassVariables() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static int someClassVariable = 0;
-                  int someInstanceVariable = 0;
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static int someClassVariable = 0;
+                                    int someInstanceVariable = 0;
 
-                  static void method() {
-                      // do nothing
-                  }
-              }
-              """
-          )
+                                    static void method() {
+                                        // do nothing
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -572,21 +572,21 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void ignoreAnonymousClassVariables() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.File;
+                //language=java
+                java(
+                        """
+                                import java.io.File;
 
-              class Test {
-                  static File method(File dir) {
-                      final File src = new File(dir, "child") {
-                          private static final long serialVersionUID = 1L;
-                      };
-                      return src;
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static File method(File dir) {
+                                        final File src = new File(dir, "child") {
+                                            private static final long serialVersionUID = 1L;
+                                        };
+                                        return src;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -594,208 +594,208 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void forLoopWithExternalIncrementLogic() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      for (int i; ; ) {
-                          i = 41;
-                          if (i == 42) {
-                              break;
-                          }
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        for (int i; ; ) {
+                                            i = 41;
+                                            if (i == 42) {
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void forLoopIncrementVariableReadInEvaluationCondition() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      for (int j = 0; j < 10; j++) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        for (int j = 0; j < 10; j++) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeUnusedLocalVariablesWithinTryCatch() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      try {
-                          int a = 0;
-                          int b = 1;
-                          System.out.println(b);
-                      } catch (Exception e) {
-                          int a = 3;
-                          int b = 4;
-                          System.out.println(a);
-                      } finally {
-                          int a = 5;
-                          int b = 6;
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void method() {
-                      try {
-                          int b = 1;
-                          System.out.println(b);
-                      } catch (Exception e) {
-                          int a = 3;
-                          System.out.println(a);
-                      } finally {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        try {
+                                            int a = 0;
+                                            int b = 1;
+                                            System.out.println(b);
+                                        } catch (Exception e) {
+                                            int a = 3;
+                                            int b = 4;
+                                            System.out.println(a);
+                                        } finally {
+                                            int a = 5;
+                                            int b = 6;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void method() {
+                                        try {
+                                            int b = 1;
+                                            System.out.println(b);
+                                        } catch (Exception e) {
+                                            int a = 3;
+                                            System.out.println(a);
+                                        } finally {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreTryWithResourceUnusedVariables() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.stream.Stream;
+                //language=java
+                java(
+                        """
+                                import java.util.stream.Stream;
 
-              class Test {
-                  static void method() {
-                      try (Stream<Object> unused = Stream.of()) {
-                          // do nothing
-                      } catch (Exception e) {
-                          // do nothing
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void method() {
+                                        try (Stream<Object> unused = Stream.of()) {
+                                            // do nothing
+                                        } catch (Exception e) {
+                                            // do nothing
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handleVariablesReadWithinTry() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void assertEquals(Object expected, Object actual) {
-                      // do nothing
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void assertEquals(Object expected, Object actual) {
+                                        // do nothing
+                                    }
 
-                  static void method() {
-                      Object used, unused;
-                      try {
-                          used = new Object();
-                          assertEquals(used, null);
-                          unused = used;
-                      } catch (Exception e) {
-                          // do nothing
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void assertEquals(Object expected, Object actual) {
-                      // do nothing
-                  }
+                                    static void method() {
+                                        Object used, unused;
+                                        try {
+                                            used = new Object();
+                                            assertEquals(used, null);
+                                            unused = used;
+                                        } catch (Exception e) {
+                                            // do nothing
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void assertEquals(Object expected, Object actual) {
+                                        // do nothing
+                                    }
 
-                  static void method() {
-                      Object used;
-                      try {
-                          used = new Object();
-                          assertEquals(used, null);
-                      } catch (Exception e) {
-                          // do nothing
-                      }
-                  }
-              }
-              """
-          )
+                                    static void method() {
+                                        Object used;
+                                        try {
+                                            used = new Object();
+                                            assertEquals(used, null);
+                                        } catch (Exception e) {
+                                            // do nothing
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreUnusedTryCatchExceptionVariableDeclaration() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      try {
-                          // do nothing
-                      } catch (Exception e) {
-                          // do nothing
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        try {
+                                            // do nothing
+                                        } catch (Exception e) {
+                                            // do nothing
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreUnusedLambdaExpressionParameters() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.BinaryOperator;
-              import java.util.function.UnaryOperator;
+                //language=java
+                java(
+                        """
+                                import java.util.function.BinaryOperator;
+                                import java.util.function.UnaryOperator;
 
-              class Test {
-                  static BinaryOperator<UnaryOperator<Object>> method() {
-                      return (a, b) -> input -> {
-                          Object o = a.apply(input);
-                          o.toString();
-                          return o;
-                      };
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static BinaryOperator<UnaryOperator<Object>> method() {
+                                        return (a, b) -> input -> {
+                                            Object o = a.apply(input);
+                                            o.toString();
+                                            return o;
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreUnusedLambdaExpressionParametersForEach() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static void method(List<Object> list) {
-                      list.forEach(item -> {
-                          // do nothing with "item"
-                      });
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void method(List<Object> list) {
+                                        list.forEach(item -> {
+                                            // do nothing with "item"
+                                        });
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -803,59 +803,59 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void recognizeUsedVariableWithinWhileLoop() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  TestToken testToken;
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    TestToken testToken;
 
-                  static void method(Test tp) {
-                      int isUsed = 0;
-                      TestToken token = tp.nextToken();
-                      while ((token = tp.nextToken()) != TestToken.END_TOKEN) {
-                          // do anything except read the value of "token"
-                          tp.nextToken();
-                          int unused = 11;
-                          unused = isUsed;
-                          System.out.println(isUsed);
-                      }
-                  }
+                                    static void method(Test tp) {
+                                        int isUsed = 0;
+                                        TestToken token = tp.nextToken();
+                                        while ((token = tp.nextToken()) != TestToken.END_TOKEN) {
+                                            // do anything except read the value of "token"
+                                            tp.nextToken();
+                                            int unused = 11;
+                                            unused = isUsed;
+                                            System.out.println(isUsed);
+                                        }
+                                    }
 
-                  TestToken nextToken() {
-                      return this.testToken;
-                  }
+                                    TestToken nextToken() {
+                                        return this.testToken;
+                                    }
 
-                  enum TestToken {
-                      START_TOKEN,
-                      END_TOKEN
-                  }
-              }
-              """,
-            """
-              class Test {
-                  TestToken testToken;
+                                    enum TestToken {
+                                        START_TOKEN,
+                                        END_TOKEN
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    TestToken testToken;
 
-                  static void method(Test tp) {
-                      int isUsed = 0;
-                      TestToken token = tp.nextToken();
-                      while ((token = tp.nextToken()) != TestToken.END_TOKEN) {
-                          // do anything except read the value of "token"
-                          tp.nextToken();
-                          System.out.println(isUsed);
-                      }
-                  }
+                                    static void method(Test tp) {
+                                        int isUsed = 0;
+                                        TestToken token = tp.nextToken();
+                                        while ((token = tp.nextToken()) != TestToken.END_TOKEN) {
+                                            // do anything except read the value of "token"
+                                            tp.nextToken();
+                                            System.out.println(isUsed);
+                                        }
+                                    }
 
-                  TestToken nextToken() {
-                      return this.testToken;
-                  }
+                                    TestToken nextToken() {
+                                        return this.testToken;
+                                    }
 
-                  enum TestToken {
-                      START_TOKEN,
-                      END_TOKEN
-                  }
-              }
-              """
-          )
+                                    enum TestToken {
+                                        START_TOKEN,
+                                        END_TOKEN
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -863,21 +863,21 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void ignoreForLoopIncrementVariableNeverRead() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean isTrue() {
-                      return true;
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean isTrue() {
+                                        return true;
+                                    }
 
-                  static void method() {
-                      for (int j = 0; isTrue(); j++) {
-                      }
-                  }
-              }
-              """
-          )
+                                    static void method() {
+                                        for (int j = 0; isTrue(); j++) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -885,72 +885,72 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void ignoreEnhancedForLoops() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static void method(List<String> list) {
-                      for (String s : list) {
-                          // do nothing
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void method(List<String> list) {
+                                        for (String s : list) {
+                                            // do nothing
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeFileGetterMethodsAsTheyDoNotHaveSideEffects() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.File;
+                //language=java
+                java(
+                        """
+                                import java.io.File;
 
-              class Test {
-                  static void method(File file) throws java.io.IOException {
-                      String canonicalPath = file.getCanonicalPath();
-                  }
-              }
-              """,
-            """
-              import java.io.File;
+                                class Test {
+                                    static void method(File file) throws java.io.IOException {
+                                        String canonicalPath = file.getCanonicalPath();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.File;
 
-              class Test {
-                  static void method(File file) throws java.io.IOException {
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void method(File file) throws java.io.IOException {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeFileGetterMethodsWhenChainedAsTheyDoNotHaveSideEffects() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.File;
+                //language=java
+                java(
+                        """
+                                import java.io.File;
 
-              class Test {
-                  static void method(File file) throws java.io.IOException {
-                      String canonicalPath = file.getParentFile().getCanonicalPath();
-                  }
-              }
-              """,
-            """
-              import java.io.File;
+                                class Test {
+                                    static void method(File file) throws java.io.IOException {
+                                        String canonicalPath = file.getParentFile().getCanonicalPath();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.File;
 
-              class Test {
-                  static void method(File file) throws java.io.IOException {
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void method(File file) throws java.io.IOException {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -958,65 +958,65 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void assignmentWithinExpression() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo() {
-                      String foo;
-                      Long.parseLong(foo = "123");
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo() {
-                      Long.parseLong("123");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo() {
+                                        String foo;
+                                        Long.parseLong(foo = "123");
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo() {
+                                        Long.parseLong("123");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void assignmentWithinExpressionSubBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Supplier;
+                //language=java
+                java(
+                        """
+                                import java.util.function.Supplier;
 
-              class A {
-                  void foo() {
-                      consumer(() -> {
-                          String removeMeLiteral;
-                          String removeMeIdentifier;
-                          String bar = "abc";
-                          removeMeLiteral = "123";
-                          removeMeIdentifier = bar;
-                          return bar;
-                      });
-                  }
+                                class A {
+                                    void foo() {
+                                        consumer(() -> {
+                                            String removeMeLiteral;
+                                            String removeMeIdentifier;
+                                            String bar = "abc";
+                                            removeMeLiteral = "123";
+                                            removeMeIdentifier = bar;
+                                            return bar;
+                                        });
+                                    }
 
-                  void consumer(Supplier<String> supplier) {}
-              }
-              """,
-            """
-              import java.util.function.Supplier;
+                                    void consumer(Supplier<String> supplier) {}
+                                }
+                                """,
+                        """
+                                import java.util.function.Supplier;
 
-              class A {
-                  void foo() {
-                      consumer(() -> {
-                          String bar = "abc";
-                          return bar;
-                      });
-                  }
+                                class A {
+                                    void foo() {
+                                        consumer(() -> {
+                                            String bar = "abc";
+                                            return bar;
+                                        });
+                                    }
 
-                  void consumer(Supplier<String> supplier) {}
-              }
-              """
-          )
+                                    void consumer(Supplier<String> supplier) {}
+                                }
+                                """
+                )
         );
     }
 
@@ -1024,39 +1024,39 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void recordCompactConstructor() {
         rewriteRun(
-          version(
-            //language=java
-            java(
-            """
-              public record MyRecord(
-                 boolean bar,
-                 String foo
-              ) {
-                 public MyRecord {
-                    if (foo == null) {
-                        foo = "defaultValue";
-                    }
-                }
-              }
-              """
-          ), 17)
+                version(
+                        //language=java
+                        java(
+                                """
+                                        public record MyRecord(
+                                           boolean bar,
+                                           String foo
+                                        ) {
+                                           public MyRecord {
+                                              if (foo == null) {
+                                                  foo = "defaultValue";
+                                              }
+                                          }
+                                        }
+                                        """
+                        ), 17)
         );
     }
 
     @Test
     void retainJavaUnusedLocalVariableWithNewClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {}
-              class B {
-                void foo() {
-                  A a = new A();
-                }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {}
+                                class B {
+                                  void foo() {
+                                    A a = new A();
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -1064,34 +1064,34 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void retainUnusedInsideCase() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static void method() {
-                      int x = 10;
-                      char y = 20;
-                      switch (x) {
-                          case 10:
-                              byte unused;
-                              break;
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static void method() {
-                      int x = 10;
-                      switch (x) {
-                          case 10:
-                              byte unused;
-                              break;
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static void method() {
+                                        int x = 10;
+                                        char y = 20;
+                                        switch (x) {
+                                            case 10:
+                                                byte unused;
+                                                break;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static void method() {
+                                        int x = 10;
+                                        switch (x) {
+                                            case 10:
+                                                byte unused;
+                                                break;
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -1099,141 +1099,141 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void removeDespiteSideEffects() {
         rewriteRun(
-          spec -> spec.recipe(new RemoveUnusedLocalVariables(null, null, true)),
-          //language=java
-          java(
-            """
-              class Test {
-                  int sideEffect() { return 123; }
-                  void method(Object someData) {
-                      int unused = sideEffect();
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int sideEffect() { return 123; }
-                  void method(Object someData) {
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new RemoveUnusedLocalVariables(null, null, true)),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int sideEffect() { return 123; }
+                                    void method(Object someData) {
+                                        int unused = sideEffect();
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int sideEffect() { return 123; }
+                                    void method(Object someData) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeOnlyUnusedLocalVariablesOfTypeString() {
         rewriteRun(
-          spec -> spec.recipe(new RemoveUnusedLocalVariables(
-            null,
-            "java.lang.String",
-            null
-          )),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String unusedString = "abc";
-                      Integer unusedInteger = 123;
-                      String usedString = "def";
-                      System.out.println(usedString);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      Integer unusedInteger = 123;
-                      String usedString = "def";
-                      System.out.println(usedString);
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new RemoveUnusedLocalVariables(
+                        null,
+                        "java.lang.String",
+                        null
+                )),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String unusedString = "abc";
+                                        Integer unusedInteger = 123;
+                                        String usedString = "def";
+                                        System.out.println(usedString);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        Integer unusedInteger = 123;
+                                        String usedString = "def";
+                                        System.out.println(usedString);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeOnlyUnusedLocalVariablesOfTypeInteger() {
         rewriteRun(
-          spec -> spec.recipe(new RemoveUnusedLocalVariables(
-            null,
-            "java.lang.Integer",
-            null
-          )),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String unusedString = "abc";
-                      Integer unusedInteger = 123;
-                      Integer usedInteger = 456;
-                      System.out.println(usedInteger);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      String unusedString = "abc";
-                      Integer usedInteger = 456;
-                      System.out.println(usedInteger);
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new RemoveUnusedLocalVariables(
+                        null,
+                        "java.lang.Integer",
+                        null
+                )),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String unusedString = "abc";
+                                        Integer unusedInteger = 123;
+                                        Integer usedInteger = 456;
+                                        System.out.println(usedInteger);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        String unusedString = "abc";
+                                        Integer usedInteger = 456;
+                                        System.out.println(usedInteger);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeAllUnusedLocalVariablesWhenWithTypeNull() {
         rewriteRun(
-          spec -> spec.recipe(new RemoveUnusedLocalVariables(
-            null,
-            null,
-            null
-          )),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String unusedString = "abc";
-                      Integer unusedInteger = 123;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new RemoveUnusedLocalVariables(
+                        null,
+                        null,
+                        null
+                )),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String unusedString = "abc";
+                                        Integer unusedInteger = 123;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotRemoveUnusedLocalVariablesWhenWithTypeDoesNotMatch() {
         rewriteRun(
-          spec -> spec.recipe(new RemoveUnusedLocalVariables(
-            null,
-            "java.lang.BigInteger",
-            null
-          )),
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      String unusedString = "abc";
-                      Integer unusedInteger = 123;
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new RemoveUnusedLocalVariables(
+                        null,
+                        "java.lang.BigInteger",
+                        null
+                )),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        String unusedString = "abc";
+                                        Integer unusedInteger = 123;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -1241,22 +1241,22 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void doNotRemoveVariableAssignmentWithPotentialSideEffects() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private String baz() {
-                      String foo;
-                      try {
-                          foo = String.valueOf(1);
-                      } catch (RuntimeException e) {
-                          return "error";
-                      }
-                      return "ok";
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private String baz() {
+                                        String foo;
+                                        try {
+                                            foo = String.valueOf(1);
+                                        } catch (RuntimeException e) {
+                                            return "error";
+                                        }
+                                        return "ok";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -1264,163 +1264,163 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void doNotRemoveUnusedPatternMatchingVariables() {
         rewriteRun(
-          version(
-            java(
-              """
-              public sealed interface ArtifactStage permits ArtifactStage.Generated {
+                version(
+                        java(
+                                """
+                                        public sealed interface ArtifactStage permits ArtifactStage.Generated {
 
-                sealed interface Generated extends ArtifactStage permits Generated.Baz {
-                  record Baz(String a, String b) implements Generated {}
-                }
-              }
-              """
-            ), 21
-          ),
-          version(
-            java(
-              """
-              class Foo {
-                record MyRecord(String a, String b) {}
+                                          sealed interface Generated extends ArtifactStage permits Generated.Baz {
+                                            record Baz(String a, String b) implements Generated {}
+                                          }
+                                        }
+                                        """
+                        ), 21
+                ),
+                version(
+                        java(
+                                """
+                                        class Foo {
+                                          record MyRecord(String a, String b) {}
 
-                private void bar(String s) {}
+                                          private void bar(String s) {}
 
-                void foo(MyRecord r) {
-                  if (r instanceof MyRecord(String a, String b)) {bar(b);}
-                  if (r instanceof MyRecord(String __, String b)) {bar(b);}
-                }
+                                          void foo(MyRecord r) {
+                                            if (r instanceof MyRecord(String a, String b)) {bar(b);}
+                                            if (r instanceof MyRecord(String __, String b)) {bar(b);}
+                                          }
 
-                void bar(final Object generatedArtifact) {
-                  if (generatedArtifact instanceof ArtifactStage.Generated.Baz(String aaa, String b)) {
-                    bar(b);
-                  }
-                }
-              }
-              """
-            ), 21
-          )
+                                          void bar(final Object generatedArtifact) {
+                                            if (generatedArtifact instanceof ArtifactStage.Generated.Baz(String aaa, String b)) {
+                                              bar(b);
+                                            }
+                                          }
+                                        }
+                                        """
+                        ), 21
+                )
         );
     }
 
     @Test
     void keepFieldWriteShadowedByUnusedLocalVariable() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int count;
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int count;
 
-                  void method() {
-                      count = 5;
-                      count++;
-                      int count = 0;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int count;
+                                    void method() {
+                                        count = 5;
+                                        count++;
+                                        int count = 0;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int count;
 
-                  void method() {
-                      count = 5;
-                      count++;
-                  }
-              }
-              """
-          )
+                                    void method() {
+                                        count = 5;
+                                        count++;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepIncrementAndCompoundAssignmentSideEffects() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int counter;
-                  int total;
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int counter;
+                                    int total;
 
-                  int next(int delta) {
-                      int incremented = counter++;
-                      int decremented = --counter;
-                      int added = total += delta;
-                      int reassigned = 0;
-                      reassigned = counter++;
-                      return counter;
-                  }
-              }
-              """
-          )
+                                    int next(int delta) {
+                                        int incremented = counter++;
+                                        int decremented = --counter;
+                                        int added = total += delta;
+                                        int reassigned = 0;
+                                        reassigned = counter++;
+                                        return counter;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepCompoundAssignmentWithSideEffect() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int next() {
-                      return 1;
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int next() {
+                                        return 1;
+                                    }
 
-                  void method() {
-                      int sum = 0;
-                      sum += next();
-                  }
-              }
-              """
-          )
+                                    void method() {
+                                        int sum = 0;
+                                        sum += next();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepCommentOfRemovedVariableInPlace() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      // explains unused
-                      int unused = 0;
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        // explains unused
+                                        int unused = 0;
+                                    }
 
-                  void other() {
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      // explains unused
-                  }
+                                    void other() {
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        // explains unused
+                                    }
 
-                  void other() {
-                  }
-              }
-              """
-          )
+                                    void other() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void groovyScriptVariableWithComment() {
         rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              // explains unused
-              def unused = 0
-              println "done"
-              """,
-            """
-              // explains unused
-              println "done"
-              """
-          )
+                //language=groovy
+                groovy(
+                        """
+                                // explains unused
+                                def unused = 0
+                                println "done"
+                                """,
+                        """
+                                // explains unused
+                                println "done"
+                                """
+                )
         );
     }
 
@@ -1430,71 +1430,71 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
         @Test
         void retainUnusedLocalVariableWithNewClass() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                  class A {}
-                  class B {
-                    fun foo() {
-                      val a = A()
-                    }
-                  }
-                  """
-              )
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    class A {}
+                                    class B {
+                                      fun foo() {
+                                        val a = A()
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainUnusedLocalVariableConst() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                  package constants
-                  const val FOO = "bar"
-                  """
-              ),
-              //language=kotlin
-              kotlin(
-                """
-                  package config
-                  import constants.FOO
-                  fun baz() {
-                    val foo = FOO
-                    println(foo)
-                  }
-                  """
-              )
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    package constants
+                                    const val FOO = "bar"
+                                    """
+                    ),
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    package config
+                                    import constants.FOO
+                                    fun baz() {
+                                      val foo = FOO
+                                      println(foo)
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void removeKotlinUnusedLocalVariable() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                  class A (val b: String) {
-                      fun foo() {
-                          val foo = b
-                      }
-                      fun underscoreRemoved() : String {
-                          val (_, tail) = Regex("(.)(.*)").find("abc").destructured
-                          return tail
-                      }
-                      fun initializerRemoved() : String {
-                          val matchResult = Regex("(.)(.*)").find("abc")
-                          return if (matchResult != null) {
-                              val (tip, tail) = matchResult.destructured
-                              val first = if (tip == "a") "A" else "V"
-                              "$first$tail"
-                          } else {
-                              throw IllegalStateException("Regex should match")
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    class A (val b: String) {
+                                        fun foo() {
+                                            val foo = b
+                                        }
+                                        fun underscoreRemoved() : String {
+                                            val (_, tail) = Regex("(.)(.*)").find("abc").destructured
+                                            return tail
+                                        }
+                                        fun initializerRemoved() : String {
+                                            val matchResult = Regex("(.)(.*)").find("abc")
+                                            return if (matchResult != null) {
+                                                val (tip, tail) = matchResult.destructured
+                                                val first = if (tip == "a") "A" else "V"
+                                                "$first$tail"
+                                            } else {
+                                                throw IllegalStateException("Regex should match")
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -1504,13 +1504,13 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
         @Test
         void noChange() {
             rewriteRun(
-              typescript(
-                """
-                  class Foo {
-                    bar: string;
-                  }
-                  """
-              )
+                    typescript(
+                            """
+                                    class Foo {
+                                      bar: string;
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -1521,18 +1521,18 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
         void doNotChangeStructFields() {
             assumeTrue(GoEngineTestListener.isAvailable(), "rewrite-go-rpc engine unavailable");
             rewriteRun(
-              go(
-                """
-                  package main
+                    go(
+                            """
+                                    package main
 
-                  import "sync"
+                                    import "sync"
 
-                  type BaseCache struct {
-                      CacheName    string
-                      KvStoreItems sync.Map
-                  }
-                  """
-              )
+                                    type BaseCache struct {
+                                        CacheName    string
+                                        KvStoreItems sync.Map
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -1540,98 +1540,98 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     @Test
     void removeUnusedLocalNamedLikeAUsedOneInAnotherBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void m() {
-                      {
-                          int x = 0;
-                          System.out.println(x);
-                      }
-                      int x = 1;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void m() {
-                      {
-                          int x = 0;
-                          System.out.println(x);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void m() {
+                                        {
+                                            int x = 0;
+                                            System.out.println(x);
+                                        }
+                                        int x = 1;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void m() {
+                                        {
+                                            int x = 0;
+                                            System.out.println(x);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeUnusedLocalNamedLikeAnEarlierPatternVariable() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void m(Object o) {
-                      if (o instanceof String s) {
-                          System.out.println(s);
-                      }
-                      String s = "x";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void m(Object o) {
-                      if (o instanceof String s) {
-                          System.out.println(s);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void m(Object o) {
+                                        if (o instanceof String s) {
+                                            System.out.println(s);
+                                        }
+                                        String s = "x";
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void m(Object o) {
+                                        if (o instanceof String s) {
+                                            System.out.println(s);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeUnusedLocalNamedLikeAnInheritedFieldANestedClassReads() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Base {
-                  protected int x;
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Test {
-                  Object m() {
-                      int x = 1;
-                      return new Base() {
-                          int get() {
-                              return x;
-                          }
-                      };
-                  }
-              }
-              """,
-            """
-              class Test {
-                  Object m() {
-                      return new Base() {
-                          int get() {
-                              return x;
-                          }
-                      };
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Base {
+                                    protected int x;
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    Object m() {
+                                        int x = 1;
+                                        return new Base() {
+                                            int get() {
+                                                return x;
+                                            }
+                                        };
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    Object m() {
+                                        return new Base() {
+                                            int get() {
+                                                return x;
+                                            }
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -37,72 +37,72 @@ class RenameExceptionInEmptyCatchTest implements RewriteTest {
     @Test
     void nameScopeTest() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int ignored = 0;
-                  void method(int ignored1) {
-                      int ignored2 = 0;
-                      for (int ignored3 = 0; ignored3 < 10; ignored3++) { // scope does not apply.
-                          int ignored4 = 0; // scope does not apply.
-                      }
-                      if (ignored1 > 0) {
-                          int ignored5 = 0; // scope does not apply.
-                      }
-                      try {
-                          int ignored6 = 0; // scope does not apply.
-                      } catch (Exception ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int ignored = 0;
-                  void method(int ignored1) {
-                      int ignored2 = 0;
-                      for (int ignored3 = 0; ignored3 < 10; ignored3++) { // scope does not apply.
-                          int ignored4 = 0; // scope does not apply.
-                      }
-                      if (ignored1 > 0) {
-                          int ignored5 = 0; // scope does not apply.
-                      }
-                      try {
-                          int ignored6 = 0; // scope does not apply.
-                      } catch (Exception ignored3) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int ignored = 0;
+                                    void method(int ignored1) {
+                                        int ignored2 = 0;
+                                        for (int ignored3 = 0; ignored3 < 10; ignored3++) { // scope does not apply.
+                                            int ignored4 = 0; // scope does not apply.
+                                        }
+                                        if (ignored1 > 0) {
+                                            int ignored5 = 0; // scope does not apply.
+                                        }
+                                        try {
+                                            int ignored6 = 0; // scope does not apply.
+                                        } catch (Exception ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int ignored = 0;
+                                    void method(int ignored1) {
+                                        int ignored2 = 0;
+                                        for (int ignored3 = 0; ignored3 < 10; ignored3++) { // scope does not apply.
+                                            int ignored4 = 0; // scope does not apply.
+                                        }
+                                        if (ignored1 > 0) {
+                                            int ignored5 = 0; // scope does not apply.
+                                        }
+                                        try {
+                                            int ignored6 = 0; // scope does not apply.
+                                        } catch (Exception ignored3) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void emptyCatchBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (Exception ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                      } catch (Exception ignored) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (Exception ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                        } catch (Exception ignored) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -110,74 +110,74 @@ class RenameExceptionInEmptyCatchTest implements RewriteTest {
     @Test
     void multipleCatches() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void method() {
-                      try {
-                          throw new IllegalAccessException();
-                      } catch (IllegalArgumentException ex) {
-                      } catch (IllegalAccessException ex) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      try {
-                          throw new IllegalAccessException();
-                      } catch (IllegalArgumentException ignored) {
-                      } catch (IllegalAccessException ignored) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                            throw new IllegalAccessException();
+                                        } catch (IllegalArgumentException ex) {
+                                        } catch (IllegalAccessException ex) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        try {
+                                            throw new IllegalAccessException();
+                                        } catch (IllegalArgumentException ignored) {
+                                        } catch (IllegalAccessException ignored) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void avoidLocalOfAnEarlierSwitchCase() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void m(int k) {
-                      switch (k) {
-                          case 1:
-                              int ignored = 0;
-                              break;
-                          case 2:
-                              try {
-                                  Integer.parseInt("x");
-                              } catch (NumberFormatException e) {
-                              }
-                              break;
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void m(int k) {
-                      switch (k) {
-                          case 1:
-                              int ignored = 0;
-                              break;
-                          case 2:
-                              try {
-                                  Integer.parseInt("x");
-                              } catch (NumberFormatException ignored1) {
-                              }
-                              break;
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void m(int k) {
+                                        switch (k) {
+                                            case 1:
+                                                int ignored = 0;
+                                                break;
+                                            case 2:
+                                                try {
+                                                    Integer.parseInt("x");
+                                                } catch (NumberFormatException e) {
+                                                }
+                                                break;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void m(int k) {
+                                        switch (k) {
+                                            case 1:
+                                                int ignored = 0;
+                                                break;
+                                            case 2:
+                                                try {
+                                                    Integer.parseInt("x");
+                                                } catch (NumberFormatException ignored1) {
+                                                }
+                                                break;
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -187,19 +187,19 @@ class RenameExceptionInEmptyCatchTest implements RewriteTest {
         @Test
         void notEmpty() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void method() {
-                          try {
-                          } catch (Exception ex) {
-                              // comment
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void method() {
+                                            try {
+                                            } catch (Exception ex) {
+                                                // comment
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -207,12 +207,12 @@ class RenameExceptionInEmptyCatchTest implements RewriteTest {
         @Test
         void kotlinImportOnly() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                  import nebula.plugin.contacts.Contact
-                  """
-              )
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    import nebula.plugin.contacts.Contact
+                                    """
+                    )
             );
         }
 
@@ -220,12 +220,12 @@ class RenameExceptionInEmptyCatchTest implements RewriteTest {
         @Test
         void groovyTopLevelStatement() {
             rewriteRun(
-              //language=groovy
-              groovy(
-                """
-                  def file = new File("test")
-                  """
-              )
+                    //language=groovy
+                    groovy(
+                            """
+                                    def file = new File("test")
+                                    """
+                    )
             );
         }
     }

@@ -34,28 +34,28 @@ class CodeCleanupTest implements RewriteTest {
     @Test
     void cleanUpCode() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                int test(int a, int b) {
-                    if (a > b) return (a);
-                    return b;
-                }
-            }
-            """,
-            """
-            class Test {
-                int test(int a, int b) {
-                    if (a > b) {
-                        return a;
-                    }
-                    return b;
-                }
-            }
-            """,
-            SourceSpec::noTrim
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int test(int a, int b) {
+                                        if (a > b) return (a);
+                                        return b;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int test(int a, int b) {
+                                        if (a > b) {
+                                            return a;
+                                        }
+                                        return b;
+                                    }
+                                }
+                                """,
+                        SourceSpec::noTrim
+                )
         );
     }
 }

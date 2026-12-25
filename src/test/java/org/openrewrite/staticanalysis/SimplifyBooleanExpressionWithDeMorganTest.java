@@ -33,206 +33,206 @@ class SimplifyBooleanExpressionWithDeMorganTest implements RewriteTest {
     @Test
     void transformNegatedAndToOr() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(boolean a, boolean b) {
-                    if (!(a && !b)) {
-                        System.out.println("Not both");
-                    }
-                }
-            }
-            """,
-            """
-            class Test {
-                void test(boolean a, boolean b) {
-                    if (!a || b) {
-                        System.out.println("Not both");
-                    }
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b) {
+                                        if (!(a && !b)) {
+                                            System.out.println("Not both");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b) {
+                                        if (!a || b) {
+                                            System.out.println("Not both");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void transformNegatedOrToAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(boolean a, boolean b) {
-                    if /*0*/(/*1*/!/*2*/(/*3*/!a || /*Bee Bee Bee*/ b)) {
-                        System.out.println("Neither");
-                    }
-                }
-            }
-            """,
-            """
-            class Test {
-                void test(boolean a, boolean b) {
-                    if /*0*/(/*1*//*2*//*3*/a && /*Bee Bee Bee*/ !b) {
-                        System.out.println("Neither");
-                    }
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b) {
+                                        if /*0*/(/*1*/!/*2*/(/*3*/!a || /*Bee Bee Bee*/ b)) {
+                                            System.out.println("Neither");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b) {
+                                        if /*0*/(/*1*//*2*//*3*/a && /*Bee Bee Bee*/ !b) {
+                                            System.out.println("Neither");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void transformMethodCallExpressions() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(String s1, String s2) {
-                    if (!(s1.isEmpty() && s2.isEmpty())) {
-                        System.out.println("At least one not empty");
-                    }
-                }
-            }
-            """,
-            """
-            class Test {
-                void test(String s1, String s2) {
-                    if (!s1.isEmpty() || !s2.isEmpty()) {
-                        System.out.println("At least one not empty");
-                    }
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(String s1, String s2) {
+                                        if (!(s1.isEmpty() && s2.isEmpty())) {
+                                            System.out.println("At least one not empty");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(String s1, String s2) {
+                                        if (!s1.isEmpty() || !s2.isEmpty()) {
+                                            System.out.println("At least one not empty");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void triple() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(boolean a, boolean b, boolean c) {
-                    if (!(a || !b || c)) {
-                        System.out.println("None are true");
-                    }
-                }
-            }
-            """,
-            """
-            class Test {
-                void test(boolean a, boolean b, boolean c) {
-                    if (!a && b && !c) {
-                        System.out.println("None are true");
-                    }
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (!(a || !b || c)) {
+                                            System.out.println("None are true");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c) {
+                                        if (!a && b && !c) {
+                                            System.out.println("None are true");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void quadruple() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                static boolean test(boolean a, boolean b, boolean c, boolean d) {
-                    return !(a && !b && c && !d);
-                }
-            }
-            """,
-            """
-            class Test {
-                static boolean test(boolean a, boolean b, boolean c, boolean d) {
-                    return !a || b || !c || d;
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean test(boolean a, boolean b, boolean c, boolean d) {
+                                        return !(a && !b && c && !d);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static boolean test(boolean a, boolean b, boolean c, boolean d) {
+                                        return !a || b || !c || d;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void nested() {
         rewriteRun(
-          // NOTE: the parens around (z || y) in the output are not necessary, but they are not wrong. We might look into having them removed.
-          //language=java
-          java(
-            """
-            class Test {
-                void test(boolean w, boolean x, boolean y, boolean z) {
-                    boolean result = !((w && x) && !(z || y));
-                }
-            }
-            """,
-            """
-            class Test {
-                void test(boolean w, boolean x, boolean y, boolean z) {
-                    boolean result = !w || !x || (z || y);
-                }
-            }
-            """
-          )
+                // NOTE: the parens around (z || y) in the output are not necessary, but they are not wrong. We might look into having them removed.
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean w, boolean x, boolean y, boolean z) {
+                                        boolean result = !((w && x) && !(z || y));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean w, boolean x, boolean y, boolean z) {
+                                        boolean result = !w || !x || (z || y);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void nested2() {
         rewriteRun(
-          //language=java
-          // NOTE: the parens around (z || y) in the output are not necessary, but they are not wrong. We might look into having them removed.
-          java(
-            """
-            class Test {
-                void test(boolean w, boolean x, boolean y, boolean z) {
-                    boolean result = !((w || x) && !(z || y));
-                }
-            }
-            """,
-            """
-            class Test {
-                void test(boolean w, boolean x, boolean y, boolean z) {
-                    boolean result = !w && !x || (z || y);
-                }
-            }
-            """
-          )
+                //language=java
+                // NOTE: the parens around (z || y) in the output are not necessary, but they are not wrong. We might look into having them removed.
+                java(
+                        """
+                                class Test {
+                                    void test(boolean w, boolean x, boolean y, boolean z) {
+                                        boolean result = !((w || x) && !(z || y));
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean w, boolean x, boolean y, boolean z) {
+                                        boolean result = !w && !x || (z || y);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void deMorganWithinNonBoolean() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                void test(boolean a, boolean b, boolean c, boolean d) {
-                    if ((!(a && !b)) == (!(!c || !d))) {
-                        System.out.println("Complex boolean comparison");
-                    }
-                }
-            }
-            """,
-            """
-            class Test {
-                void test(boolean a, boolean b, boolean c, boolean d) {
-                    if ((!a || b) == (c && d)) {
-                        System.out.println("Complex boolean comparison");
-                    }
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c, boolean d) {
+                                        if ((!(a && !b)) == (!(!c || !d))) {
+                                            System.out.println("Complex boolean comparison");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean a, boolean b, boolean c, boolean d) {
+                                        if ((!a || b) == (c && d)) {
+                                            System.out.println("Complex boolean comparison");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -241,42 +241,42 @@ class SimplifyBooleanExpressionWithDeMorganTest implements RewriteTest {
     void mixedOperators() {
         // As a human I probably wouldn't dare to change it probably, but it's not wrong, and it's not worse than the original, so be it.
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                boolean a, b, c;
-                boolean x = !(a && !b || c);
-            }
-            """,
-            """
-            class Test {
-                boolean a, b, c;
-                boolean x = (!a || b) && !c;
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean a, b, c;
+                                    boolean x = !(a && !b || c);
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean a, b, c;
+                                    boolean x = (!a || b) && !c;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mixedOperators2() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Test {
-                boolean a, b, c;
-                boolean x = a && !(b && c);
-            }
-            """,
-            """
-            class Test {
-                boolean a, b, c;
-                boolean x = a && (!b || !c);
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean a, b, c;
+                                    boolean x = a && !(b && c);
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean a, b, c;
+                                    boolean x = a && (!b || !c);
+                                }
+                                """
+                )
         );
     }
 
@@ -286,54 +286,54 @@ class SimplifyBooleanExpressionWithDeMorganTest implements RewriteTest {
         @Test
         void noChangeWhenNoParentheses() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class Test {
-                    void test(boolean a, boolean b) {
-                        if (!a && b) {
-                            System.out.println("Already simplified");
-                        }
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(boolean a, boolean b) {
+                                            if (!a && b) {
+                                                System.out.println("Already simplified");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeWhenNotNegatedBinaryExpression() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class Test {
-                    void test(boolean a, boolean b) {
-                        if ((a && b)) {
-                            System.out.println("No negation");
-                        }
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(boolean a, boolean b) {
+                                            if ((a && b)) {
+                                                System.out.println("No negation");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeWhenNegatingComparison() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class Test {
-                    void test(int x, int y) {
-                        if (!(x > y)) {
-                            System.out.println("Not greater");
-                        }
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(int x, int y) {
+                                            if (!(x > y)) {
+                                                System.out.println("Not greater");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

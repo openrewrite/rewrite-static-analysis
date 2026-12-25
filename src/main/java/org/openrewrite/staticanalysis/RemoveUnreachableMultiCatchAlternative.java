@@ -70,7 +70,7 @@ public class RemoveUnreachableMultiCatchAlternative extends Recipe {
                         for (int i = 0; i < alternatives.size(); i++) {
                             NameTree alt = alternatives.get(i);
                             if (alt.getType() == null || isCoveredBy(alt.getType(), covered) ||
-                                isCoveredWithin(alternatives, i)) {
+                                    isCoveredWithin(alternatives, i)) {
                                 maybeRemoveImport(TypeUtils.asFullyQualified(alt.getType()));
                                 continue;
                             }
@@ -124,7 +124,7 @@ public class RemoveUnreachableMultiCatchAlternative extends Recipe {
                 for (int j = 0; j < alternatives.size(); j++) {
                     JavaType other = alternatives.get(j).getType();
                     if (j != index && other != null && TypeUtils.isAssignableTo(other, type) &&
-                        (j < index || !TypeUtils.isOfType(other, type))) {
+                            (j < index || !TypeUtils.isOfType(other, type))) {
                         return true;
                     }
                 }

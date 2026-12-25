@@ -54,33 +54,33 @@ public class ReplaceStringConcatenationWithStringValueOf extends Recipe {
         return Preconditions.check(
                 Preconditions.or(new JavaFileChecker<>(), new GroovyFileChecker<>()),
                 new JavaVisitor<ExecutionContext>() {
-            @Override
-            public <T extends J> J visitParentheses(J.Parentheses<T> parens, ExecutionContext ctx) {
-                J p = super.visitParentheses(parens, ctx);
-                if (p instanceof J.Parentheses) {
-                    J tree = ((J.Parentheses<?>) p).getTree();
-                    if (tree instanceof J.MethodInvocation && METHOD_MATCHER.matches((MethodCall) tree)) {
-                        return tree.withPrefix(p.getPrefix());
+                    @Override
+                    public <T extends J> J visitParentheses(J.Parentheses<T> parens, ExecutionContext ctx) {
+                        J p = super.visitParentheses(parens, ctx);
+                        if (p instanceof J.Parentheses) {
+                            J tree = ((J.Parentheses<?>) p).getTree();
+                            if (tree instanceof J.MethodInvocation && METHOD_MATCHER.matches((MethodCall) tree)) {
+                                return tree.withPrefix(p.getPrefix());
+                            }
+                        }
+                        return p;
                     }
-                }
-                return p;
-            }
 
-            @Override
-            public J visitBinary(J.Binary binary, ExecutionContext ctx) {
-                if (J.Literal.isLiteralValue(binary.getLeft(), "") &&
-                        binary.getOperator() == J.Binary.Type.Addition &&
-                        !TypeUtils.isString(binary.getRight().getType()) &&
-                        !J.Literal.isLiteralValue(binary.getRight(), null) &&
-                        // Avoid breaking symmetry in chained String concatenations
-                        !(binary.getRight() instanceof J.Binary) &&
-                        !(getCursor().getParentTreeCursor().getValue() instanceof J.Binary)) {
-                    return JavaTemplate.apply("String.valueOf(#{any()})", getCursor(), binary.getCoordinates().replace(), binary.getRight() instanceof J.Parentheses ?
-                            ((J.Parentheses<?>) binary.getRight()).getTree() : binary.getRight())
-                            .withPrefix(binary.getPrefix());
-                }
-                return super.visitBinary(binary, ctx);
-            }
-        });
+                    @Override
+                    public J visitBinary(J.Binary binary, ExecutionContext ctx) {
+                        if (J.Literal.isLiteralValue(binary.getLeft(), "") &&
+                                binary.getOperator() == J.Binary.Type.Addition &&
+                                !TypeUtils.isString(binary.getRight().getType()) &&
+                                !J.Literal.isLiteralValue(binary.getRight(), null) &&
+                                // Avoid breaking symmetry in chained String concatenations
+                                !(binary.getRight() instanceof J.Binary) &&
+                                !(getCursor().getParentTreeCursor().getValue() instanceof J.Binary)) {
+                            return JavaTemplate.apply("String.valueOf(#{any()})", getCursor(), binary.getCoordinates().replace(), binary.getRight() instanceof J.Parentheses ?
+                                    ((J.Parentheses<?>) binary.getRight()).getTree() : binary.getRight())
+                                    .withPrefix(binary.getPrefix());
+                        }
+                        return super.visitBinary(binary, ctx);
+                    }
+                });
     }
 }

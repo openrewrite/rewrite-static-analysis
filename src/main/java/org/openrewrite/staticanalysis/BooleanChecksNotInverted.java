@@ -75,8 +75,8 @@ public class BooleanChecksNotInverted extends Recipe {
                 // Keep the pair intact, including its comparison parentheses.
                 Expression operand = unary.getExpression().unwrap();
                 if (getCursor().firstEnclosing(SourceFile.class) instanceof G.CompilationUnit &&
-                    unary.getOperator() == J.Unary.Type.Not && operand instanceof J.Unary &&
-                    ((J.Unary) operand).getOperator() == J.Unary.Type.Not) {
+                        unary.getOperator() == J.Unary.Type.Not && operand instanceof J.Unary &&
+                        ((J.Unary) operand).getOperator() == J.Unary.Type.Not) {
                     return unary;
                 }
                 unary = (J.Unary) super.visitUnary(unary, ctx);
@@ -94,7 +94,7 @@ public class BooleanChecksNotInverted extends Recipe {
                             case GreaterThanOrEqual:
                                 // A negated ordered comparison accepts NaN; its complementary operator does not.
                                 if (!isKnownIntegral(binary.getLeft().getType()) ||
-                                    !isKnownIntegral(binary.getRight().getType())) {
+                                        !isKnownIntegral(binary.getRight().getType())) {
                                     return unary;
                                 }
                                 break;
@@ -123,7 +123,7 @@ public class BooleanChecksNotInverted extends Recipe {
                         J.Unary nestedUnary = (J.Unary) expr.getTree();
                         // Preserve boxed Boolean unboxing and non-boolean truth coercion.
                         if (nestedUnary.getOperator() == J.Unary.Type.Not &&
-                            nestedUnary.getExpression().getType() == JavaType.Primitive.Boolean) {
+                                nestedUnary.getExpression().getType() == JavaType.Primitive.Boolean) {
                             return maybeParenthesize(nestedUnary.getExpression()
                                     .withPrefix(unary.getPrefix()), getCursor());
                         }
@@ -134,15 +134,15 @@ public class BooleanChecksNotInverted extends Recipe {
 
             private boolean isKnownIntegral(@Nullable JavaType type) {
                 return type == JavaType.Primitive.Byte ||
-                       type == JavaType.Primitive.Short ||
-                       type == JavaType.Primitive.Int ||
-                       type == JavaType.Primitive.Long ||
-                       type == JavaType.Primitive.Char ||
-                       TypeUtils.isOfClassType(type, "java.lang.Byte") ||
-                       TypeUtils.isOfClassType(type, "java.lang.Short") ||
-                       TypeUtils.isOfClassType(type, "java.lang.Integer") ||
-                       TypeUtils.isOfClassType(type, "java.lang.Long") ||
-                       TypeUtils.isOfClassType(type, "java.lang.Character");
+                        type == JavaType.Primitive.Short ||
+                        type == JavaType.Primitive.Int ||
+                        type == JavaType.Primitive.Long ||
+                        type == JavaType.Primitive.Char ||
+                        TypeUtils.isOfClassType(type, "java.lang.Byte") ||
+                        TypeUtils.isOfClassType(type, "java.lang.Short") ||
+                        TypeUtils.isOfClassType(type, "java.lang.Integer") ||
+                        TypeUtils.isOfClassType(type, "java.lang.Long") ||
+                        TypeUtils.isOfClassType(type, "java.lang.Character");
             }
 
             private boolean isComparison(J expr) {

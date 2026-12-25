@@ -72,8 +72,8 @@ public class AtomicPrimitiveEqualsUsesGet extends Recipe {
             public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation mi = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
                 if (mi.getSelect() != null && isAtomicEqualsType(mi.getSelect().getType()) && aiMethodMatcher.matches(mi) &&
-                    TypeUtils.isOfType(mi.getSelect().getType(), mi.getArguments().get(0).getType()) &&
-                    !StatementRemoval.needsStatementExpression(getCursor())) {
+                        TypeUtils.isOfType(mi.getSelect().getType(), mi.getArguments().get(0).getType()) &&
+                        !StatementRemoval.needsStatementExpression(getCursor())) {
                     JavaType.FullyQualified fqt = TypeUtils.asFullyQualified(mi.getSelect().getType());
                     if (fqt != null) {
                         String templateString = "#{any(" + fqt.getFullyQualifiedName() + ")}.get() == #{any(" + fqt.getFullyQualifiedName() + ")}.get()";
@@ -88,7 +88,7 @@ public class AtomicPrimitiveEqualsUsesGet extends Recipe {
 
             private boolean isAtomicEqualsType(@Nullable JavaType type) {
                 return type instanceof JavaType.FullyQualified &&
-                       ATOMIC_PRIMITIVE_TYPES.contains(((JavaType.FullyQualified) type).getFullyQualifiedName());
+                        ATOMIC_PRIMITIVE_TYPES.contains(((JavaType.FullyQualified) type).getFullyQualifiedName());
             }
         });
     }

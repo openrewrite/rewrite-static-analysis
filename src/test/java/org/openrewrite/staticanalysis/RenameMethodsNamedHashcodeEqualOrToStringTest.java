@@ -34,83 +34,83 @@ class RenameMethodsNamedHashcodeEqualOrToStringTest implements RewriteTest {
     @Test
     void noncompliantMethodNames() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              interface ITest {
-                  int HASHcoDE();
+                //language=java
+                java(
+                        """
+                                interface ITest {
+                                    int HASHcoDE();
 
-                  boolean equal(Object obj);
+                                    boolean equal(Object obj);
 
-                  String tostring();
-              }
+                                    String tostring();
+                                }
 
-              class Test {
-                  public int hashcode() {
-                      return 0;
-                  }
+                                class Test {
+                                    public int hashcode() {
+                                        return 0;
+                                    }
 
-                  public boolean equal(Object obj) {
-                      return false;
-                  }
+                                    public boolean equal(Object obj) {
+                                        return false;
+                                    }
 
-                  public String tostring() {
-                      return "";
-                  }
-              }
-              """,
-            """
-              interface ITest {
-                  int hashCode();
+                                    public String tostring() {
+                                        return "";
+                                    }
+                                }
+                                """,
+                        """
+                                interface ITest {
+                                    int hashCode();
 
-                  boolean equals(Object obj);
+                                    boolean equals(Object obj);
 
-                  String toString();
-              }
+                                    String toString();
+                                }
 
-              class Test {
-                  public int hashCode() {
-                      return 0;
-                  }
+                                class Test {
+                                    public int hashCode() {
+                                        return 0;
+                                    }
 
-                  public boolean equals(Object obj) {
-                      return false;
-                  }
+                                    public boolean equals(Object obj) {
+                                        return false;
+                                    }
 
-                  public String toString() {
-                      return "";
-                  }
-              }
-              """
-          )
+                                    public String toString() {
+                                        return "";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void compliantWhenHasMismatchingTypeInformation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              interface ITest {
-                  void hashcode();
+                //language=java
+                java(
+                        """
+                                interface ITest {
+                                    void hashcode();
 
-                  int hashcode(int a, int b);
+                                    int hashcode(int a, int b);
 
-                  void equal();
+                                    void equal();
 
-                  void equal(Object obj);
+                                    void equal(Object obj);
 
-                  void tostring();
-              }
+                                    void tostring();
+                                }
 
-              class Test {
-                  public int hashcode(int a, int b) {
-                      return a + b;
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    public int hashcode(int a, int b) {
+                                        return a + b;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

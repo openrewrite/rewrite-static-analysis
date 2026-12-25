@@ -27,149 +27,149 @@ class ReplaceValidateNotNullHavingVarargsWithObjectsRequireNonNullTest implement
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .parser(JavaParser.fromJavaVersion()
-            .logCompilationWarningsAndErrors(true)
-            .classpath("commons-lang3"))
-          .recipe(new ReplaceValidateNotNullHavingVarargsWithObjectsRequireNonNull());
+                .parser(JavaParser.fromJavaVersion()
+                        .logCompilationWarningsAndErrors(true)
+                        .classpath("commons-lang3"))
+                .recipe(new ReplaceValidateNotNullHavingVarargsWithObjectsRequireNonNull());
     }
 
     @DocumentExample
     @Test
     void replaceMethodsWithTwoArg() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.Validate;
-              class Test {
-                  void test(Object obj) {
-                      Validate.notNull(obj, "Object should not be null");
-                  }
-              }
-              """,
-            """
-              import java.util.Objects;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.Validate;
+                                class Test {
+                                    void test(Object obj) {
+                                        Validate.notNull(obj, "Object should not be null");
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Objects;
 
-              class Test {
-                  void test(Object obj) {
-                      Objects.requireNonNull(obj, "Object should not be null");
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(Object obj) {
+                                        Objects.requireNonNull(obj, "Object should not be null");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNothingIfMethodNotFound() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.Validate;
-              class Test {
-                  void test(Object obj) {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.Validate;
+                                class Test {
+                                    void test(Object obj) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNothingOnMethodsWithOneArg() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.Validate;
-              class Test {
-                  void test(Object obj) {
-                      Validate.notNull(obj);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.Validate;
+                                class Test {
+                                    void test(Object obj) {
+                                        Validate.notNull(obj);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceMethodsWithThreeArg() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.Validate;
-              class Test {
-                  void test(Object obj) {
-                      Validate.notNull(obj, "Object in %s should not be null", "request xyz");
-                  }
-              }
-              """,
-            """
-              import java.util.Objects;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.Validate;
+                                class Test {
+                                    void test(Object obj) {
+                                        Validate.notNull(obj, "Object in %s should not be null", "request xyz");
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Objects;
 
-              class Test {
-                  void test(Object obj) {
-                      Objects.requireNonNull(obj, () -> String.format("Object in %s should not be null", "request xyz"));
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(Object obj) {
+                                        Objects.requireNonNull(obj, () -> String.format("Object in %s should not be null", "request xyz"));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceMethodsWithThreeArgRetainWhitespace() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.Validate;
-              class Test {
-                  void test(Object obj) {
-                      Validate.notNull(obj, "Object in %s should not be null",
-                            "request xyz");
-                  }
-              }
-              """,
-            """
-              import java.util.Objects;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.Validate;
+                                class Test {
+                                    void test(Object obj) {
+                                        Validate.notNull(obj, "Object in %s should not be null",
+                                              "request xyz");
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Objects;
 
-              class Test {
-                  void test(Object obj) {
-                      Objects.requireNonNull(obj, () -> String.format("Object in %s should not be null",
-                              "request xyz"));
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(Object obj) {
+                                        Objects.requireNonNull(obj, () -> String.format("Object in %s should not be null",
+                                                "request xyz"));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceMethodsWithThreeArgRetainComment() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.apache.commons.lang3.Validate;
-              class Test {
-                  void test(Object obj) {
-                      Validate.notNull(/* FOO */ obj, "Object in %s should not be null", /* Bar */ "request xyz");
-                  }
-              }
-              """,
-            """
-              import java.util.Objects;
+                //language=java
+                java(
+                        """
+                                import org.apache.commons.lang3.Validate;
+                                class Test {
+                                    void test(Object obj) {
+                                        Validate.notNull(/* FOO */ obj, "Object in %s should not be null", /* Bar */ "request xyz");
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Objects;
 
-              class Test {
-                  void test(Object obj) {
-                      Objects.requireNonNull(/* FOO */ obj, () -> String.format("Object in %s should not be null", /* Bar */ "request xyz"));
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(Object obj) {
+                                        Objects.requireNonNull(/* FOO */ obj, () -> String.format("Object in %s should not be null", /* Bar */ "request xyz"));
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

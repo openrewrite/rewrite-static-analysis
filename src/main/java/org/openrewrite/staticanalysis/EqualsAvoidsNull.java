@@ -55,13 +55,13 @@ public class EqualsAvoidsNull extends Recipe {
     String displayName = "Equals avoids null";
 
     String description = "Checks that any combination of `String` literals is on the left side " +
-                "of an `equals()` comparison. Also checks for `String` literals assigned " +
-                "to some field (such as `someString.equals(anotherString = \"text\")`). " +
-                "It also removes redundant null checks in conjunction with `equals()` comparisons. " +
-                "Placing the literal on the left side prevents `NullPointerException`s, " +
-                "since a literal can never be null and its `equals` method handles null " +
-                "arguments safely. Comparisons on `Object` receivers are left unchanged because their `equals` " +
-                "implementation may have observable effects. Groovy source is left unchanged because equality receiver dispatch can be customized.";
+            "of an `equals()` comparison. Also checks for `String` literals assigned " +
+            "to some field (such as `someString.equals(anotherString = \"text\")`). " +
+            "It also removes redundant null checks in conjunction with `equals()` comparisons. " +
+            "Placing the literal on the left side prevents `NullPointerException`s, " +
+            "since a literal can never be null and its `equals` method handles null " +
+            "arguments safely. Comparisons on `Object` receivers are left unchanged because their `equals` " +
+            "implementation may have observable effects. Groovy source is left unchanged because equality receiver dispatch can be customized.";
 
     Set<String> tags = singleton("RSPEC-S1132");
 
@@ -83,7 +83,7 @@ public class EqualsAvoidsNull extends Recipe {
                             // Avoid an optional Groovy class reference and retain dynamic equality dispatch.
                             // A standalone invocation is a Statement, but replacing it with a bare Binary is not.
                             if (tree.getClass().getName().startsWith("org.openrewrite.groovy.") ||
-                                path.endsWith(".groovy") || path.endsWith(".gradle")) {
+                                    path.endsWith(".groovy") || path.endsWith(".gradle")) {
                                 return (J) tree;
                             }
                         }
@@ -103,7 +103,7 @@ public class EqualsAvoidsNull extends Recipe {
                         J.MethodInvocation mi = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
 
                         if (mi.getSelect() == null || mi.getSelect() instanceof J.Literal ||
-                            !isStringComparisonMethod(mi) || !hasCompatibleArgument(mi)) {
+                                !isStringComparisonMethod(mi) || !hasCompatibleArgument(mi)) {
                             return mi;
                         }
 
@@ -184,7 +184,7 @@ public class EqualsAvoidsNull extends Recipe {
                     }
 
                     private J.MethodInvocation literalsFirstInComparisons(J.MethodInvocation m,
-                                                                          Expression firstArgument) {
+                            Expression firstArgument) {
                         if (!(firstArgument instanceof J.Literal) && !(m.getSelect() instanceof J.Literal)) {
                             if (firstArgument.toString().compareTo(m.getSelect().toString()) > 0) {
                                 // Don't swap the order to avoid thrashing.

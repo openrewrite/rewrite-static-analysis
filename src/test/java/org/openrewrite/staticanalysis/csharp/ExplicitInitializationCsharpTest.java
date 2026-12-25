@@ -39,46 +39,46 @@ class ExplicitInitializationCsharpTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(toCsRecipe(new ExplicitInitialization()))
-          .parser(JavaParser.fromJavaVersion()
-            .dependsOn(
-              // C# defines nullable primitive. These are actually in the CLR wrapper objects.
-              //language=java
-              """
-                class Nullable<T> {
-                    Integer a;
+                .parser(JavaParser.fromJavaVersion()
+                        .dependsOn(
+                                // C# defines nullable primitive. These are actually in the CLR wrapper objects.
+                                //language=java
+                                """
+                                        class Nullable<T> {
+                                            Integer a;
 
-                    Nullable(Integer a) {
-                        this.a = a;
-                    }
-                }
-                """
-            )
-          );
+                                            Nullable(Integer a) {
+                                                this.a = a;
+                                            }
+                                        }
+                                        """
+                        )
+                );
     }
 
     @DocumentExample
     @Test
     void removeExplicitInitialization() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  // C#: int? a
-                  Nullable<Integer> a = null;
-                  // C#: int? a = 0
-                  Nullable<Integer> a = new Nullable<>(0);
-              }
-              """,
-            """
-              class A {
-                  // C#: int? a
-                  Nullable<Integer> a;
-                  // C#: int? a = 0
-                  Nullable<Integer> a = new Nullable<>(0);
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    // C#: int? a
+                                    Nullable<Integer> a = null;
+                                    // C#: int? a = 0
+                                    Nullable<Integer> a = new Nullable<>(0);
+                                }
+                                """,
+                        """
+                                class A {
+                                    // C#: int? a
+                                    Nullable<Integer> a;
+                                    // C#: int? a = 0
+                                    Nullable<Integer> a = new Nullable<>(0);
+                                }
+                                """
+                )
         );
     }
 }

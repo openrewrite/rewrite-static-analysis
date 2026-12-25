@@ -98,12 +98,12 @@ public class RemoveMethodsOnlyCallSuper extends Recipe {
 
                 // Skip if method is synchronized, unless the super method is synchronized too
                 if (md.hasModifier(J.Modifier.Type.Synchronized) &&
-                    (superCall.getMethodType() == null || !superCall.getMethodType().hasFlags(Flag.Synchronized))) {
+                        (superCall.getMethodType() == null || !superCall.getMethodType().hasFlags(Flag.Synchronized))) {
                     return md;
                 }
 
                 if (md.hasModifier(J.Modifier.Type.Strictfp) &&
-                    (superCall.getMethodType() == null || !superCall.getMethodType().hasFlags(Flag.Strictfp))) {
+                        (superCall.getMethodType() == null || !superCall.getMethodType().hasFlags(Flag.Strictfp))) {
                     return md;
                 }
 

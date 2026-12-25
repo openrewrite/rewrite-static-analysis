@@ -40,53 +40,53 @@ class ExplicitInitializationTest implements RewriteTest {
     @Test
     void removeExplicitInitialization() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private int a = 0;
-                  private long b = 0L;
-                  private short c = 0;
-                  private int d = 1;
-                  private long e = 2L;
-                  private int f;
-                  private char g = '\\0';
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private int a = 0;
+                                    private long b = 0L;
+                                    private short c = 0;
+                                    private int d = 1;
+                                    private long e = 2L;
+                                    private int f;
+                                    private char g = '\\0';
 
-                  private boolean h = false;
-                  private boolean i = true;
+                                    private boolean h = false;
+                                    private boolean i = true;
 
-                  private Object j = new Object();
-                  private Object k = null;
+                                    private Object j = new Object();
+                                    private Object k = null;
 
-                  int[] l = null;
-                  int[] m = new int[0];
+                                    int[] l = null;
+                                    int[] m = new int[0];
 
-                  private final Long n = null;
-              }
-              """,
-            """
-              class Test {
-                  private int a;
-                  private long b;
-                  private short c;
-                  private int d = 1;
-                  private long e = 2L;
-                  private int f;
-                  private char g;
+                                    private final Long n = null;
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private int a;
+                                    private long b;
+                                    private short c;
+                                    private int d = 1;
+                                    private long e = 2L;
+                                    private int f;
+                                    private char g;
 
-                  private boolean h;
-                  private boolean i = true;
+                                    private boolean h;
+                                    private boolean i = true;
 
-                  private Object j = new Object();
-                  private Object k;
+                                    private Object j = new Object();
+                                    private Object k;
 
-                  int[] l;
-                  int[] m = new int[0];
+                                    int[] l;
+                                    int[] m = new int[0];
 
-                  private final Long n = null;
-              }
-              """
-          )
+                                    private final Long n = null;
+                                }
+                                """
+                )
         );
     }
 
@@ -95,30 +95,30 @@ class ExplicitInitializationTest implements RewriteTest {
     @ValueSource(strings = {"4294967296L", "0x1_0000_0000L", "0xffff_ffff_0000_0000L", "0x8000_0000_0000_0000L"})
     void preserveNonZeroLongLiteralsWithZeroLowWord(String literal) {
         rewriteRun(
-          spec -> spec.cycles(3).expectedCyclesThatMakeChanges(1),
-          //language=java
-          java(
-            """
-              class Test {
-                  private long value = %s;
-                  private long zero = 0L;
+                spec -> spec.cycles(3).expectedCyclesThatMakeChanges(1),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private long value = %s;
+                                    private long zero = 0L;
 
-                  long value() {
-                      return value;
-                  }
-              }
-              """.formatted(literal),
-            """
-              class Test {
-                  private long value = %s;
-                  private long zero;
+                                    long value() {
+                                        return value;
+                                    }
+                                }
+                                """.formatted(literal),
+                        """
+                                class Test {
+                                    private long value = %s;
+                                    private long zero;
 
-                  long value() {
-                      return value;
-                  }
-              }
-              """.formatted(literal)
-          )
+                                    long value() {
+                                        return value;
+                                    }
+                                }
+                                """.formatted(literal)
+                )
         );
     }
 
@@ -126,101 +126,101 @@ class ExplicitInitializationTest implements RewriteTest {
     @Test
     void preserveNonZeroLongInAnonymousClass() {
         rewriteRun(
-          spec -> spec.cycles(3).expectedCyclesThatMakeChanges(1),
-          //language=java
-          java(
-            """
-              class Test {
-                  Object value = new Object() {
-                      private long mask = 0x1_0000_0000L;
-                      private long zero = 0L;
-                  };
-              }
-              """,
-            """
-              class Test {
-                  Object value = new Object() {
-                      private long mask = 0x1_0000_0000L;
-                      private long zero;
-                  };
-              }
-              """
-          )
+                spec -> spec.cycles(3).expectedCyclesThatMakeChanges(1),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    Object value = new Object() {
+                                        private long mask = 0x1_0000_0000L;
+                                        private long zero = 0L;
+                                    };
+                                }
+                                """,
+                        """
+                                class Test {
+                                    Object value = new Object() {
+                                        private long mask = 0x1_0000_0000L;
+                                        private long zero;
+                                    };
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeIntegralZeroLiterals() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  long decimal = 0L;
-                  long hex = 0x0L;
-                  int integer = 0;
-                  short small = 0;
-              }
-              """,
-            """
-              class Test {
-                  long decimal;
-                  long hex;
-                  int integer;
-                  short small;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    long decimal = 0L;
+                                    long hex = 0x0L;
+                                    int integer = 0;
+                                    short small = 0;
+                                }
+                                """,
+                        """
+                                class Test {
+                                    long decimal;
+                                    long hex;
+                                    int integer;
+                                    short small;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreFinalLongFields() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private final long zero = 0L;
-                  private final long mask = 0x1_0000_0000L;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private final long zero = 0L;
+                                    private final long mask = 0x1_0000_0000L;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreLombokDefaultBuilder() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-          //language=java
-          java(
-            """
-              import lombok.Builder;
-              class Test {
-                  @Builder.Default
-                  private boolean b = false;
-                  @Builder.Default
-                  private long zero = 0L;
-                  @Builder.Default
-                  private long mask = 0x1_0000_0000L;
-              }
-              """
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+                //language=java
+                java(
+                        """
+                                import lombok.Builder;
+                                class Test {
+                                    @Builder.Default
+                                    private boolean b = false;
+                                    @Builder.Default
+                                    private long zero = 0L;
+                                    @Builder.Default
+                                    private long mask = 0x1_0000_0000L;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreFinalField() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private final boolean b = false;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private final boolean b = false;
+                                }
+                                """
+                )
         );
     }
 
@@ -228,81 +228,81 @@ class ExplicitInitializationTest implements RewriteTest {
     @Test
     void ignoreLombokValueField() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-          //language=java
-          java(
-            """
-              import lombok.Value;
-              @Value
-              class Test {
-                  boolean b = false;
-                  long zero = 0L;
-                  long mask = 0x1_0000_0000L;
-              }
-              """
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+                //language=java
+                java(
+                        """
+                                import lombok.Value;
+                                @Value
+                                class Test {
+                                    boolean b = false;
+                                    long zero = 0L;
+                                    long mask = 0x1_0000_0000L;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreVariablesInMethods() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private void test() {
-                      int i = 0;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private void test() {
+                                        int i = 0;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void ignoreInterfaces() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              interface Test {
-                  int a = 0;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                interface Test {
+                                    int a = 0;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void blockStatement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void doSomething() {
-                      for (int i=0; i<10; i++) {
-                          System.out.println(i);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void doSomething() {
+                                        for (int i=0; i<10; i++) {
+                                            System.out.println(i);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void charLiteral() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int n = '0';
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int n = '0';
+                                }
+                                """
+                )
         );
     }
 
@@ -310,57 +310,57 @@ class ExplicitInitializationTest implements RewriteTest {
     @Test
     void removeExplicitInitializationInAnonymousSubClasses() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  Object o = new Object() {
-                      private int a = 0;
-                      private long b = 0L;
-                      private short c = 0;
-                      private int d = 1;
-                      private long e = 2L;
-                      private int f;
-                      private char g = '\\0';
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    Object o = new Object() {
+                                        private int a = 0;
+                                        private long b = 0L;
+                                        private short c = 0;
+                                        private int d = 1;
+                                        private long e = 2L;
+                                        private int f;
+                                        private char g = '\\0';
 
-                      private boolean h = false;
-                      private boolean i = true;
+                                        private boolean h = false;
+                                        private boolean i = true;
 
-                      private Object j = new Object();
-                      private Object k = null;
+                                        private Object j = new Object();
+                                        private Object k = null;
 
-                      int[] l = null;
-                      int[] m = new int[0];
+                                        int[] l = null;
+                                        int[] m = new int[0];
 
-                      private final Long n = null;
-                  };
-              }
-              """,
-            """
-              class Test {
-                  Object o = new Object() {
-                      private int a;
-                      private long b;
-                      private short c;
-                      private int d = 1;
-                      private long e = 2L;
-                      private int f;
-                      private char g;
+                                        private final Long n = null;
+                                    };
+                                }
+                                """,
+                        """
+                                class Test {
+                                    Object o = new Object() {
+                                        private int a;
+                                        private long b;
+                                        private short c;
+                                        private int d = 1;
+                                        private long e = 2L;
+                                        private int f;
+                                        private char g;
 
-                      private boolean h;
-                      private boolean i = true;
+                                        private boolean h;
+                                        private boolean i = true;
 
-                      private Object j = new Object();
-                      private Object k;
+                                        private Object j = new Object();
+                                        private Object k;
 
-                      int[] l;
-                      int[] m = new int[0];
+                                        int[] l;
+                                        int[] m = new int[0];
 
-                      private final Long n = null;
-                  };
-              }
-              """
-          )
+                                        private final Long n = null;
+                                    };
+                                }
+                                """
+                )
         );
     }
 
@@ -368,20 +368,20 @@ class ExplicitInitializationTest implements RewriteTest {
     @Test
     void ignoreInAnonymousSubClasses() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  Object o = new Object() {
-                      private final boolean b = false;
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    Object o = new Object() {
+                                        private final boolean b = false;
 
-                      private void method() {
-                          int i = 0;
-                      }
-                  };
-              }
-              """
-          )
+                                        private void method() {
+                                            int i = 0;
+                                        }
+                                    };
+                                }
+                                """
+                )
         );
     }
 
@@ -390,15 +390,15 @@ class ExplicitInitializationTest implements RewriteTest {
         @Test
         void doNotRemoveExplicitInitializationInTypescript() {
             rewriteRun(
-              typescript(
-                """
-                  class Test {
-                    private isShuttingDown = false;
-                    private count = 0;
-                    private name = null;
-                  }
-                  """
-              )
+                    typescript(
+                            """
+                                    class Test {
+                                      private isShuttingDown = false;
+                                      private count = 0;
+                                      private name = null;
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -410,7 +410,7 @@ class ExplicitInitializationTest implements RewriteTest {
         @Test
         void gTypes() {
             rewriteRun(
-              groovy("int a = 0")
+                    groovy("int a = 0")
             );
         }
 
@@ -418,48 +418,48 @@ class ExplicitInitializationTest implements RewriteTest {
         @Test
         void removeExplicitInitialization() {
             rewriteRun(
-              groovy(
-                """
-                  class Test {
-                      private int a = 0
-                      private long b = 0L
-                      private short c = 0
-                      private int d = 1
-                      private long e = 2L
-                      private int f
+                    groovy(
+                            """
+                                    class Test {
+                                        private int a = 0
+                                        private long b = 0L
+                                        private short c = 0
+                                        private int d = 1
+                                        private long e = 2L
+                                        private int f
 
-                      private boolean h = false
-                      private boolean i = true
+                                        private boolean h = false
+                                        private boolean i = true
 
-                      private Object j = new Object()
-                      private Object k = null
+                                        private Object j = new Object()
+                                        private Object k = null
 
-                      int[] l = null
+                                        int[] l = null
 
-                      private final Long n = null
-                  }
-                  """,
-                """
-                  class Test {
-                      private int a
-                      private long b
-                      private short c
-                      private int d = 1
-                      private long e = 2L
-                      private int f
+                                        private final Long n = null
+                                    }
+                                    """,
+                            """
+                                    class Test {
+                                        private int a
+                                        private long b
+                                        private short c
+                                        private int d = 1
+                                        private long e = 2L
+                                        private int f
 
-                      private boolean h
-                      private boolean i = true
+                                        private boolean h
+                                        private boolean i = true
 
-                      private Object j = new Object()
-                      private Object k
+                                        private Object j = new Object()
+                                        private Object k
 
-                      int[] l
+                                        int[] l
 
-                      private final Long n = null
-                  }
-                  """
-              )
+                                        private final Long n = null
+                                    }
+                                    """
+                    )
             );
         }
     }

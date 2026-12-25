@@ -34,27 +34,27 @@ class ExplicitCharsetOnStringGetBytesTest implements RewriteTest {
     @Test
     void addUtf8() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              public class Test {
-                  void test() {
-                      String s = "hi";
-                      s.getBytes();
-                  }
-              }
-              """,
-            """
-              import java.nio.charset.StandardCharsets;
+                //language=java
+                java(
+                        """
+                                public class Test {
+                                    void test() {
+                                        String s = "hi";
+                                        s.getBytes();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.nio.charset.StandardCharsets;
 
-              public class Test {
-                  void test() {
-                      String s = "hi";
-                      s.getBytes(StandardCharsets.UTF_8);
-                  }
-              }
-              """
-          )
+                                public class Test {
+                                    void test() {
+                                        String s = "hi";
+                                        s.getBytes(StandardCharsets.UTF_8);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

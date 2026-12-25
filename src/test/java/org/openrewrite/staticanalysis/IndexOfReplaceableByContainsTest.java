@@ -32,76 +32,76 @@ class IndexOfReplaceableByContainsTest implements RewriteTest {
     @Test
     void stringIndexOfReplaceableByContains() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean hasIndex(String str) {
-                      if (str.indexOf("str") > -1) {
-                      }
-                      return str.indexOf("str") >= 0;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static boolean hasIndex(String str) {
-                      if (str.contains("str")) {
-                      }
-                      return str.contains("str");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean hasIndex(String str) {
+                                        if (str.indexOf("str") > -1) {
+                                        }
+                                        return str.indexOf("str") >= 0;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static boolean hasIndex(String str) {
+                                        if (str.contains("str")) {
+                                        }
+                                        return str.contains("str");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void listIndexOfReplaceableByContains() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static boolean hasIndex(List<String> strList, String str) {
-                      if (strList.indexOf(str) > -1) {
-                      }
-                      return strList.indexOf(str) >= 0;
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    static boolean hasIndex(List<String> strList, String str) {
+                                        if (strList.indexOf(str) > -1) {
+                                        }
+                                        return strList.indexOf(str) >= 0;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static boolean hasIndex(List<String> strList, String str) {
-                      if (strList.contains(str)) {
-                      }
-                      return strList.contains(str);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static boolean hasIndex(List<String> strList, String str) {
+                                        if (strList.contains(str)) {
+                                        }
+                                        return strList.contains(str);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void listIndexOfInImplementationClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              abstract class Test implements List<String> {
-                  boolean m(Object o) {
-                      return indexOf(o) >= 0;
-                  }
-              }
-              """
-          )
+                                abstract class Test implements List<String> {
+                                    boolean m(Object o) {
+                                        return indexOf(o) >= 0;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

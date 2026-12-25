@@ -34,48 +34,48 @@ class FindMainWithThrowsClauseTest implements RewriteTest {
     @Test
     void flagsMainWithThrowsException() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  public static void main(String[] args) throws Exception {
-                      System.out.println("hello");
-                  }
-              }
-              """,
-            """
-              class A {
-                  /*~~(`main` declares `throws`; uncaught exceptions propagate to the JVM's default handler. Handle them explicitly and exit with a meaningful code.)~~>*/public static void main(String[] args) throws Exception {
-                      System.out.println("hello");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    public static void main(String[] args) throws Exception {
+                                        System.out.println("hello");
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    /*~~(`main` declares `throws`; uncaught exceptions propagate to the JVM's default handler. Handle them explicitly and exit with a meaningful code.)~~>*/public static void main(String[] args) throws Exception {
+                                        System.out.println("hello");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void flagsMainWithVarargsAndCheckedException() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.IOException;
 
-              class A {
-                  public static void main(String... args) throws IOException {
-                  }
-              }
-              """,
-            """
-              import java.io.IOException;
+                                class A {
+                                    public static void main(String... args) throws IOException {
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.IOException;
 
-              class A {
-                  /*~~(`main` declares `throws`; uncaught exceptions propagate to the JVM's default handler. Handle them explicitly and exit with a meaningful code.)~~>*/public static void main(String... args) throws IOException {
-                  }
-              }
-              """
-          )
+                                class A {
+                                    /*~~(`main` declares `throws`; uncaught exceptions propagate to the JVM's default handler. Handle them explicitly and exit with a meaningful code.)~~>*/public static void main(String... args) throws IOException {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -85,107 +85,107 @@ class FindMainWithThrowsClauseTest implements RewriteTest {
         @Test
         void doesNotFlagMainWithoutThrowsClause() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      public static void main(String[] args) {
-                          System.out.println("hello");
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        public static void main(String[] args) {
+                                            System.out.println("hello");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotFlagNonMainMethodWithThrows() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      public static void run(String[] args) throws Exception {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        public static void run(String[] args) throws Exception {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotFlagMainWithWrongReturnType() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      public static int main(String[] args) throws Exception {
-                          return 0;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        public static int main(String[] args) throws Exception {
+                                            return 0;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotFlagMainWithoutArgs() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      public static void main() throws Exception {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        public static void main() throws Exception {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotFlagNonStaticMainInstanceMethod() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      public void main(String[] args) throws Exception {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        public void main(String[] args) throws Exception {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotFlagPackagePrivateMain() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      static void main(String[] args) throws Exception {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        static void main(String[] args) throws Exception {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotFlagMainWithWrongParamType() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      public static void main(int[] args) throws Exception {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        public static void main(int[] args) throws Exception {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

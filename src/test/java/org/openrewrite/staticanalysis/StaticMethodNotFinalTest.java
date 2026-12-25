@@ -36,21 +36,21 @@ class StaticMethodNotFinalTest implements RewriteTest {
     @Test
     void removeFinalFromStaticMethods() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public static final void main(String[] args) {
-                  }
-              }
-              """,
-            """
-              class Test {
-                  public static void main(String[] args) {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    public static final void main(String[] args) {
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    public static void main(String[] args) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

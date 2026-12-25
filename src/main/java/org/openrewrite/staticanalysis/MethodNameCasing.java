@@ -51,11 +51,11 @@ public class MethodNameCasing extends ScanningRecipe<List<MethodNameCasing.Metho
     String displayName = "Standardize method name casing";
 
     String description = "Fixes method names that do not follow standard naming " +
-               "conventions. For example, `String getFoo_bar()` would be adjusted " +
-               "to `String getFooBar()` and `int DoSomething()` would be adjusted " +
-               "to `int doSomething()`. Following a consistent casing convention " +
-               "for method names improves code readability and helps developers " +
-               "quickly distinguish methods from classes or constants.";
+            "conventions. For example, `String getFoo_bar()` would be adjusted " +
+            "to `String getFooBar()` and `int DoSomething()` would be adjusted " +
+            "to `int doSomething()`. Following a consistent casing convention " +
+            "for method names improves code readability and helps developers " +
+            "quickly distinguish methods from classes or constants.";
 
     Set<String> tags = singleton("RSPEC-S100");
 
@@ -92,18 +92,18 @@ public class MethodNameCasing extends ScanningRecipe<List<MethodNameCasing.Metho
                 }
                 String simpleName = method.getSimpleName();
                 if (containsValidModifiers(method) &&
-                    method.getMethodType() != null &&
-                    enclosingClass.getType() != null &&
-                    !method.isConstructor()) {
+                        method.getMethodType() != null &&
+                        enclosingClass.getType() != null &&
+                        !method.isConstructor()) {
                     String normalized = VariableNameUtils.normalizeName(simpleName);
                     NamingService service = service(NamingService.class);
                     String toName = service.standardizeMethodName(normalized);
                     if (!StringUtils.isBlank(toName) &&
-                        !toName.equals(simpleName) &&
-                        !StringUtils.isNumeric(toName) &&
-                        SourceVersion.isIdentifier(toName) &&
-                        !SourceVersion.isKeyword(toName) &&
-                        !methodExists(method.getMethodType(), toName)) {
+                            !toName.equals(simpleName) &&
+                            !StringUtils.isNumeric(toName) &&
+                            SourceVersion.isIdentifier(toName) &&
+                            !SourceVersion.isKeyword(toName) &&
+                            !methodExists(method.getMethodType(), toName)) {
                         changes.add(new MethodNameChange(
                                 scope,
                                 method.hasModifier(J.Modifier.Type.Private),
@@ -120,21 +120,21 @@ public class MethodNameCasing extends ScanningRecipe<List<MethodNameCasing.Metho
 
             private boolean containsValidModifiers(J.MethodDeclaration method) {
                 if (method.hasModifier(J.Modifier.Type.Abstract) || implementsAbstractMethod(method.getMethodType()) ||
-                    method.getLeadingAnnotations().stream().anyMatch(annotation ->
-                            "Override".equals(annotation.getSimpleName())) &&
-                            !TypeUtils.findOverriddenMethod(method.getMethodType()).isPresent()) {
+                        method.getLeadingAnnotations().stream().anyMatch(annotation ->
+                                "Override".equals(annotation.getSimpleName())) &&
+                                !TypeUtils.findOverriddenMethod(method.getMethodType()).isPresent()) {
                     // Implementations may be generated or outside the source set being visited.
                     // Preserve the contract even when public method renaming is enabled.
                     return false;
                 }
                 return !method.hasModifier(J.Modifier.Type.Public) && !method.hasModifier(J.Modifier.Type.Protected) ||
-                       Boolean.TRUE.equals(renamePublicMethods);
+                        Boolean.TRUE.equals(renamePublicMethods);
             }
 
             private boolean implementsAbstractMethod(JavaType.@Nullable Method method) {
                 Optional<JavaType.Method> overridden = TypeUtils.findOverriddenMethod(method);
                 return overridden.isPresent() &&
-                       (overridden.get().hasFlags(Flag.Abstract) || implementsAbstractMethod(overridden.get()));
+                        (overridden.get().hasFlags(Flag.Abstract) || implementsAbstractMethod(overridden.get()));
             }
 
             private boolean methodExists(JavaType.Method method, String newName) {
@@ -155,7 +155,7 @@ public class MethodNameCasing extends ScanningRecipe<List<MethodNameCasing.Metho
                 Map<String, List<MethodNameChange>> byName = new HashMap<>();
                 for (MethodNameChange nameChange : changes) {
                     if ((!nameChange.isPrivateMethod() || id.equals(nameChange.getScope())) &&
-                        canRenameContract(nameChange, changes)) {
+                            canRenameContract(nameChange, changes)) {
                         byName.computeIfAbsent(nameChange.getFromName(), k -> new ArrayList<>()).add(nameChange);
                     }
                 }
@@ -199,7 +199,7 @@ public class MethodNameCasing extends ScanningRecipe<List<MethodNameCasing.Metho
                 for (MethodNameChange change : candidates) {
                     MethodMatcher matcher = change.getMatcher();
                     if (newClass != null && matcher.matches(method, newClass) ||
-                        classDecl != null && matcher.matches(method, classDecl)) {
+                            classDecl != null && matcher.matches(method, classDecl)) {
                         JavaType.Method type = m.getMethodType();
                         if (type != null) {
                             type = type.withName(change.getToName());

@@ -130,7 +130,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
                 changed = false;
                 for (Map.Entry<String, Set<String>> dependency : dependencies.entrySet()) {
                     if (!excluded.contains(dependency.getKey()) &&
-                        dependency.getValue().stream().anyMatch(target -> excluded.contains(target) || !candidates.contains(target))) {
+                            dependency.getValue().stream().anyMatch(target -> excluded.contains(target) || !candidates.contains(target))) {
                         excluded.add(dependency.getKey());
                         changed = true;
                     }
@@ -150,7 +150,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
     private static boolean isWidenable(Tree tree) {
         // The analysis follows Java's typing rules, so other languages only contribute uses
         return tree instanceof J.CompilationUnit &&
-               !new InterfaceIncompatibleMethodDetector().reduce(tree, new AtomicBoolean(false)).get();
+                !new InterfaceIncompatibleMethodDetector().reduce(tree, new AtomicBoolean(false)).get();
     }
 
     // `List` is ambiguous when `java.util.*` and another package that may declare one are both imported on demand
@@ -215,7 +215,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
             @Override
             public J visit(@Nullable Tree tree, ExecutionContext ctx) {
                 if (tree instanceof JavaSourceFile &&
-                    (widenedDeclarations.isEmpty() || !acc.widenableFiles.contains(((JavaSourceFile) tree).getSourcePath()))) {
+                        (widenedDeclarations.isEmpty() || !acc.widenableFiles.contains(((JavaSourceFile) tree).getSourcePath()))) {
                     return (J) tree;
                 }
                 return super.visit(tree, ctx);
@@ -365,7 +365,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
             }
 
             private TypeTree removeFromParameterizedType(JavaType.FullyQualified newType,
-                                                         J.ParameterizedType parameterizedType) {
+                    J.ParameterizedType parameterizedType) {
                 J.Identifier returnType = new J.Identifier(
                         randomId(),
                         Space.EMPTY,
@@ -390,18 +390,18 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
 
     private static boolean hasEligibleModifiers(List<J.Modifier> modifiers) {
         return modifiers.isEmpty() || J.Modifier.hasModifier(modifiers, J.Modifier.Type.Public) ||
-               J.Modifier.hasModifier(modifiers, J.Modifier.Type.Private);
+                J.Modifier.hasModifier(modifiers, J.Modifier.Type.Private);
     }
 
     private static boolean isEligible(J.MethodDeclaration method) {
         return hasEligibleModifiers(method.getModifiers()) && method.getReturnTypeExpression() != null &&
-               isReplaceable(method.getReturnTypeExpression().getType());
+                isReplaceable(method.getReturnTypeExpression().getType());
     }
 
     private static boolean isEligible(J.VariableDeclarations variables) {
         TypeTree typeExpression = variables.getTypeExpression();
         return hasEligibleModifiers(variables.getModifiers()) && typeExpression != null &&
-               !isInferredType(typeExpression) && isReplaceable(variables.getType());
+                !isInferredType(typeExpression) && isReplaceable(variables.getType());
     }
 
     private static boolean isInferredType(TypeTree typeExpression) {
@@ -685,7 +685,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
                         }
                         // A method declared in a subtype does not constrain this one
                         if (isReplaceable(returnType) && !inSubtype &&
-                            !targetAccepts(key, other.getReturnType(), methodKey(other), interfaceOf(requireNonNull(returnType)))) {
+                                !targetAccepts(key, other.getReturnType(), methodKey(other), interfaceOf(requireNonNull(returnType)))) {
                             acc.unsafe.add(key);
                         }
                     }
@@ -696,7 +696,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
         // Whether two methods of the same name, declared in different types, could have the same erasure
         private static boolean mayOverride(JavaType.Method method, JavaType.Method other) {
             return !method.getDeclaringType().getFullyQualifiedName().equals(other.getDeclaringType().getFullyQualifiedName()) &&
-                   mayHaveSameErasure(method, other);
+                    mayHaveSameErasure(method, other);
         }
 
         private static void collectMethods(JavaType.@Nullable FullyQualified type, Map<String, List<JavaType.Method>> byName, Set<String> seen) {
@@ -722,7 +722,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
                     keys.add(variableKey(variable.getVariableType()));
                 }
                 if (mayWiden && isEligible(multiVariable) && !hasGeneratedAccessor() &&
-                    !declaresArray(multiVariable) && !mustMatchContext()) {
+                        !declaresArray(multiVariable) && !mustMatchContext()) {
                     addCandidates(keys, multiVariable.getType());
                     // Variables that share a type expression are widened together or not at all
                     for (String key : keys) {
@@ -743,12 +743,12 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
             if (variable == null) {
                 JavaType.FullyQualified type = TypeUtils.asFullyQualified(identifier.getType());
                 if (type != null && identifier.getSimpleName().equals(type.getClassName()) &&
-                    !(parent instanceof J.FieldAccess || parent instanceof Javadoc)) {
+                        !(parent instanceof J.FieldAccess || parent instanceof Javadoc)) {
                     namedTypes.add(type.getFullyQualifiedName());
                 }
             } else if (isReplaceable(variable.getType())) {
                 boolean isDeclaredName = parent instanceof J.VariableDeclarations.NamedVariable &&
-                                         ((J.VariableDeclarations.NamedVariable) parent).getName() == identifier;
+                        ((J.VariableDeclarations.NamedVariable) parent).getName() == identifier;
                 if (!isDeclaredName) {
                     // In `this.list`, the use is the whole field access
                     boolean isQualifiedName = parent instanceof J.FieldAccess && ((J.FieldAccess) parent).getName() == identifier;
@@ -789,8 +789,8 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
             Cursor parentCursor = cursor.getParentTreeCursor();
             Object parent = parentCursor.getValue();
             return parent instanceof J.Package || parent instanceof J.Import ||
-                   parent instanceof J.FieldAccess && ((J.FieldAccess) parent).getTarget() == cursor.getValue() &&
-                   (isTypeName((J.FieldAccess) parent) || isPackageName(parentCursor));
+                    parent instanceof J.FieldAccess && ((J.FieldAccess) parent).getTarget() == cursor.getValue() &&
+                            (isTypeName((J.FieldAccess) parent) || isPackageName(parentCursor));
         }
 
         @Override
@@ -832,7 +832,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
         private boolean hasGeneratedAccessor() {
             Cursor parent = getCursor().getParentTreeCursor();
             return parent.getValue() instanceof J.ClassDeclaration ||
-                   lombok && parent.getValue() instanceof J.Block && parent.getParentTreeCursor().getValue() instanceof J.ClassDeclaration;
+                    lombok && parent.getValue() instanceof J.Block && parent.getParentTreeCursor().getValue() instanceof J.ClassDeclaration;
         }
 
         private void markParametersUnsafe(JavaType.Method method) {
@@ -874,7 +874,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
             if (parent instanceof J.MemberReference) {
                 J.MemberReference mr = (J.MemberReference) parent;
                 return mr.getContaining() == use && mr.getMethodType() != null &&
-                       isSafeInvocation(key, parentCursor, iface, mr.getMethodType());
+                        isSafeInvocation(key, parentCursor, iface, mr.getMethodType());
             }
             if (parent instanceof J.Assignment) {
                 J.Assignment assignment = (J.Assignment) parent;
@@ -895,7 +895,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
                 if (enclosing instanceof J.MethodDeclaration) {
                     J.MethodDeclaration method = (J.MethodDeclaration) enclosing;
                     return method.getReturnTypeExpression() != null &&
-                           targetAccepts(key, method.getReturnTypeExpression().getType(), methodKey(method.getMethodType()), iface);
+                            targetAccepts(key, method.getReturnTypeExpression().getType(), methodKey(method.getMethodType()), iface);
                 }
                 return false;
             }
@@ -911,14 +911,14 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
             }
             // String concatenation and comparisons, instanceof, casts, and invocations whose result is discarded
             return parent instanceof J.Binary || parent instanceof J.InstanceOf || parent instanceof J.TypeCast ||
-                   isStatement(useCursor);
+                    isStatement(useCursor);
         }
 
         private static boolean isStatement(Cursor cursor) {
             Object parent = cursor.getParentTreeCursor().getValue();
             return parent instanceof J.Block || parent instanceof J.If || parent instanceof J.If.Else ||
-                   parent instanceof Loop || parent instanceof J.ForLoop.Control || parent instanceof J.Label ||
-                   parent instanceof J.Case && ((J.Case) parent).getBody() != cursor.getValue();
+                    parent instanceof Loop || parent instanceof J.ForLoop.Control || parent instanceof J.Label ||
+                    parent instanceof J.Case && ((J.Case) parent).getBody() != cursor.getValue();
         }
 
         private boolean argumentAccepted(String key, JavaType.@Nullable Method method, int index, JavaType.FullyQualified iface) {
@@ -928,7 +928,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
             List<JavaType> parameterTypes = method.getParameterTypes();
             int last = parameterTypes.size() - 1;
             if (method.hasFlags(Flag.Varargs) && index >= last && parameterTypes.get(last) instanceof JavaType.Array &&
-                accepts(((JavaType.Array) parameterTypes.get(last)).getElemType(), iface)) {
+                    accepts(((JavaType.Array) parameterTypes.get(last)).getElemType(), iface)) {
                 return true;
             }
             if (index > last) {
@@ -948,7 +948,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
             }
             JavaType.FullyQualified targetType = TypeUtils.asFullyQualified(target);
             if (targetKey != null && targetType != null && isReplaceable(targetType) &&
-                accepts(interfaceOf(targetType), iface)) {
+                    accepts(interfaceOf(targetType), iface)) {
                 acc.dependencies.computeIfAbsent(key, k -> new HashSet<>()).add(targetKey);
                 return true;
             }
@@ -958,7 +958,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
         private static boolean accepts(@Nullable JavaType target, JavaType.FullyQualified iface) {
             JavaType.FullyQualified targetType = TypeUtils.asFullyQualified(target);
             return targetType != null && !(targetType instanceof JavaType.Unknown) &&
-                   TypeUtils.isAssignableTo(targetType.getFullyQualifiedName(), iface);
+                    TypeUtils.isAssignableTo(targetType.getFullyQualifiedName(), iface);
         }
 
         private boolean isSafeInvocation(String key, Cursor invocation, JavaType.FullyQualified iface, JavaType.Method invoked) {
@@ -973,8 +973,8 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
             JavaType.FullyQualified invokedReturn = TypeUtils.asFullyQualified(invoked.getReturnType());
             // When the interface returns a wider type, such as `Set` for `ConcurrentHashMap.keySet()`, the use of the result must accept it
             return declaredReturn == null || invokedReturn == null ||
-                   declaredReturn.getFullyQualifiedName().equals(invokedReturn.getFullyQualifiedName()) ||
-                   isSafeUse(key, invocation, declaredReturn);
+                    declaredReturn.getFullyQualifiedName().equals(invokedReturn.getFullyQualifiedName()) ||
+                    isSafeUse(key, invocation, declaredReturn);
         }
 
         private static JavaType.@Nullable Method findMethod(JavaType.@Nullable FullyQualified type, String name, int arity, Set<String> seen) {
@@ -1028,7 +1028,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
                     "ensureCapacity", "trimToSize"))));
             nonInterfaceMethods.put("java.util.LinkedList", unmodifiableSet(new HashSet<>(Arrays.asList(
                     // These have been promoted to Java 21 SequencedCollection interface, but we don't check that here
-                    "addFirst", "addLast",  "getFirst", "getLast", "removeFirst", "removeLast",
+                    "addFirst", "addLast", "getFirst", "getLast", "removeFirst", "removeLast",
                     "descendingIterator", "offerFirst", "offerLast", "peekFirst", "peekLast", "pollFirst", "pollLast", "pop", "push", "removeFirstOccurrence", "removeLastOccurrence"))));
             nonInterfaceMethods.put("java.util.Stack", unmodifiableSet(new HashSet<>(Arrays.asList(
                     "empty", "peek", "pop", "push", "search"))));

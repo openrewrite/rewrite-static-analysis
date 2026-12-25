@@ -37,69 +37,69 @@ class SimplifyConsecutiveAssignmentsTest implements RewriteTest {
     @Test
     void assignmentAndIncrement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int test() {
-                      int x = 1;
-                      x++;
-                      x *= 2;
-                      return x;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int test() {
-                      int x = (1 + 1) * 2;
-                      return x;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int test() {
+                                        int x = 1;
+                                        x++;
+                                        x *= 2;
+                                        return x;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int test() {
+                                        int x = (1 + 1) * 2;
+                                        return x;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void combineTypeScriptAssignments() {
         rewriteRun(
-          //language=typescript
-          typescript(
-            """
-              function f(y: number) {
-                  let x = 1;
-                  x += y;
-                  return x;
-              }
-              """,
-            """
-              function f(y: number) {
-                  let x = 1 + y;
-                  return x;
-              }
-              """
-          )
+                //language=typescript
+                typescript(
+                        """
+                                function f(y: number) {
+                                    let x = 1;
+                                    x += y;
+                                    return x;
+                                }
+                                """,
+                        """
+                                function f(y: number) {
+                                    let x = 1 + y;
+                                    return x;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void combinePythonAssignments() {
         rewriteRun(
-          //language=python
-          python(
-            """
-              def f(y: int):
-                  x = 1
-                  x += y
-                  return x
-              """,
-            """
-              def f(y: int):
-                  x = 1 + y
-                  return x
-              """
-          )
+                //language=python
+                python(
+                        """
+                                def f(y: int):
+                                    x = 1
+                                    x += y
+                                    return x
+                                """,
+                        """
+                                def f(y: int):
+                                    x = 1 + y
+                                    return x
+                                """
+                )
         );
     }
 
@@ -109,39 +109,39 @@ class SimplifyConsecutiveAssignmentsTest implements RewriteTest {
         @Test
         void intermediatePrint() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int test() {
-                          int x = 1;
-                          System.out.println("hi");
-                          x++;
-                          return x;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int test() {
+                                            int x = 1;
+                                            System.out.println("hi");
+                                            x++;
+                                            return x;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assignmentAsLastStatement() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int test() {
-                          int x = 1;
-                          if (true) {
-                              x = 2;
-                          }
-                          return x;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int test() {
+                                            int x = 1;
+                                            if (true) {
+                                                x = 2;
+                                            }
+                                            return x;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -149,52 +149,52 @@ class SimplifyConsecutiveAssignmentsTest implements RewriteTest {
         @Test
         void doNotInlineWhenInitializerWouldBeSelfReferential() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Main {
-                      int swizzle(int state) {
-                          int result = state;
-                          result ^= result >>> 1;
-                          return result;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Main {
+                                        int swizzle(int state) {
+                                            int result = state;
+                                            result ^= result >>> 1;
+                                            return result;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void preservesCommentBetweenAssignments() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void foo() {
-                          int bar = 1;
-                          // some comment
-                          bar += 2;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void foo() {
+                                            int bar = 1;
+                                            // some comment
+                                            bar += 2;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeTypeScriptBigintIncrement() {
             rewriteRun(
-              //language=typescript
-              typescript(
-                """
-                  function f() {
-                      let x = 1n;
-                      x++;
-                      return x;
-                  }
-                  """
-              )
+                    //language=typescript
+                    typescript(
+                            """
+                                    function f() {
+                                        let x = 1n;
+                                        x++;
+                                        return x;
+                                    }
+                                    """
+                    )
             );
         }
     }
