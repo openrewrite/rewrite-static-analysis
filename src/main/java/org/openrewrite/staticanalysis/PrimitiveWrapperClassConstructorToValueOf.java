@@ -111,16 +111,10 @@ public class PrimitiveWrapperClassConstructorToValueOf extends Recipe {
                             valueOf = JavaTemplate.builder("Short.valueOf(#{any(short)})");
                             break;
                         case "java.lang.Float":
-                            if (arg instanceof J.Literal && JavaType.Primitive.Double == ((J.Literal) arg).getType()) {
-                                String value = String.valueOf(((J.Literal) arg).getValue());
-                                arg = ((J.Literal) arg).withType(JavaType.Primitive.String).withValue(value)
-                                        .withValueSource("\"" + value + "\"");
-                            }
-
                             JavaType argType = arg.getType();
                             if (TypeUtils.isOfClassType(argType, "java.lang.Double")) {
                                 valueOf = JavaTemplate.builder("Float.valueOf(#{any(java.lang.Double)}.floatValue())");
-                            } else if (JavaType.Primitive.Double == arg.getType()) {
+                            } else if (JavaType.Primitive.Double == argType) {
                                 valueOf = JavaTemplate.builder("Float.valueOf((float) #{any(double)})");
                             } else {
                                 valueOf = JavaTemplate.builder("Float.valueOf(#{any(float)})");
