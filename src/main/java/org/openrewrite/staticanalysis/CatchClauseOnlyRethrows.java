@@ -98,8 +98,8 @@ public class CatchClauseOnlyRethrows extends Recipe {
                 for (JavaType aCatchType : aCatchTypes) {
                     for (JavaType nextType : nextTypes) {
                         if (TypeUtils.isAssignableTo(nextType, aCatchType) ||
-                            nextType instanceof JavaType.FullyQualified &&
-                            KotlinTypeUtils.isAssignableTo(((JavaType.FullyQualified) nextType).getFullyQualifiedName(), aCatchType)) {
+                                nextType instanceof JavaType.FullyQualified &&
+                                        KotlinTypeUtils.isAssignableTo(((JavaType.FullyQualified) nextType).getFullyQualifiedName(), aCatchType)) {
                             return true;
                         }
                     }
@@ -109,7 +109,7 @@ public class CatchClauseOnlyRethrows extends Recipe {
 
             private boolean onlyRethrows(J.Try.Catch aCatch) {
                 if (aCatch.getBody().getStatements().size() != 1 ||
-                    !(aCatch.getBody().getStatements().get(0) instanceof J.Throw)) {
+                        !(aCatch.getBody().getStatements().get(0) instanceof J.Throw)) {
                     return false;
                 }
 

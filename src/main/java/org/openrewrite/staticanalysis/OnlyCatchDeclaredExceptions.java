@@ -182,7 +182,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
                 List<JavaType.FullyQualified> checked = new ArrayList<>();
                 for (JavaType type : thrown) {
                     if (!(type instanceof JavaType.FullyQualified) || type instanceof JavaType.Unknown ||
-                        !TypeUtils.isAssignableTo(JAVA_LANG_THROWABLE, type)) {
+                            !TypeUtils.isAssignableTo(JAVA_LANG_THROWABLE, type)) {
                         // Type variables, missing types or an incomplete type hierarchy
                         return aCatch;
                     }
@@ -242,7 +242,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
                     @Override
                     public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean ok) {
                         if (typeChanges && identifier.getSimpleName().equals(name) &&
-                            !isSafeUse(identifier, getCursor().getParentTreeCursor().getValue())) {
+                                !isSafeUse(identifier, getCursor().getParentTreeCursor().getValue())) {
                             ok.set(false);
                         }
                         return identifier;
@@ -299,7 +299,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
                             JavaType target = instanceOf.getClazz() instanceof TypedTree ? ((TypedTree) instanceOf.getClazz()).getType() : null;
                             // Before Java 21 a pattern may not match every value of the expression's type
                             return isRelated(target) &&
-                                   (instanceOf.getPattern() == null || !TypeUtils.isAssignableTo(target, alternatives.get(0)));
+                                    (instanceOf.getPattern() == null || !TypeUtils.isAssignableTo(target, alternatives.get(0)));
                         }
                         if (parent instanceof J.TypeCast && ((J.TypeCast) parent).getExpression() == identifier) {
                             return isRelated(((J.TypeCast) parent).getClazz().getTree().getType());
@@ -319,15 +319,15 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
                             J.VariableDeclarations.NamedVariable variable = (J.VariableDeclarations.NamedVariable) parent;
                             J.VariableDeclarations declarations = getCursor().firstEnclosing(J.VariableDeclarations.class);
                             return variable.getInitializer() == identifier && declarations != null &&
-                                   declarations.getTypeExpression() != null &&
-                                   !(declarations.getTypeExpression() instanceof J.Identifier &&
-                                     "var".equals(((J.Identifier) declarations.getTypeExpression()).getSimpleName())) &&
-                                   TypeUtils.isAssignableTo(declarations.getType(), exception);
+                                    declarations.getTypeExpression() != null &&
+                                    !(declarations.getTypeExpression() instanceof J.Identifier &&
+                                            "var".equals(((J.Identifier) declarations.getTypeExpression()).getSimpleName())) &&
+                                    TypeUtils.isAssignableTo(declarations.getType(), exception);
                         }
                         if (parent instanceof J.Assignment) {
                             J.Assignment assignment = (J.Assignment) parent;
                             return assignment.getAssignment() == identifier &&
-                                   TypeUtils.isAssignableTo(assignment.getVariable().getType(), exception);
+                                    TypeUtils.isAssignableTo(assignment.getVariable().getType(), exception);
                         }
                         return false;
                     }
@@ -357,7 +357,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
 
                     private boolean acceptsTheSame(JavaType parameter) {
                         return TypeUtils.isAssignableTo(parameter, exception) ||
-                               alternatives.stream().noneMatch(alternative -> TypeUtils.isAssignableTo(parameter, alternative));
+                                alternatives.stream().noneMatch(alternative -> TypeUtils.isAssignableTo(parameter, alternative));
                     }
 
                     /**
@@ -378,7 +378,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
                             JavaType.Array array = TypeUtils.asArray(parameter);
                             // A type inferred from the parameter changes with it, also for overload resolution
                             if (containsTypeVariable(parameter, new HashSet<>()) || !acceptsTheSame(parameter) ||
-                                array != null && !acceptsTheSame(array.getElemType())) {
+                                    array != null && !acceptsTheSame(array.getElemType())) {
                                 return false;
                             }
                         }
@@ -396,7 +396,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
                     }
                 }
                 if (enclosingTopLevel != null && enclosingTopLevel.getType() != null &&
-                    TypeUtils.isOfClassType(topLevel(type), enclosingTopLevel.getType().getFullyQualifiedName())) {
+                        TypeUtils.isOfClassType(topLevel(type), enclosingTopLevel.getType().getFullyQualifiedName())) {
                     return true;
                 }
                 J.CompilationUnit cu = getCursor().firstEnclosingOrThrow(J.CompilationUnit.class);
@@ -647,7 +647,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
      * Adds the member types that the type and its supertypes declare.
      */
     private static void addMemberTypes(JavaType.@Nullable FullyQualified type, DeclaredTypes declaredTypes,
-                                       Map<String, Set<String>> names, Set<String> visited) {
+            Map<String, Set<String>> names, Set<String> visited) {
         if (type == null || !visited.add(type.getFullyQualifiedName())) {
             return;
         }
@@ -664,7 +664,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
         String simpleName = simpleName(type.getFullyQualifiedName());
         Set<String> fqns = namesInUse.get(simpleName);
         return !claimed.contains(simpleName) &&
-               (fqns == null || fqns.equals(singleton(toFullyQualifiedName(type.getFullyQualifiedName()))));
+                (fqns == null || fqns.equals(singleton(toFullyQualifiedName(type.getFullyQualifiedName()))));
     }
 
     /**
@@ -836,8 +836,8 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
             addCalled(newClass.getConstructorType(), thrown);
             // The constructor of an anonymous class calls one of its supertype's
             if (newClass.getBody() != null && newClass.getConstructorType() != null &&
-                methodsNamed(newClass.getConstructorType().getDeclaringType().getSupertype(), "<constructor>", new HashSet<>())
-                        .stream().anyMatch(ThrownExceptions::isSneaky)) {
+                    methodsNamed(newClass.getConstructorType().getDeclaringType().getSupertype(), "<constructor>", new HashSet<>())
+                            .stream().anyMatch(ThrownExceptions::isSneaky)) {
                 indeterminate = true;
             }
             visit(newClass.getEnclosing(), thrown);
@@ -848,7 +848,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
                 // An anonymous class's methods run when they are called, but its initializers run here
                 for (Statement statement : newClass.getBody().getStatements()) {
                     if (statement instanceof J.Block && !((J.Block) statement).isStatic() ||
-                        statement instanceof J.VariableDeclarations && !((J.VariableDeclarations) statement).hasModifier(J.Modifier.Type.Static)) {
+                            statement instanceof J.VariableDeclarations && !((J.VariableDeclarations) statement).hasModifier(J.Modifier.Type.Static)) {
                         visit(statement, thrown);
                     }
                 }

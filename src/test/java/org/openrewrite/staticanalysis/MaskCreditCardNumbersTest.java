@@ -35,57 +35,57 @@ class MaskCreditCardNumbersTest implements RewriteTest {
     @Test
     void noSpaces() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  String cc = "1234567890123456";
-              }
-              """,
-            """
-              class A {
-                  String cc = "12345678XXXXXXXX";
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    String cc = "1234567890123456";
+                                }
+                                """,
+                        """
+                                class A {
+                                    String cc = "12345678XXXXXXXX";
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withSpaces() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  String cc = "1234 5678 9012 3456";
-              }
-              """,
-            """
-              class A {
-                  String cc = "1234 5678 XXXX XXXX";
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    String cc = "1234 5678 9012 3456";
+                                }
+                                """,
+                        """
+                                class A {
+                                    String cc = "1234 5678 XXXX XXXX";
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void scalaMaskLiteral() {
         rewriteRun(
-          //language=scala
-          scala(
-            """
-              class A {
-                val card = "4111111111111111"
-              }
-              """,
-            """
-              class A {
-                val card = "41111111XXXXXXXX"
-              }
-              """
-          )
+                //language=scala
+                scala(
+                        """
+                                class A {
+                                  val card = "4111111111111111"
+                                }
+                                """,
+                        """
+                                class A {
+                                  val card = "41111111XXXXXXXX"
+                                }
+                                """
+                )
         );
     }
 }

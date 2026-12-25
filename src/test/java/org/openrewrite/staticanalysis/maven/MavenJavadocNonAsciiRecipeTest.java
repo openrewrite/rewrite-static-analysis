@@ -33,99 +33,99 @@ class MavenJavadocNonAsciiRecipeTest implements RewriteTest {
     @Test
     void commentContainingNonAscii() {
         rewriteRun(
-            java(
-                """
-                /**
-                * this is a sample class
-                * ₤€ contains non ascii characters
-                */
-                class A {
-                }
-                """,
-                """
-                /**
-                * this is a sample class
-                *  contains non ascii characters
-                */
-                class A {
-                }
-                """
-            )
+                java(
+                        """
+                                /**
+                                * this is a sample class
+                                * ₤€ contains non ascii characters
+                                */
+                                class A {
+                                }
+                                """,
+                        """
+                                /**
+                                * this is a sample class
+                                *  contains non ascii characters
+                                */
+                                class A {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotChangeRegularAsciiJavadoc() {
         rewriteRun(
-            java(
-                """
-                /**
-                 * This is a regular ASCII comment.
-                 * No changes should be made here.
-                 */
-                public class Example {
-                    /**
-                     * Another regular method comment.
-                     */
-                    public void regularMethod() {
-                    }
-                }
-                """
-            )
+                java(
+                        """
+                                /**
+                                 * This is a regular ASCII comment.
+                                 * No changes should be made here.
+                                 */
+                                public class Example {
+                                    /**
+                                     * Another regular method comment.
+                                     */
+                                    public void regularMethod() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removesNonAsciiWhitespaceAndPunctuation() {
         rewriteRun(
-          java(
-            """
-            /**
-             * This line contains non-breaking space\u00A0and em dash\u2014and en dash\u2013.
-             * Also: “smart quotes”, ‘single quotes’, «guillemets», …ellipsis, •bullet, §section.
-             * Invisible:  🎉 🚀zero-width space\u200B, zero-width non-joiner\u200C, zero-width joiner\u200D.
-             */
-            class A {
-            }
-            """,
-            """
-            /**
-             * This line contains non-breaking space and em dashand en dash.
-             * Also: smart quotes, single quotes, guillemets, ...ellipsis, bullet, section.
-             * Invisible:  \szero-width space, zero-width non-joiner, zero-width joiner.
-             */
-            class A {
-            }
-            """
-          )
+                java(
+                        """
+                                /**
+                                 * This line contains non-breaking space\u00A0and em dash\u2014and en dash\u2013.
+                                 * Also: “smart quotes”, ‘single quotes’, «guillemets», …ellipsis, •bullet, §section.
+                                 * Invisible:  🎉 🚀zero-width space\u200B, zero-width non-joiner\u200C, zero-width joiner\u200D.
+                                 */
+                                class A {
+                                }
+                                """,
+                        """
+                                /**
+                                 * This line contains non-breaking space and em dashand en dash.
+                                 * Also: smart quotes, single quotes, guillemets, ...ellipsis, bullet, section.
+                                 * Invisible:  \szero-width space, zero-width non-joiner, zero-width joiner.
+                                 */
+                                class A {
+                                }
+                                """
+                )
         );
     }
 
-     @Test
+    @Test
     void removesLatinWithDiacritics() {
         rewriteRun(
-            java(
-                """
-                /**
-                 * Français: café, résumé, naïve, piñata.
-                 * Español: niño, señor, corazón, José García.
-                 * Deutsch: Müller, Größe, weiß, Björn.
-                 * Português: São Paulo, coração, não.
-                 */
-                 class A {
-                }
-                """,
-                """
-                /**
-                 * Francais: cafe, resume, naive, pinata.
-                 * Espanol: nino, senor, corazon, Jose Garcia.
-                 * Deutsch: Muller, Groe, wei, Bjorn.
-                 * Portugues: Sao Paulo, coracao, nao.
-                 */
-                 class A {
-                }
-                """
-            )
+                java(
+                        """
+                                /**
+                                 * Français: café, résumé, naïve, piñata.
+                                 * Español: niño, señor, corazón, José García.
+                                 * Deutsch: Müller, Größe, weiß, Björn.
+                                 * Português: São Paulo, coração, não.
+                                 */
+                                 class A {
+                                }
+                                """,
+                        """
+                                /**
+                                 * Francais: cafe, resume, naive, pinata.
+                                 * Espanol: nino, senor, corazon, Jose Garcia.
+                                 * Deutsch: Muller, Groe, wei, Bjorn.
+                                 * Portugues: Sao Paulo, coracao, nao.
+                                 */
+                                 class A {
+                                }
+                                """
+                )
         );
     }
 }

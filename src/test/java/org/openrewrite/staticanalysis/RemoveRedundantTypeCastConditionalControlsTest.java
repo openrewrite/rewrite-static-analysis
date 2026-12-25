@@ -33,50 +33,50 @@ class RemoveRedundantTypeCastConditionalControlsTest implements RewriteTest {
     @Test
     void removeSameTypeCastsFromConditionalBranches() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  Number choose(boolean flag, Integer value, Integer fallback) {
-                      Number selected = flag ? (Integer) value : (Integer) fallback;
-                      return selected;
-                  }
-              }
-              """,
-            """
-              class A {
-                  Number choose(boolean flag, Integer value, Integer fallback) {
-                      Number selected = flag ? value : fallback;
-                      return selected;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    Number choose(boolean flag, Integer value, Integer fallback) {
+                                        Number selected = flag ? (Integer) value : (Integer) fallback;
+                                        return selected;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    Number choose(boolean flag, Integer value, Integer fallback) {
+                                        Number selected = flag ? value : fallback;
+                                        return selected;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeWideningCastInParenthesizedDirectInitializer() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  Number widen(Integer value) {
-                      Number selected = ((Number) value);
-                      return selected;
-                  }
-              }
-              """,
-            """
-              class A {
-                  Number widen(Integer value) {
-                      Number selected = value;
-                      return selected;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    Number widen(Integer value) {
+                                        Number selected = ((Number) value);
+                                        return selected;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    Number widen(Integer value) {
+                                        Number selected = value;
+                                        return selected;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -86,51 +86,51 @@ class RemoveRedundantTypeCastConditionalControlsTest implements RewriteTest {
         @Test
         void retainNumberCastOnFalseBranch() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      Number choose(boolean flag, Integer value, Double fallback) {
-                          Number selected = flag ? fallback : (Number) value;
-                          return selected;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        Number choose(boolean flag, Integer value, Double fallback) {
+                                            Number selected = flag ? fallback : (Number) value;
+                                            return selected;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainParenthesizedCastsAndOperandsOnBothBranches() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      Number choose(boolean flag, Integer value, Double fallback) {
-                          Number selected = flag ? ((Number) (value)) : ((Number) (fallback));
-                          return selected;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        Number choose(boolean flag, Integer value, Double fallback) {
+                                            Number selected = flag ? ((Number) (value)) : ((Number) (fallback));
+                                            return selected;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void retainNumberCastInNestedParenthesizedInitializer() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      Number choose(boolean outer, boolean inner, Integer value, Double fallback) {
-                          Number selected = (outer ? (inner ? (Number) value : fallback) : fallback);
-                          return selected;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        Number choose(boolean outer, boolean inner, Integer value, Double fallback) {
+                                            Number selected = (outer ? (inner ? (Number) value : fallback) : fallback);
+                                            return selected;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

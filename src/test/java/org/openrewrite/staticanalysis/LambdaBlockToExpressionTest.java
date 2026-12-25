@@ -30,7 +30,7 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new LambdaBlockToExpression())
-            .parser(JavaParser.fromJavaVersion().logCompilationWarningsAndErrors(true));
+                .parser(JavaParser.fromJavaVersion().logCompilationWarningsAndErrors(true));
     }
 
     @DocumentExample
@@ -38,23 +38,23 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     @Test
     void simplifyLambdaBlockToExpression() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              class Test {
-                  Function<Integer, Integer> f = n -> {
-                      return n+1;
-                  };
-              }
-              """,
-            """
-              import java.util.function.Function;
-              class Test {
-                  Function<Integer, Integer> f = n -> n+1;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import java.util.function.Function;
+                                class Test {
+                                    Function<Integer, Integer> f = n -> {
+                                        return n+1;
+                                    };
+                                }
+                                """,
+                        """
+                                import java.util.function.Function;
+                                class Test {
+                                    Function<Integer, Integer> f = n -> n+1;
+                                }
+                                """
+                )
         );
     }
 
@@ -62,26 +62,26 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     @Test
     void simplifyLambdaBlockToExpressionWithComments() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Function;
-              class Test {
-                  Function<Integer, Integer> f = n -> {
-                      // The buttonType will always be "cancel", even if we pressed one of the entry type buttons
-                      return n + 1;
-                  };
-              }
-              """,
-            """
-              import java.util.function.Function;
-              class Test {
-                  Function<Integer, Integer> f = n ->
-                      // The buttonType will always be "cancel", even if we pressed one of the entry type buttons
-                      n + 1;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import java.util.function.Function;
+                                class Test {
+                                    Function<Integer, Integer> f = n -> {
+                                        // The buttonType will always be "cancel", even if we pressed one of the entry type buttons
+                                        return n + 1;
+                                    };
+                                }
+                                """,
+                        """
+                                import java.util.function.Function;
+                                class Test {
+                                    Function<Integer, Integer> f = n ->
+                                        // The buttonType will always be "cancel", even if we pressed one of the entry type buttons
+                                        n + 1;
+                                }
+                                """
+                )
         );
     }
 
@@ -89,40 +89,40 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     void simplifyLambdaNestedInArgumentOfAmbiguousMethod() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import java.util.function.Function;
-              import java.util.function.Consumer;
-              class A {
-                  void aMethod(Consumer<Integer> consumer) {}
-                  void aMethod(Function<Integer,String> function) {}
-              }
-              """
-          ),
-          java(
-            """
-              import java.util.Optional;
-              class Test {
-                  void doTest(A a) {
-                      a.aMethod(value -> {
-                          return Optional.of(value).map(v -> {
-                              return v.toString();
-                          }).get();
-                      });
-                  }
-              }
-              """,
-            """
-              import java.util.Optional;
-              class Test {
-                  void doTest(A a) {
-                      a.aMethod(value -> {
-                          return Optional.of(value).map(v -> v.toString()).get();
-                      });
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                import java.util.function.Function;
+                                import java.util.function.Consumer;
+                                class A {
+                                    void aMethod(Consumer<Integer> consumer) {}
+                                    void aMethod(Function<Integer,String> function) {}
+                                }
+                                """
+                ),
+                java(
+                        """
+                                import java.util.Optional;
+                                class Test {
+                                    void doTest(A a) {
+                                        a.aMethod(value -> {
+                                            return Optional.of(value).map(v -> {
+                                                return v.toString();
+                                            }).get();
+                                        });
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Optional;
+                                class Test {
+                                    void doTest(A a) {
+                                        a.aMethod(value -> {
+                                            return Optional.of(value).map(v -> v.toString()).get();
+                                        });
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -130,34 +130,34 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     void simplifyLambdaPassedToOverloadsTakingTheSameInterface() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import java.util.function.Consumer;
-              class A {
-                  void aMethod(Consumer<String> consumer, String... strings) {}
-                  void aMethod(Consumer<String> consumer, Integer... integers) {}
-              }
-              """
-          ),
-          java(
-            """
-              class Test {
-                  void doTest(A a) {
-                      a.aMethod(s -> {
-                          System.out.println(s);
-                      }, "value");
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void doTest(A a) {
-                      a.aMethod(s ->
-                          System.out.println(s), "value");
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                import java.util.function.Consumer;
+                                class A {
+                                    void aMethod(Consumer<String> consumer, String... strings) {}
+                                    void aMethod(Consumer<String> consumer, Integer... integers) {}
+                                }
+                                """
+                ),
+                java(
+                        """
+                                class Test {
+                                    void doTest(A a) {
+                                        a.aMethod(s -> {
+                                            System.out.println(s);
+                                        }, "value");
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void doTest(A a) {
+                                        a.aMethod(s ->
+                                            System.out.println(s), "value");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -165,34 +165,34 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     void simplifyLambdaWhereOverloadTakesNoInterface() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import java.util.function.Consumer;
-              class A {
-                  void aMethod(String before, Consumer<String> consumer) {}
-                  void aMethod(String before, String after) {}
-              }
-              """
-          ),
-          java(
-            """
-              class Test {
-                  void doTest(A a) {
-                      a.aMethod("before", s -> {
-                          System.out.println(s);
-                      });
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void doTest(A a) {
-                      a.aMethod("before", s ->
-                          System.out.println(s));
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                import java.util.function.Consumer;
+                                class A {
+                                    void aMethod(String before, Consumer<String> consumer) {}
+                                    void aMethod(String before, String after) {}
+                                }
+                                """
+                ),
+                java(
+                        """
+                                class Test {
+                                    void doTest(A a) {
+                                        a.aMethod("before", s -> {
+                                            System.out.println(s);
+                                        });
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void doTest(A a) {
+                                        a.aMethod("before", s ->
+                                            System.out.println(s));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -200,36 +200,36 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     void simplifyLambdaWhereOverloadTakesInterfaceOfOtherArity() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import java.util.function.Consumer;
-              class A {
-                  void aMethod(Iterable<String>... iterables) {}
-                  void aMethod(Consumer<String> consumer, Iterable<String>... iterables) {}
-              }
-              """
-          ),
-          java(
-            """
-              import java.util.List;
-              class Test {
-                  void doTest(A a, List<String> list) {
-                      a.aMethod(s -> {
-                          System.out.println(s);
-                      }, list);
-                  }
-              }
-              """,
-            """
-              import java.util.List;
-              class Test {
-                  void doTest(A a, List<String> list) {
-                      a.aMethod(s ->
-                          System.out.println(s), list);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                import java.util.function.Consumer;
+                                class A {
+                                    void aMethod(Iterable<String>... iterables) {}
+                                    void aMethod(Consumer<String> consumer, Iterable<String>... iterables) {}
+                                }
+                                """
+                ),
+                java(
+                        """
+                                import java.util.List;
+                                class Test {
+                                    void doTest(A a, List<String> list) {
+                                        a.aMethod(s -> {
+                                            System.out.println(s);
+                                        }, list);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
+                                class Test {
+                                    void doTest(A a, List<String> list) {
+                                        a.aMethod(s ->
+                                            System.out.println(s), list);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -237,34 +237,34 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     void simplifyLambdaWhereOverloadsBothReturnValue() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import java.util.function.Function;
-              import java.util.function.UnaryOperator;
-              class A {
-                  void aMethod(Function<String, String> function) {}
-                  void aMethod(UnaryOperator<String> operator) {}
-              }
-              """
-          ),
-          java(
-            """
-              class Test {
-                  void doTest(A a) {
-                      a.aMethod(s -> {
-                          return s.trim();
-                      });
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void doTest(A a) {
-                      a.aMethod(s -> s.trim());
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                import java.util.function.Function;
+                                import java.util.function.UnaryOperator;
+                                class A {
+                                    void aMethod(Function<String, String> function) {}
+                                    void aMethod(UnaryOperator<String> operator) {}
+                                }
+                                """
+                ),
+                java(
+                        """
+                                class Test {
+                                    void doTest(A a) {
+                                        a.aMethod(s -> {
+                                            return s.trim();
+                                        });
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void doTest(A a) {
+                                        a.aMethod(s -> s.trim());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -273,29 +273,29 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     void simplifyLambdaBlockReturningVoidAsWell2() {
         //language=java
         rewriteRun(
-          java(
-            """
-              public class Main {
+                java(
+                        """
+                                public class Main {
 
-                public void run() {
-                  Runnable runHelloWorld = () -> {
-                      System.out.println("Hello world!");
-                  };
-                  runHelloWorld.run();
-                }
-              }
-              """,
-            """
-              public class Main {
+                                  public void run() {
+                                    Runnable runHelloWorld = () -> {
+                                        System.out.println("Hello world!");
+                                    };
+                                    runHelloWorld.run();
+                                  }
+                                }
+                                """,
+                        """
+                                public class Main {
 
-                public void run() {
-                  Runnable runHelloWorld = () ->
-                      System.out.println("Hello world!");
-                  runHelloWorld.run();
-                }
-              }
-              """
-          )
+                                  public void run() {
+                                    Runnable runHelloWorld = () ->
+                                        System.out.println("Hello world!");
+                                    runHelloWorld.run();
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -303,37 +303,37 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     @Test
     void simplifyAssertThrows() {
         rewriteRun(
-          spec-> spec.parser(JavaParser.fromJavaVersion().classpath("junit")),
-          //language=java
-          java(
-            """
-            import static org.junit.jupiter.api.Assertions.assertThrows;
+                spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit")),
+                //language=java
+                java(
+                        """
+                                import static org.junit.jupiter.api.Assertions.assertThrows;
 
-            class Test {
-                void test() {
-                    assertThrows(IllegalArgumentException.class, () -> {
-                        foo();
-                    });
-                }
-                void foo() {
-                    throw new IllegalArgumentException("boom");
-                }
-            }
-            """,
-            """
-            import static org.junit.jupiter.api.Assertions.assertThrows;
+                                class Test {
+                                    void test() {
+                                        assertThrows(IllegalArgumentException.class, () -> {
+                                            foo();
+                                        });
+                                    }
+                                    void foo() {
+                                        throw new IllegalArgumentException("boom");
+                                    }
+                                }
+                                """,
+                        """
+                                import static org.junit.jupiter.api.Assertions.assertThrows;
 
-            class Test {
-                void test() {
-                    assertThrows(IllegalArgumentException.class, () ->
-                        foo());
-                }
-                void foo() {
-                    throw new IllegalArgumentException("boom");
-                }
-            }
-            """
-          )
+                                class Test {
+                                    void test() {
+                                        assertThrows(IllegalArgumentException.class, () ->
+                                            foo());
+                                    }
+                                    void foo() {
+                                        throw new IllegalArgumentException("boom");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -344,28 +344,28 @@ class LambdaBlockToExpressionTest implements RewriteTest {
         void noChangeIfLambdaBlockWithAmbiguousMethod() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  import java.util.function.Function;
-                  import java.util.function.Consumer;
-                  class A {
-                      void aMethod(Consumer<Integer> consumer) {}
-                      void aMethod(Function<Integer,String> function) {}
-                  }
-                  """
-              ),
-              java(
-                """
-                  class Test {
-                      void doTest() {
-                          A a = new A();
-                          a.aMethod(value -> {
-                            return value.toString();
-                          });
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    import java.util.function.Function;
+                                    import java.util.function.Consumer;
+                                    class A {
+                                        void aMethod(Consumer<Integer> consumer) {}
+                                        void aMethod(Function<Integer,String> function) {}
+                                    }
+                                    """
+                    ),
+                    java(
+                            """
+                                    class Test {
+                                        void doTest() {
+                                            A a = new A();
+                                            a.aMethod(value -> {
+                                              return value.toString();
+                                            });
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -373,29 +373,29 @@ class LambdaBlockToExpressionTest implements RewriteTest {
         void noChangeIfLambdaBlockWithOverloadInheritedFromSupertype() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  import java.util.function.Consumer;
-                  import java.util.function.Function;
-                  class A {
-                      void aMethod(Consumer<Integer> consumer) {}
-                  }
-                  class B extends A {
-                      void aMethod(Function<Integer, String> function) {}
-                  }
-                  """
-              ),
-              java(
-                """
-                  class Test {
-                      void doTest(B b) {
-                          b.aMethod(value -> {
-                              return value.toString();
-                          });
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    import java.util.function.Consumer;
+                                    import java.util.function.Function;
+                                    class A {
+                                        void aMethod(Consumer<Integer> consumer) {}
+                                    }
+                                    class B extends A {
+                                        void aMethod(Function<Integer, String> function) {}
+                                    }
+                                    """
+                    ),
+                    java(
+                            """
+                                    class Test {
+                                        void doTest(B b) {
+                                            b.aMethod(value -> {
+                                                return value.toString();
+                                            });
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -403,29 +403,29 @@ class LambdaBlockToExpressionTest implements RewriteTest {
         void noChangeIfLambdaBlockWithVarargsOverload() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  import java.util.concurrent.Callable;
-                  class A {
-                      void aMethod(Callable<String> callable) {}
-                      void aMethod(Runnable runnable, String... strings) {}
-                  }
-                  """
-              ),
-              java(
-                """
-                  class Test {
-                      String value() {
-                          return "";
-                      }
-                      void doTest(A a) {
-                          a.aMethod(() -> {
-                              value();
-                          });
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    import java.util.concurrent.Callable;
+                                    class A {
+                                        void aMethod(Callable<String> callable) {}
+                                        void aMethod(Runnable runnable, String... strings) {}
+                                    }
+                                    """
+                    ),
+                    java(
+                            """
+                                    class Test {
+                                        String value() {
+                                            return "";
+                                        }
+                                        void doTest(A a) {
+                                            a.aMethod(() -> {
+                                                value();
+                                            });
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -433,27 +433,27 @@ class LambdaBlockToExpressionTest implements RewriteTest {
         void noChangeIfLambdaBlockPassedToAmbiguousConstructor() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  import java.util.function.Consumer;
-                  import java.util.function.Function;
-                  class A {
-                      A(Consumer<Integer> consumer) {}
-                      A(Function<Integer, String> function) {}
-                  }
-                  """
-              ),
-              java(
-                """
-                  class Test {
-                      Object doTest(boolean b) {
-                          return new A(b ? value -> {
-                              return value.toString();
-                          } : null) {};
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    import java.util.function.Consumer;
+                                    import java.util.function.Function;
+                                    class A {
+                                        A(Consumer<Integer> consumer) {}
+                                        A(Function<Integer, String> function) {}
+                                    }
+                                    """
+                    ),
+                    java(
+                            """
+                                    class Test {
+                                        Object doTest(boolean b) {
+                                            return new A(b ? value -> {
+                                                return value.toString();
+                                            } : null) {};
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -461,29 +461,29 @@ class LambdaBlockToExpressionTest implements RewriteTest {
         void noChangeIfLambdaBlockYieldedToAmbiguousMethod() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  import java.util.function.Consumer;
-                  import java.util.function.Function;
-                  class A {
-                      void aMethod(Consumer<Integer> consumer) {}
-                      void aMethod(Function<Integer, String> function) {}
-                  }
-                  """
-              ),
-              java(
-                """
-                  class Test {
-                      void doTest(A a, int k) {
-                          a.aMethod(switch (k) {
-                              default -> value -> {
-                                  value.toString();
-                              };
-                          });
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    import java.util.function.Consumer;
+                                    import java.util.function.Function;
+                                    class A {
+                                        void aMethod(Consumer<Integer> consumer) {}
+                                        void aMethod(Function<Integer, String> function) {}
+                                    }
+                                    """
+                    ),
+                    java(
+                            """
+                                    class Test {
+                                        void doTest(A a, int k) {
+                                            a.aMethod(switch (k) {
+                                                default -> value -> {
+                                                    value.toString();
+                                                };
+                                            });
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -491,14 +491,14 @@ class LambdaBlockToExpressionTest implements RewriteTest {
         @Test
         void doNotChangeLambdaWithEmptyReturn() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      Runnable r = () -> { return; };
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        Runnable r = () -> { return; };
+                                    }
+                                    """
+                    )
             );
         }
     }

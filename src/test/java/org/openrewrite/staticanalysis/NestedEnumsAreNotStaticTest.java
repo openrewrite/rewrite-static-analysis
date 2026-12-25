@@ -34,63 +34,63 @@ class NestedEnumsAreNotStaticTest implements RewriteTest {
     @Test
     void nestedEnumIsStatic() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
+                //language=java
+                java(
+                        """
+                                class A {
 
-                  static enum ABC {
-                      A, B, C
-                  }
+                                    static enum ABC {
+                                        A, B, C
+                                    }
 
-                  private static enum DEF {
-                      D, E, F
-                  }
-              }
-              """,
-            """
-              class A {
+                                    private static enum DEF {
+                                        D, E, F
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
 
-                  enum ABC {
-                      A, B, C
-                  }
+                                    enum ABC {
+                                        A, B, C
+                                    }
 
-                  private enum DEF {
-                      D, E, F
-                  }
-              }
-              """
-          )
+                                    private enum DEF {
+                                        D, E, F
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void enumIsNotNested() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              static enum ABC {
-                  A, B, C
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                static enum ABC {
+                                    A, B, C
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void nestedEnumIsNotStatic() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  enum ABC {
-                      A, B, C
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    enum ABC {
+                                        A, B, C
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -98,54 +98,54 @@ class NestedEnumsAreNotStaticTest implements RewriteTest {
     @Test
     void doesNotReformatWholeEnum() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              public class Test {
-                  public static enum testEnum {
-                      Account;
+                //language=java
+                java(
+                        """
+                                public class Test {
+                                    public static enum testEnum {
+                                        Account;
 
-                      public final String field;
+                                        public final String field;
 
-                      private testEnum() {this.field = this.name();}
-                  }
-              }
-              """,
-            """
-              public class Test {
-                  public enum testEnum {
-                      Account;
+                                        private testEnum() {this.field = this.name();}
+                                    }
+                                }
+                                """,
+                        """
+                                public class Test {
+                                    public enum testEnum {
+                                        Account;
 
-                      public final String field;
+                                        public final String field;
 
-                      private testEnum() {this.field = this.name();}
-                  }
-              }
-              """
-          )
+                                        private testEnum() {this.field = this.name();}
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void emptyInnerEnum() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Outer {
-                  static enum Inner {
-                      A, B, C
-                  }
-              }
-              """,
-            """
-              class Outer {
-                  enum Inner {
-                      A, B, C
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Outer {
+                                    static enum Inner {
+                                        A, B, C
+                                    }
+                                }
+                                """,
+                        """
+                                class Outer {
+                                    enum Inner {
+                                        A, B, C
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

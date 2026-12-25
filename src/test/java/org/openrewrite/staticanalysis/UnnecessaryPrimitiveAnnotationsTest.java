@@ -27,91 +27,91 @@ class UnnecessaryPrimitiveAnnotationsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new UnnecessaryPrimitiveAnnotations())
-          .parser(JavaParser.fromJavaVersion().classpath("jsr305"));
+                .parser(JavaParser.fromJavaVersion().classpath("jsr305"));
     }
 
     @DocumentExample
     @Test
     void unnecessaryNullable() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.annotation.CheckForNull;
-              import javax.annotation.Nullable;
-              class A {
-                  @CheckForNull
-                  public int getCount(@Nullable int val) {
-                      return val;
-                  }
-              }
-              """,
-            """
-              class A {
-                  public int getCount(int val) {
-                      return val;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import javax.annotation.CheckForNull;
+                                import javax.annotation.Nullable;
+                                class A {
+                                    @CheckForNull
+                                    public int getCount(@Nullable int val) {
+                                        return val;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    public int getCount(int val) {
+                                        return val;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepFormattingOfMethodBody() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.annotation.CheckForNull;
-              import javax.annotation.Nullable;
-              class A {
-                  @CheckForNull public int getCount(@Nullable int val) {
-                      @Nullable int x=val;
-                      return x;
-                  }
-              }
-              """,
-            """
-              class A {
-                  public int getCount(int val) {
-                      int x=val;
-                      return x;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import javax.annotation.CheckForNull;
+                                import javax.annotation.Nullable;
+                                class A {
+                                    @CheckForNull public int getCount(@Nullable int val) {
+                                        @Nullable int x=val;
+                                        return x;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    public int getCount(int val) {
+                                        int x=val;
+                                        return x;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void nullableOnNonPrimitive() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import javax.annotation.CheckForNull;
-              import javax.annotation.Nullable;
-              class A {
-                  @Nullable
-                  private long[] partitionLengths;
+                //language=java
+                java(
+                        """
+                                import javax.annotation.CheckForNull;
+                                import javax.annotation.Nullable;
+                                class A {
+                                    @Nullable
+                                    private long[] partitionLengths;
 
-                  @CheckForNull
-                  public Object getCount(@Nullable Object val) {
-                      return val;
-                  }
+                                    @CheckForNull
+                                    public Object getCount(@Nullable Object val) {
+                                        return val;
+                                    }
 
-                  @Nullable
-                  public byte[] getBytes() {
-                      return null;
-                  }
+                                    @Nullable
+                                    public byte[] getBytes() {
+                                        return null;
+                                    }
 
-                  public void doSomething(long requestId, long stageId, String component, String host,
-                                            String type, boolean skipFailure) {
-                  }
-              }
-              """
-          )
+                                    public void doSomething(long requestId, long stageId, String component, String host,
+                                                              String type, boolean skipFailure) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

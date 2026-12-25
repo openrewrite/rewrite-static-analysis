@@ -33,81 +33,81 @@ class ReorderAnnotationsTest implements RewriteTest {
     @Test
     void reordersMethodAnnotations() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.junit.jupiter.api.Test;
-              import org.junitpioneer.jupiter.ExpectedToFail;
-              import org.junitpioneer.jupiter.Issue;
-              class A {
-                  @Issue("https://github.com/openrewrite/rewrite/issues/2973")
-                  @Test
-                  @ExpectedToFail
-                  void explicitImplementationClassInApi() {
-                  }
-              }
-              """,
-            """
-              import org.junit.jupiter.api.Test;
-              import org.junitpioneer.jupiter.ExpectedToFail;
-              import org.junitpioneer.jupiter.Issue;
-              class A {
-                  @ExpectedToFail
-                  @Issue("https://github.com/openrewrite/rewrite/issues/2973")
-                  @Test
-                  void explicitImplementationClassInApi() {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.junit.jupiter.api.Test;
+                                import org.junitpioneer.jupiter.ExpectedToFail;
+                                import org.junitpioneer.jupiter.Issue;
+                                class A {
+                                    @Issue("https://github.com/openrewrite/rewrite/issues/2973")
+                                    @Test
+                                    @ExpectedToFail
+                                    void explicitImplementationClassInApi() {
+                                    }
+                                }
+                                """,
+                        """
+                                import org.junit.jupiter.api.Test;
+                                import org.junitpioneer.jupiter.ExpectedToFail;
+                                import org.junitpioneer.jupiter.Issue;
+                                class A {
+                                    @ExpectedToFail
+                                    @Issue("https://github.com/openrewrite/rewrite/issues/2973")
+                                    @Test
+                                    void explicitImplementationClassInApi() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void reordersClassAnnotations() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.junit.jupiter.api.Disabled;
+                //language=java
+                java(
+                        """
+                                import org.junit.jupiter.api.Disabled;
 
-              @SuppressWarnings("all")
-              @Disabled
-              class A {
-              }
-              """,
-            """
-              import org.junit.jupiter.api.Disabled;
+                                @SuppressWarnings("all")
+                                @Disabled
+                                class A {
+                                }
+                                """,
+                        """
+                                import org.junit.jupiter.api.Disabled;
 
-              @Disabled
-              @SuppressWarnings("all")
-              class A {
-              }
-              """
-          )
+                                @Disabled
+                                @SuppressWarnings("all")
+                                class A {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void reordersFieldAnnotations() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  @SuppressWarnings("all")
-                  @Deprecated
-                  String field;
-              }
-              """,
-            """
-              class A {
-                  @Deprecated
-                  @SuppressWarnings("all")
-                  String field;
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    @SuppressWarnings("all")
+                                    @Deprecated
+                                    String field;
+                                }
+                                """,
+                        """
+                                class A {
+                                    @Deprecated
+                                    @SuppressWarnings("all")
+                                    String field;
+                                }
+                                """
+                )
         );
     }
 
@@ -115,70 +115,70 @@ class ReorderAnnotationsTest implements RewriteTest {
     void withComments() {
         // Not entirely sure if we'd want to keep comments in the same place, but this at least documents what we do now
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.junit.jupiter.api.Test;
-              import org.junitpioneer.jupiter.ExpectedToFail;
-              import org.junitpioneer.jupiter.Issue;
-              class A {
-                  // Before first
-                  @Issue("https://github.com/openrewrite/rewrite/issues/2973")
-                  // Before second
-                  @Test
-                  // Before third
-                  @ExpectedToFail
-                  // Before method
-                  void explicitImplementationClassInApi() {
-                  }
-              }
-              """,
-            """
-              import org.junit.jupiter.api.Test;
-              import org.junitpioneer.jupiter.ExpectedToFail;
-              import org.junitpioneer.jupiter.Issue;
-              class A {
-                  // Before first
-                  @ExpectedToFail
-                  // Before second
-                  @Issue("https://github.com/openrewrite/rewrite/issues/2973")
-                  // Before third
-                  @Test
-                  // Before method
-                  void explicitImplementationClassInApi() {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.junit.jupiter.api.Test;
+                                import org.junitpioneer.jupiter.ExpectedToFail;
+                                import org.junitpioneer.jupiter.Issue;
+                                class A {
+                                    // Before first
+                                    @Issue("https://github.com/openrewrite/rewrite/issues/2973")
+                                    // Before second
+                                    @Test
+                                    // Before third
+                                    @ExpectedToFail
+                                    // Before method
+                                    void explicitImplementationClassInApi() {
+                                    }
+                                }
+                                """,
+                        """
+                                import org.junit.jupiter.api.Test;
+                                import org.junitpioneer.jupiter.ExpectedToFail;
+                                import org.junitpioneer.jupiter.Issue;
+                                class A {
+                                    // Before first
+                                    @ExpectedToFail
+                                    // Before second
+                                    @Issue("https://github.com/openrewrite/rewrite/issues/2973")
+                                    // Before third
+                                    @Test
+                                    // Before method
+                                    void explicitImplementationClassInApi() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void typeAnnotationsLast() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.jspecify.annotations.Nullable;
-              class A {
-                  @Nullable
-                  @SuppressWarnings("all")
-                  Object typeAnnotationsShould() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import org.jspecify.annotations.Nullable;
-              class A {
-                  @SuppressWarnings("all")
-                  @Nullable
-                  Object typeAnnotationsShould() {
-                      return null;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.jspecify.annotations.Nullable;
+                                class A {
+                                    @Nullable
+                                    @SuppressWarnings("all")
+                                    Object typeAnnotationsShould() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.jspecify.annotations.Nullable;
+                                class A {
+                                    @SuppressWarnings("all")
+                                    @Nullable
+                                    Object typeAnnotationsShould() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -187,56 +187,56 @@ class ReorderAnnotationsTest implements RewriteTest {
         @Test
         void alreadySorted() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.junit.jupiter.api.Test;
-                  import org.junitpioneer.jupiter.ExpectedToFail;
-                  import org.junitpioneer.jupiter.Issue;
-                  class A {
-                      @ExpectedToFail
-                      @Issue("https://github.com/openrewrite/rewrite/issues/2973")
-                      @Test
-                      void explicitImplementationClassInApi() {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    import org.junit.jupiter.api.Test;
+                                    import org.junitpioneer.jupiter.ExpectedToFail;
+                                    import org.junitpioneer.jupiter.Issue;
+                                    class A {
+                                        @ExpectedToFail
+                                        @Issue("https://github.com/openrewrite/rewrite/issues/2973")
+                                        @Test
+                                        void explicitImplementationClassInApi() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void lessThanTwo() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.junit.jupiter.api.Test;
-                  class A {
-                      @Test
-                      void explicitImplementationClassInApi() {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    import org.junit.jupiter.api.Test;
+                                    class A {
+                                        @Test
+                                        void explicitImplementationClassInApi() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void typeAnnotationAlreadyLast() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.jspecify.annotations.Nullable;
-                  class A {
-                      @SuppressWarnings("all")
-                      @Nullable
-                      Object typeAnnotationsShould() {
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    import org.jspecify.annotations.Nullable;
+                                    class A {
+                                        @SuppressWarnings("all")
+                                        @Nullable
+                                        Object typeAnnotationsShould() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

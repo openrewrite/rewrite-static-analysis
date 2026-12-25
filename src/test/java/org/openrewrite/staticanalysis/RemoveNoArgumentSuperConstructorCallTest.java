@@ -35,137 +35,137 @@ class RemoveNoArgumentSuperConstructorCallTest implements RewriteTest {
     @Test
     void removeNoArgumentSuperConstructorCall() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  private final String name;
+                //language=java
+                java(
+                        """
+                                class A {
+                                    private final String name;
 
-                  A(String name) {
-                      super();
-                      this.name = name;
-                  }
-              }
-              """,
-            """
-              class A {
-                  private final String name;
+                                    A(String name) {
+                                        super();
+                                        this.name = name;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    private final String name;
 
-                  A(String name) {
-                      this.name = name;
-                  }
-              }
-              """
-          )
+                                    A(String name) {
+                                        this.name = name;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeOnlyStatementInConstructor() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  A() {
-                      super();
-                  }
-              }
-              """,
-            """
-              class A {
-                  A() {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    A() {
+                                        super();
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    A() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainComments() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  A() {
-                      // Initialize the base class
-                      super();
-                      init();
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    A() {
+                                        // Initialize the base class
+                                        super();
+                                        init();
+                                    }
 
-                  void init() {
-                  }
-              }
-              """,
-            """
-              class A {
-                  A() {
-                      // Initialize the base class
-                      init();
-                  }
+                                    void init() {
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    A() {
+                                        // Initialize the base class
+                                        init();
+                                    }
 
-                  void init() {
-                  }
-              }
-              """
-          )
+                                    void init() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainCommentsWhenRemovingOnlyStatement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  A() {
-                      // Initialize the base class
-                      super();
-                  }
-              }
-              """,
-            """
-              class A {
-                  A() {
-                      // Initialize the base class
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    A() {
+                                        // Initialize the base class
+                                        super();
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    A() {
+                                        // Initialize the base class
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainTrailingComment() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  A() {
-                      super(); // Initialize the base class
-                      init();
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    A() {
+                                        super(); // Initialize the base class
+                                        init();
+                                    }
 
-                  void init() {
-                  }
-              }
-              """,
-            """
-              class A {
-                  A() {
-                      // Initialize the base class
-                      init();
-                  }
+                                    void init() {
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    A() {
+                                        // Initialize the base class
+                                        init();
+                                    }
 
-                  void init() {
-                  }
-              }
-              """
-          )
+                                    void init() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -175,93 +175,93 @@ class RemoveNoArgumentSuperConstructorCallTest implements RewriteTest {
         @Test
         void doNotChangeSuperCallWithArguments() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A extends Exception {
-                      A(String message) {
-                          super(message);
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A extends Exception {
+                                        A(String message) {
+                                            super(message);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeThisConstructorCall() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      A() {
-                          this("default");
-                      }
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        A() {
+                                            this("default");
+                                        }
 
-                      A(String name) {
-                      }
-                  }
-                  """
-              )
+                                        A(String name) {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeQualifiedSuperConstructorCall() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Outer {
-                      class Inner {
-                      }
-                  }
+                    //language=java
+                    java(
+                            """
+                                    class Outer {
+                                        class Inner {
+                                        }
+                                    }
 
-                  class Sub extends Outer.Inner {
-                      Sub(Outer outer) {
-                          outer.super();
-                      }
-                  }
-                  """
-              )
+                                    class Sub extends Outer.Inner {
+                                        Sub(Outer outer) {
+                                            outer.super();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeSuperCallWithExplicitTypeArgument() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class B {
-                      <T> B() {
-                      }
-                  }
+                    //language=java
+                    java(
+                            """
+                                    class B {
+                                        <T> B() {
+                                        }
+                                    }
 
-                  class A extends B {
-                      A() {
-                          <String>super();
-                      }
-                  }
-                  """
-              )
+                                    class A extends B {
+                                        A() {
+                                            <String>super();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeSuperMethodCall() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      A() {
-                          super.hashCode();
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        A() {
+                                            super.hashCode();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

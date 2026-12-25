@@ -34,152 +34,152 @@ class RemoveUnusedLabelsTest implements RewriteTest {
     @Test
     void unusedLabelOnForLoop() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo() {
-                      label: for (int i = 0; i < 10; i++) {
-                          System.out.println(i);
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo() {
-                      for (int i = 0; i < 10; i++) {
-                          System.out.println(i);
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo() {
+                                        label: for (int i = 0; i < 10; i++) {
+                                            System.out.println(i);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo() {
+                                        for (int i = 0; i < 10; i++) {
+                                            System.out.println(i);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void unusedLabelOnWhileLoopWithUnlabeledBreak() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo() {
-                      loop: while (true) {
-                          break;
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo() {
-                      while (true) {
-                          break;
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo() {
+                                        loop: while (true) {
+                                            break;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo() {
+                                        while (true) {
+                                            break;
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeUsedLabelWithBreak() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo() {
-                      outer: for (int i = 0; i < 10; i++) {
-                          for (int j = 0; j < 10; j++) {
-                              if (j == 5) break outer;
-                          }
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo() {
+                                        outer: for (int i = 0; i < 10; i++) {
+                                            for (int j = 0; j < 10; j++) {
+                                                if (j == 5) break outer;
+                                            }
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeUsedLabelWithContinue() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo() {
-                      outer: for (int i = 0; i < 10; i++) {
-                          for (int j = 0; j < 10; j++) {
-                              if (j == 5) continue outer;
-                          }
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo() {
+                                        outer: for (int i = 0; i < 10; i++) {
+                                            for (int j = 0; j < 10; j++) {
+                                                if (j == 5) continue outer;
+                                            }
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeUnusedInnerLabelKeepUsedOuterLabel() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo() {
-                      outer: for (int i = 0; i < 10; i++) {
-                          inner: for (int j = 0; j < 10; j++) {
-                              if (j == 5) break outer;
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo() {
-                      outer: for (int i = 0; i < 10; i++) {
-                          for (int j = 0; j < 10; j++) {
-                              if (j == 5) break outer;
-                          }
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo() {
+                                        outer: for (int i = 0; i < 10; i++) {
+                                            inner: for (int j = 0; j < 10; j++) {
+                                                if (j == 5) break outer;
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo() {
+                                        outer: for (int i = 0; i < 10; i++) {
+                                            for (int j = 0; j < 10; j++) {
+                                                if (j == 5) break outer;
+                                            }
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void unusedLabelOnBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo() {
-                      block: {
-                          System.out.println("hello");
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo() {
-                      {
-                          System.out.println("hello");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo() {
+                                        block: {
+                                            System.out.println("hello");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo() {
+                                        {
+                                            System.out.println("hello");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -96,7 +96,7 @@ final class RepeatableNullCheck {
         new JavaIsoVisitor<AtomicReference<J.MethodDeclaration>>() {
             @Override
             public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration declaration,
-                                                            AtomicReference<J.MethodDeclaration> found) {
+                    AtomicReference<J.MethodDeclaration> found) {
                 if (noArguments && declaration.getKind() == J.ClassDeclaration.Kind.Type.Record &&
                         declaration.getType() != null && declaration.getPrimaryConstructor() != null &&
                         declaration.getType().getFullyQualifiedName().equals(
@@ -116,7 +116,7 @@ final class RepeatableNullCheck {
 
             @Override
             public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method,
-                                                              AtomicReference<J.MethodDeclaration> found) {
+                    AtomicReference<J.MethodDeclaration> found) {
                 JavaType.Method declared = method.getMethodType();
                 if (declared != null && declared.getName().equals(called.getName()) &&
                         declared.getParameterTypes().equals(called.getParameterTypes()) &&

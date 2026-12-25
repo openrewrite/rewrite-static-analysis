@@ -70,8 +70,8 @@ public class SillyEqualsCheck extends Recipe {
                     // An assertion on what `equals(null)` returns tests that `equals`, rather than checking for null.
                     // Matched by name, so assertion libraries missing from the classpath still count.
                     if (parent.getValue() instanceof J.Assert ||
-                        parent.getValue() instanceof J.MethodInvocation &&
-                        ((J.MethodInvocation) parent.getValue()).getSimpleName().startsWith("assert")) {
+                            parent.getValue() instanceof J.MethodInvocation &&
+                                    ((J.MethodInvocation) parent.getValue()).getSimpleName().startsWith("assert")) {
                         return mi;
                     }
                     return replaceWithEqualityCheck(mi);
@@ -109,12 +109,12 @@ public class SillyEqualsCheck extends Recipe {
                     return mi;
                 }
                 if (TypeUtils.isOfClassType(selectType, "java.lang.Object") ||
-                    TypeUtils.isOfClassType(argType, "java.lang.Object")) {
+                        TypeUtils.isOfClassType(argType, "java.lang.Object")) {
                     return mi;
                 }
                 // Compared by name, as type arguments do not decide what `equals` returns
                 if (!TypeUtils.isAssignableTo(selectFq.getFullyQualifiedName(), argFq) &&
-                    !TypeUtils.isAssignableTo(argFq.getFullyQualifiedName(), selectFq)) {
+                        !TypeUtils.isAssignableTo(argFq.getFullyQualifiedName(), selectFq)) {
                     return SearchResult.found(mi, "Comparing unrelated types " +
                             selectFq.getFullyQualifiedName() + " and " +
                             argFq.getFullyQualifiedName() + " always returns false");

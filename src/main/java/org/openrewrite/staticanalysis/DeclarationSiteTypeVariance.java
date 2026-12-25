@@ -56,7 +56,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
 
     @Option(displayName = "Exclude final classes",
             description = "If true, do not add `? extends` variance to final classes. " +
-                          "`? super` variance will be added regardless of finality.",
+                    "`? super` variance will be added regardless of finality.",
             required = false)
     @Nullable
     Boolean excludeFinalClasses;
@@ -64,7 +64,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
     String displayName = "Properly use declaration-site type variance";
 
     String description = "Java requires use-site type variance, so a `Function<IN, OUT>` method parameter should rather be `Function<? super IN, ? extends OUT>`. " +
-               "It is easy to miss that `? super` and `? extends` are absent, so this recipe adds them where that improves the situation.";
+            "It is easy to miss that `? super` and `? extends` are absent, so this recipe adds them where that improves the situation.";
 
     @Override
     public Validated<Object> validate() {
@@ -174,7 +174,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
      * declarations by overriding, hiding or implementation through inheritance, so none of them can change alone.
      */
     private static void addRelatedMethods(JavaType.@Nullable FullyQualified type, Set<JavaType.FullyQualified> scannedTypes,
-                                          Accumulator acc) {
+            Accumulator acc) {
         if (type == null || !scannedTypes.add(type)) {
             return;
         }
@@ -195,8 +195,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             }
             for (JavaType.Method inherited : byName.getOrDefault(declared.getName(), emptyList())) {
                 if (inherited.getDeclaringType() != null &&
-                    !inherited.getDeclaringType().getFullyQualifiedName().equals(type.getFullyQualifiedName()) &&
-                    !inherited.getParameterTypes().equals(declared.getParameterTypes())) {
+                        !inherited.getDeclaringType().getFullyQualifiedName().equals(type.getFullyQualifiedName()) &&
+                        !inherited.getParameterTypes().equals(declared.getParameterTypes())) {
                     acc.overloadedInSubtypes.add(inherited.getDeclaringType().getFullyQualifiedName() + '#' + declared.getName());
                 }
             }
@@ -217,7 +217,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
     }
 
     private static void addHierarchy(JavaType.@Nullable FullyQualified type, List<JavaType.FullyQualified> types,
-                                     Set<String> seen) {
+            Set<String> seen) {
         if (type != null && seen.add(type.getFullyQualifiedName())) {
             types.add(type);
             addHierarchy(type.getSupertype(), types, seen);
@@ -363,7 +363,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             // `isOverride()` misses an unresolved supertype, so trust `@Override` too; a private method overrides nothing
             // https://github.com/openrewrite/rewrite-static-analysis/issues/277
             if ((methodType.isOverride() && !methodType.hasFlags(Flag.Private)) ||
-                m.getLeadingAnnotations().stream().anyMatch(OVERRIDE::matches)) {
+                    m.getLeadingAnnotations().stream().anyMatch(OVERRIDE::matches)) {
                 return;
             }
             JavaType.FullyQualified declaringType = methodType.getDeclaringType();
@@ -373,21 +373,21 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             }
             String nameKey = declaringType.getFullyQualifiedName() + '#' + methodType.getName();
             if (!methodType.hasFlags(Flag.Private) &&
-                (acc.relatedMethods.contains(nameKey + '#' + methodType.getParameterTypes().size()) ||
-                 acc.overloadedInSubtypes.contains(nameKey))) {
+                    (acc.relatedMethods.contains(nameKey + '#' + methodType.getParameterTypes().size()) ||
+                            acc.overloadedInSubtypes.contains(nameKey))) {
                 return;
             }
             // frameworks such as dependency injection read the generic signature of annotated methods
             for (J.Annotation annotation : m.getLeadingAnnotations()) {
                 JavaType.FullyQualified annotationType = TypeUtils.asFullyQualified(annotation.getType());
                 if (annotationType == null ||
-                    !(annotationType.getFullyQualifiedName().startsWith("java.lang.") || isNullness(annotation))) {
+                        !(annotationType.getFullyQualifiedName().startsWith("java.lang.") || isNullness(annotation))) {
                     return;
                 }
             }
             // a lambda or method reference implementing it keeps the old function type
             if (m.getBody() == null && !methodType.hasFlags(Flag.Default) && !methodType.hasFlags(Flag.Static) &&
-                acc.lambdaTargets.contains(declaringType.getFullyQualifiedName())) {
+                    acc.lambdaTargets.contains(declaringType.getFullyQualifiedName())) {
                 return;
             }
             List<JavaType.Method> overloads = null;
@@ -398,7 +398,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 }
                 J.VariableDeclarations varParam = (J.VariableDeclarations) parameters.get(i);
                 if (varParam.getVariables().size() != 1 || varParam.getVarargs() != null ||
-                    !(varParam.getTypeExpression() instanceof J.ParameterizedType)) {
+                        !(varParam.getTypeExpression() instanceof J.ParameterizedType)) {
                     continue;
                 }
                 if (hasFrameworkAnnotation(varParam)) {
@@ -411,7 +411,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 J.ParameterizedType pt = (J.ParameterizedType) varParam.getTypeExpression();
                 VariantTypeSpec spec = specs.stream()
                         .filter(s -> s.hasType(pt) && pt.getTypeParameters() != null &&
-                                     pt.getTypeParameters().size() == s.getVariances().size())
+                                pt.getTypeParameters().size() == s.getVariances().size())
                         .findFirst().orElse(null);
                 if (spec == null) {
                     continue;
@@ -448,7 +448,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
          * mentions it may change type.
          */
         private boolean reinfersForCallers(JavaType.Method methodType, int index, List<Expression> typeArguments,
-                                           Map<Integer, VariantTypeSpec.Variance> changed) {
+                Map<Integer, VariantTypeSpec.Variance> changed) {
             Set<String> inferred = new HashSet<>(methodType.getDeclaredFormalTypeNames());
             if (methodType.isConstructor()) {
                 // a diamond infers the class's type parameters
@@ -462,13 +462,13 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 boolean atSuper = false;
                 for (Map.Entry<Integer, VariantTypeSpec.Variance> entry : changed.entrySet()) {
                     atSuper |= entry.getValue() == VariantTypeSpec.Variance.IN &&
-                               mentions(typeArguments.get(entry.getKey()).getType(), name);
+                            mentions(typeArguments.get(entry.getKey()).getType(), name);
                 }
                 if (atSuper && (methodType.isConstructor() || mentions(methodType.getReturnType(), name))) {
                     List<JavaType> parameterTypes = methodType.getParameterTypes();
                     for (int j = 0; j < parameterTypes.size(); j++) {
                         if (j != index && (boundsFromBelow(parameterTypes.get(j), name) ||
-                                           widensOutAround(parameterTypes.get(j), name))) {
+                                widensOutAround(parameterTypes.get(j), name))) {
                             return true;
                         }
                     }
@@ -487,10 +487,10 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             }
             for (VariantTypeSpec spec : specs) {
                 if (spec.getFullyQualifiedName().equals(parameterized.getFullyQualifiedName()) &&
-                    spec.getVariances().size() == parameterized.getTypeParameters().size()) {
+                        spec.getVariances().size() == parameterized.getTypeParameters().size()) {
                     for (int i = 0; i < spec.getVariances().size(); i++) {
                         if (spec.getVariances().get(i) == VariantTypeSpec.Variance.OUT &&
-                            mentions(parameterized.getTypeParameters().get(i), name)) {
+                                mentions(parameterized.getTypeParameters().get(i), name)) {
                             return true;
                         }
                     }
@@ -509,13 +509,13 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             } else if (type instanceof JavaType.GenericTypeVariable) {
                 JavaType.GenericTypeVariable g = (JavaType.GenericTypeVariable) type;
                 return name.equals(g.getName()) ||
-                       ("?".equals(g.getName()) && g.getVariance() == JavaType.GenericTypeVariable.Variance.COVARIANT &&
-                        g.getBounds().stream().anyMatch(bound -> boundsFromBelow(bound, name)));
+                        ("?".equals(g.getName()) && g.getVariance() == JavaType.GenericTypeVariable.Variance.COVARIANT &&
+                                g.getBounds().stream().anyMatch(bound -> boundsFromBelow(bound, name)));
             } else if (type instanceof JavaType.Parameterized) {
                 return ((JavaType.Parameterized) type).getTypeParameters().stream().anyMatch(argument ->
                         !(argument instanceof JavaType.GenericTypeVariable &&
-                          name.equals(((JavaType.GenericTypeVariable) argument).getName())) &&
-                        boundsFromBelow(argument, name));
+                                name.equals(((JavaType.GenericTypeVariable) argument).getName())) &&
+                                boundsFromBelow(argument, name));
             }
             return false;
         }
@@ -561,7 +561,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 for (JavaType.Method method : t.getMethods()) {
                     // constructors and private methods of a supertype are not inherited
                     if (method.getName().equals(name) &&
-                        (t == type || (!method.isConstructor() && !method.hasFlags(Flag.Private)))) {
+                            (t == type || (!method.isConstructor() && !method.hasFlags(Flag.Private)))) {
                         methods.add(method);
                     }
                 }
@@ -583,7 +583,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 boolean distinct = unrelatedErasures(mine, theirs);
                 for (int j = 0; j < method.getParameterTypes().size() && !distinct; j++) {
                     distinct = j != index && TypeUtils.isOfType(mine, theirs) &&
-                               unrelated(method.getParameterTypes().get(j), other.getParameterTypes().get(j));
+                            unrelated(method.getParameterTypes().get(j), other.getParameterTypes().get(j));
                 }
                 if (!distinct) {
                     return false;
@@ -596,8 +596,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             JavaType.FullyQualified fa = TypeUtils.asFullyQualified(a);
             JavaType.FullyQualified fb = TypeUtils.asFullyQualified(b);
             return fa != null && fb != null &&
-                   !TypeUtils.isAssignableTo(fa.getFullyQualifiedName(), fb) &&
-                   !TypeUtils.isAssignableTo(fb.getFullyQualifiedName(), fa);
+                    !TypeUtils.isAssignableTo(fa.getFullyQualifiedName(), fb) &&
+                    !TypeUtils.isAssignableTo(fb.getFullyQualifiedName(), fa);
         }
 
         /**
@@ -610,24 +610,24 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             if (a instanceof JavaType.Array || b instanceof JavaType.Array) {
                 JavaType other = a instanceof JavaType.Array ? b : a;
                 return !(other instanceof JavaType.GenericTypeVariable) &&
-                       !TypeUtils.isObject(other) &&
-                       !TypeUtils.isOfClassType(other, "java.lang.Cloneable") &&
-                       !TypeUtils.isOfClassType(other, "java.io.Serializable");
+                        !TypeUtils.isObject(other) &&
+                        !TypeUtils.isOfClassType(other, "java.lang.Cloneable") &&
+                        !TypeUtils.isOfClassType(other, "java.io.Serializable");
             }
             JavaType.FullyQualified fa = TypeUtils.asFullyQualified(a);
             JavaType.FullyQualified fb = TypeUtils.asFullyQualified(b);
             if (fa == null || fb == null ||
-                TypeUtils.isAssignableTo(fa.getFullyQualifiedName(), fb) ||
-                TypeUtils.isAssignableTo(fb.getFullyQualifiedName(), fa)) {
+                    TypeUtils.isAssignableTo(fa.getFullyQualifiedName(), fb) ||
+                    TypeUtils.isAssignableTo(fb.getFullyQualifiedName(), fa)) {
                 return false;
             }
             boolean aClass = fa.getKind() != JavaType.FullyQualified.Kind.Interface &&
-                             fa.getKind() != JavaType.FullyQualified.Kind.Annotation;
+                    fa.getKind() != JavaType.FullyQualified.Kind.Annotation;
             boolean bClass = fb.getKind() != JavaType.FullyQualified.Kind.Interface &&
-                             fb.getKind() != JavaType.FullyQualified.Kind.Annotation;
+                    fb.getKind() != JavaType.FullyQualified.Kind.Annotation;
             return (aClass && bClass) ||
-                   (aClass && fa.hasFlags(Flag.Final)) ||
-                   (bClass && fb.hasFlags(Flag.Final));
+                    (aClass && fa.hasFlags(Flag.Final)) ||
+                    (bClass && fb.hasFlags(Flag.Final));
         }
 
         private boolean isSafe(Candidate candidate) {
@@ -646,7 +646,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                     if (variable.equals(identifier.getFieldType())) {
                         Object parent = getCursor().getParentTreeCursor().getValue();
                         boolean declaration = parent instanceof J.VariableDeclarations.NamedVariable &&
-                                              ((J.VariableDeclarations.NamedVariable) parent).getName() == identifier;
+                                ((J.VariableDeclarations.NamedVariable) parent).getName() == identifier;
                         if (!declaration && !isSafeUse(getCursor(), candidate, depth)) {
                             s.set(false);
                         }
@@ -683,7 +683,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 }
                 Expression target = assignment.getVariable().unwrap();
                 if (target instanceof J.Identifier &&
-                    candidate.variable.equals(((J.Identifier) target).getFieldType())) {
+                        candidate.variable.equals(((J.Identifier) target).getFieldType())) {
                     return true;
                 }
                 return assignment.getAssignment() == expr && accepts(assignment.getVariable().getType(), candidate);
@@ -694,7 +694,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                     // `var` takes the widened type, so the local's own uses decide
                     J.MethodDeclaration method = parentCursor.firstEnclosing(J.MethodDeclaration.class);
                     return variable.getVariableType() != null && method != null && depth < MAX_DEPTH &&
-                           areUsesSafe(method, variable.getVariableType(), candidate, depth + 1);
+                            areUsesSafe(method, variable.getVariableType(), candidate, depth + 1);
                 }
                 return accepts(variable.getType(), candidate);
             } else if (parent instanceof J.Return) {
@@ -707,9 +707,9 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 J.MemberReference ref = (J.MemberReference) parent;
                 // `param::apply` is typed by where it goes; its function type may then carry the capture
                 return ref.getContaining() == expr &&
-                       (isObjectMethod(ref.getMethodType()) ||
-                        isFunctionalMethod(ref.getMethodType(), candidate) &&
-                        isCaptureSafe(parentCursor, Capture.REINFERABLE, depth));
+                        (isObjectMethod(ref.getMethodType()) ||
+                                isFunctionalMethod(ref.getMethodType(), candidate) &&
+                                        isCaptureSafe(parentCursor, Capture.REINFERABLE, depth));
             }
             return false;
         }
@@ -742,7 +742,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             Expression e = expression.unwrap();
             if (e instanceof J.Ternary) {
                 return isPolyFunctionalExpression(((J.Ternary) e).getTruePart()) ||
-                       isPolyFunctionalExpression(((J.Ternary) e).getFalsePart());
+                        isPolyFunctionalExpression(((J.Ternary) e).getFalsePart());
             }
             return e instanceof J.Lambda || e instanceof J.MemberReference;
         }
@@ -774,7 +774,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             } else if (parent instanceof J.MethodInvocation && ((J.MethodInvocation) parent).getSelect() == expr) {
                 // members of a capture are those of its bound
                 return capture == Capture.BARE ||
-                       (capture != Capture.SUPER && isCaptureSafeReceiver((J.MethodInvocation) parent, parentCursor, depth));
+                        (capture != Capture.SUPER && isCaptureSafeReceiver((J.MethodInvocation) parent, parentCursor, depth));
             } else if (capture == Capture.FIXED) {
                 return false;
             } else if (parent instanceof J.Assignment) {
@@ -796,18 +796,18 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 J.MethodInvocation mi = (J.MethodInvocation) parent;
                 int idx = indexOf(mi.getArguments(), expr);
                 return idx >= 0 &&
-                       !(capture == Capture.SUPER && mayInferFromArgument(mi.getMethodType(), idx, false, null, true)) &&
-                       (!(mayInferFromArgument(mi.getMethodType(), idx, false, null, false) ||
-                          mayInferFromArgument(mi.getMethodType(), idx, false, null, true)) ||
-                        isCaptureSafe(parentCursor, reinferable, depth + 1));
+                        !(capture == Capture.SUPER && mayInferFromArgument(mi.getMethodType(), idx, false, null, true)) &&
+                        (!(mayInferFromArgument(mi.getMethodType(), idx, false, null, false) ||
+                                mayInferFromArgument(mi.getMethodType(), idx, false, null, true)) ||
+                                isCaptureSafe(parentCursor, reinferable, depth + 1));
             } else if (parent instanceof J.NewClass) {
                 J.NewClass nc = (J.NewClass) parent;
                 int idx = indexOf(nc.getArguments(), expr);
                 return idx >= 0 &&
-                       !(capture == Capture.SUPER && mayInferFromArgument(nc.getConstructorType(), idx, isDiamond(nc), null, true)) &&
-                       (!(mayInferFromArgument(nc.getConstructorType(), idx, isDiamond(nc), null, false) ||
-                          mayInferFromArgument(nc.getConstructorType(), idx, isDiamond(nc), null, true)) ||
-                        isCaptureSafe(parentCursor, reinferable, depth + 1));
+                        !(capture == Capture.SUPER && mayInferFromArgument(nc.getConstructorType(), idx, isDiamond(nc), null, true)) &&
+                        (!(mayInferFromArgument(nc.getConstructorType(), idx, isDiamond(nc), null, false) ||
+                                mayInferFromArgument(nc.getConstructorType(), idx, isDiamond(nc), null, true)) ||
+                                isCaptureSafe(parentCursor, reinferable, depth + 1));
             } else if (capture != Capture.BARE) {
                 return false;
             } else if (parent instanceof J.Ternary) {
@@ -821,7 +821,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 return ((J.ForEachLoop.Control) parent).getIterable() == expr;
             }
             return parent instanceof J.Binary || parent instanceof J.Unary || parent instanceof J.InstanceOf ||
-                   parent instanceof J.TypeCast || parent instanceof J.FieldAccess || parent instanceof J.Throw;
+                    parent instanceof J.TypeCast || parent instanceof J.FieldAccess || parent instanceof J.Throw;
         }
 
         /**
@@ -859,19 +859,19 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 }
                 for (String name : classParameters) {
                     if (mentionsOutsideSuper(declared, name) &&
-                        !(J.Literal.isLiteralValue(argument, null) &&
-                          declared instanceof JavaType.GenericTypeVariable)) {
+                            !(J.Literal.isLiteralValue(argument, null) &&
+                                    declared instanceof JavaType.GenericTypeVariable)) {
                         return false;
                     }
                 }
             }
             JavaType returnType = generic.getReturnType();
             if (returnType instanceof JavaType.GenericTypeVariable &&
-                classParameters.contains(((JavaType.GenericTypeVariable) returnType).getName())) {
+                    classParameters.contains(((JavaType.GenericTypeVariable) returnType).getName())) {
                 // a supertype's parameter may be bound to a type built from the capture, like `S` of `BaseStream`
                 JavaType.FullyQualified receiver = mi.getSelect() == null ? null : TypeUtils.asFullyQualified(mi.getSelect().getType());
                 boolean ownParameter = receiver != null &&
-                                       receiver.getFullyQualifiedName().equals(generic.getDeclaringType().getFullyQualifiedName());
+                        receiver.getFullyQualifiedName().equals(generic.getDeclaringType().getFullyQualifiedName());
                 return isCaptureSafe(miCursor, ownParameter ? Capture.BARE : Capture.FIXED, depth + 1);
             }
             for (String name : classParameters) {
@@ -897,9 +897,9 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
 
         private Cursor enclosingFunction(Cursor returnCursor) {
             return returnCursor.dropParentUntil(t -> t instanceof J.Lambda ||
-                                                     t instanceof J.MethodDeclaration ||
-                                                     t instanceof J.ClassDeclaration ||
-                                                     t == Cursor.ROOT_VALUE);
+                    t instanceof J.MethodDeclaration ||
+                    t instanceof J.ClassDeclaration ||
+                    t == Cursor.ROOT_VALUE);
         }
 
         private JavaType.@Nullable Method enclosingMethodOfReturn(Cursor returnCursor) {
@@ -911,7 +911,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             if (nc.getClazz() instanceof J.ParameterizedType) {
                 List<Expression> typeParameters = ((J.ParameterizedType) nc.getClazz()).getTypeParameters();
                 return typeParameters == null || typeParameters.isEmpty() ||
-                       (typeParameters.size() == 1 && typeParameters.get(0) instanceof J.Empty);
+                        (typeParameters.size() == 1 && typeParameters.get(0) instanceof J.Empty);
             }
             return false;
         }
@@ -926,18 +926,18 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
          */
         private boolean isFunctionalMethod(JavaType.@Nullable Method method, Candidate candidate) {
             return method != null && method.getDeclaringType() != null &&
-                   method.getDeclaringType().getFullyQualifiedName().equals(candidate.fullyQualifiedName) &&
-                   !method.hasFlags(Flag.Default) && !method.hasFlags(Flag.Static);
+                    method.getDeclaringType().getFullyQualifiedName().equals(candidate.fullyQualifiedName) &&
+                    !method.hasFlags(Flag.Default) && !method.hasFlags(Flag.Static);
         }
 
         private boolean isVar(J.VariableDeclarations declarations) {
             TypeTree typeExpression = declarations.getTypeExpression();
             return typeExpression == null ||
-                   (typeExpression instanceof J.Identifier && "var".equals(((J.Identifier) typeExpression).getSimpleName()));
+                    (typeExpression instanceof J.Identifier && "var".equals(((J.Identifier) typeExpression).getSimpleName()));
         }
 
         private boolean isSafeArgument(JavaType.@Nullable Method method, int idx, Cursor invocation, boolean diamond,
-                                       Candidate candidate, int depth) {
+                Candidate candidate, int depth) {
             if (method == null || method.getParameterTypes().isEmpty()) {
                 return false;
             }
@@ -964,8 +964,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 }
                 for (Candidate other : current) {
                     if (other.method == callee && other.index == paramIdx &&
-                        other.fullyQualifiedName.equals(candidate.fullyQualifiedName) &&
-                        other.changed.keySet().containsAll(candidate.changed.keySet())) {
+                            other.fullyQualifiedName.equals(candidate.fullyQualifiedName) &&
+                            other.changed.keySet().containsAll(candidate.changed.keySet())) {
                         fits = true;
                         break;
                     }
@@ -989,8 +989,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 // a type variable shared with another parameter may reach the result through that argument, like
                 // `U` of `Collectors.mapping(Function<? super T, ? extends U>, Collector<? super U, A, R>)`
                 return !(mayInferFromArgument(method, paramIdx, diamond, candidate.changed.keySet(), false) ||
-                         mayInferFromArgument(method, paramIdx, diamond, candidate.changed.keySet(), true)) ||
-                       isCaptureSafe(invocation, Capture.REINFERABLE, depth + 1);
+                        mayInferFromArgument(method, paramIdx, diamond, candidate.changed.keySet(), true)) ||
+                        isCaptureSafe(invocation, Capture.REINFERABLE, depth + 1);
             }
             return isGenericPassThrough(method, paramIdx, invocation, candidate, depth);
         }
@@ -1002,7 +1002,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
          * instead, as {@code parameter} does in {@code selectWith(predicate, parameter)}.
          */
         private boolean mayInferFromOtherArgument(JavaType.@Nullable Method method, int paramIdx, boolean diamond,
-                                                  Set<Integer> positions, Cursor invocation) {
+                Set<Integer> positions, Cursor invocation) {
             if (!mayInferFromArgument(method, paramIdx, diamond, positions, true)) {
                 return false;
             }
@@ -1014,13 +1014,13 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             List<Expression> arguments = ((J.MethodInvocation) call).getArguments();
             List<JavaType> parameterTypes = generic.getParameterTypes();
             if (arguments.size() != parameterTypes.size() ||
-                !(parameterTypes.get(paramIdx) instanceof JavaType.Parameterized)) {
+                    !(parameterTypes.get(paramIdx) instanceof JavaType.Parameterized)) {
                 return true;
             }
             List<JavaType> typeArguments = ((JavaType.Parameterized) parameterTypes.get(paramIdx)).getTypeParameters();
             for (String name : generic.getDeclaredFormalTypeNames()) {
                 if (positions.stream().noneMatch(position -> position < typeArguments.size() &&
-                                                             mentions(typeArguments.get(position), name))) {
+                        mentions(typeArguments.get(position), name))) {
                     continue;
                 }
                 for (int j = 0; j < parameterTypes.size(); j++) {
@@ -1040,8 +1040,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 return false;
             }
             return argument instanceof J.Identifier || argument instanceof J.FieldAccess ||
-                   argument instanceof J.TypeCast ||
-                   (argument instanceof J.Literal && !J.Literal.isLiteralValue(argument, null));
+                    argument instanceof J.TypeCast ||
+                    (argument instanceof J.Literal && !J.Literal.isLiteralValue(argument, null));
         }
 
         /**
@@ -1051,13 +1051,13 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
          * others keep their type.
          */
         private boolean mayInferFromArgument(JavaType.@Nullable Method method, int paramIdx, boolean diamond,
-                                             @Nullable Set<Integer> positions, boolean inOtherParameters) {
+                @Nullable Set<Integer> positions, boolean inOtherParameters) {
             if (method == null) {
                 return true;
             }
             JavaType.Method generic = genericDeclaration(method);
             if (method.isConstructor() && !diamond &&
-                (generic == null || generic.getDeclaredFormalTypeNames().isEmpty())) {
+                    (generic == null || generic.getDeclaredFormalTypeNames().isEmpty())) {
                 return false;
             }
             if (generic == null) {
@@ -1137,7 +1137,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
          * or only as the return type and the result is itself used safely.
          */
         private boolean isGenericPassThrough(JavaType.Method method, int paramIdx, Cursor invocation,
-                                             Candidate candidate, int depth) {
+                Candidate candidate, int depth) {
             if (depth >= MAX_DEPTH) {
                 return false;
             }
@@ -1171,7 +1171,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
             }
             JavaType returnType = generic.getReturnType();
             if (returnType instanceof JavaType.GenericTypeVariable &&
-                name.equals(((JavaType.GenericTypeVariable) returnType).getName())) {
+                    name.equals(((JavaType.GenericTypeVariable) returnType).getName())) {
                 return isSafeUse(invocation, candidate, depth + 1);
             }
             return !mentions(returnType, name);
@@ -1233,13 +1233,13 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 return TypeUtils.isObject(target) || fqn.equals(candidate.fullyQualifiedName);
             }
             if (!(target instanceof JavaType.Parameterized) ||
-                !((JavaType.Parameterized) target).getFullyQualifiedName().equals(candidate.fullyQualifiedName)) {
+                    !((JavaType.Parameterized) target).getFullyQualifiedName().equals(candidate.fullyQualifiedName)) {
                 return false;
             }
             List<JavaType> typeParameters = ((JavaType.Parameterized) target).getTypeParameters();
             for (Map.Entry<Integer, VariantTypeSpec.Variance> entry : candidate.changed.entrySet()) {
                 if (entry.getKey() >= typeParameters.size() ||
-                    !(typeParameters.get(entry.getKey()) instanceof JavaType.GenericTypeVariable)) {
+                        !(typeParameters.get(entry.getKey()) instanceof JavaType.GenericTypeVariable)) {
                     return false;
                 }
                 JavaType.GenericTypeVariable arg = (JavaType.GenericTypeVariable) typeParameters.get(entry.getKey());
@@ -1268,7 +1268,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
     }
 
     private J.ParameterizedType useDeclarationSiteVariance(J.ParameterizedType pt, VariantTypeSpec spec,
-                                                           JavaType.FullyQualified owner) {
+            JavaType.FullyQualified owner) {
         JContainer<Expression> typeParameters = pt.getPadding().getTypeParameters();
         if (typeParameters == null) {
             return pt;
@@ -1277,8 +1277,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
         List<JRightPadded<Expression>> elements = ListUtils.map(typeParameters.getPadding().getElements(), (i, padded) -> padded.map(tp -> {
             VariantTypeSpec.Variance variance = spec.getVariances().get(i);
             if (tp instanceof J.Wildcard ||
-                !(tp instanceof NameTree) ||
-                variance == VariantTypeSpec.Variance.INVARIANT) {
+                    !(tp instanceof NameTree) ||
+                    variance == VariantTypeSpec.Variance.INVARIANT) {
                 return tp;
             }
 
@@ -1292,10 +1292,10 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                     }
                 }
                 if (variance == VariantTypeSpec.Variance.OUT &&
-                    ((Boolean.TRUE.equals(excludeFinalClasses) && fq.getFlags().contains(Flag.Final)) ||
-                     (outermost(fq).getFullyQualifiedName().equals(outermost(owner).getFullyQualifiedName()) &&
-                      (fq.getMembers().stream().anyMatch(v -> v.hasFlags(Flag.Private)) ||
-                       fq.getMethods().stream().anyMatch(m -> m.hasFlags(Flag.Private)))))) {
+                        ((Boolean.TRUE.equals(excludeFinalClasses) && fq.getFlags().contains(Flag.Final)) ||
+                                (outermost(fq).getFullyQualifiedName().equals(outermost(owner).getFullyQualifiedName()) &&
+                                        (fq.getMembers().stream().anyMatch(v -> v.hasFlags(Flag.Private)) ||
+                                                fq.getMethods().stream().anyMatch(m -> m.hasFlags(Flag.Private)))))) {
                     // private members cannot be reached through the captured wildcard
                     return tp;
                 }

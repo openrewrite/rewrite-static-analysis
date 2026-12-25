@@ -35,276 +35,276 @@ class StaticAccessViaInstanceTest implements RewriteTest {
     @Test
     void staticFieldViaInstance() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class MyClass {
-                static int COUNT = 0;
-                void foo(MyClass instance) {
-                    int x = instance.COUNT;
-                }
-            }
-            """,
-            """
-            class MyClass {
-                static int COUNT = 0;
-                void foo(MyClass instance) {
-                    int x = MyClass.COUNT;
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class MyClass {
+                                    static int COUNT = 0;
+                                    void foo(MyClass instance) {
+                                        int x = instance.COUNT;
+                                    }
+                                }
+                                """,
+                        """
+                                class MyClass {
+                                    static int COUNT = 0;
+                                    void foo(MyClass instance) {
+                                        int x = MyClass.COUNT;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticMethodViaInstance() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class MyClass {
-                static int compute() { return 0; }
-                void foo(MyClass instance) {
-                    int x = instance.compute();
-                }
-            }
-            """,
-            """
-            class MyClass {
-                static int compute() { return 0; }
-                void foo(MyClass instance) {
-                    int x = MyClass.compute();
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class MyClass {
+                                    static int compute() { return 0; }
+                                    void foo(MyClass instance) {
+                                        int x = instance.compute();
+                                    }
+                                }
+                                """,
+                        """
+                                class MyClass {
+                                    static int compute() { return 0; }
+                                    void foo(MyClass instance) {
+                                        int x = MyClass.compute();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticAccessViaThis() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class MyClass {
-                static int COUNT = 0;
-                void foo() {
-                    int x = this.COUNT;
-                }
-            }
-            """,
-            """
-            class MyClass {
-                static int COUNT = 0;
-                void foo() {
-                    int x = MyClass.COUNT;
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class MyClass {
+                                    static int COUNT = 0;
+                                    void foo() {
+                                        int x = this.COUNT;
+                                    }
+                                }
+                                """,
+                        """
+                                class MyClass {
+                                    static int COUNT = 0;
+                                    void foo() {
+                                        int x = MyClass.COUNT;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticMethodViaThis() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class MyClass {
-                static int compute() { return 0; }
-                void foo() {
-                    int x = this.compute();
-                }
-            }
-            """,
-            """
-            class MyClass {
-                static int compute() { return 0; }
-                void foo() {
-                    int x = MyClass.compute();
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class MyClass {
+                                    static int compute() { return 0; }
+                                    void foo() {
+                                        int x = this.compute();
+                                    }
+                                }
+                                """,
+                        """
+                                class MyClass {
+                                    static int compute() { return 0; }
+                                    void foo() {
+                                        int x = MyClass.compute();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticMethodWithArguments() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class MyClass {
-                static int add(int a, int b) { return a + b; }
-                void foo(MyClass instance) {
-                    int x = instance.add(1, 2);
-                }
-            }
-            """,
-            """
-            class MyClass {
-                static int add(int a, int b) { return a + b; }
-                void foo(MyClass instance) {
-                    int x = MyClass.add(1, 2);
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class MyClass {
+                                    static int add(int a, int b) { return a + b; }
+                                    void foo(MyClass instance) {
+                                        int x = instance.add(1, 2);
+                                    }
+                                }
+                                """,
+                        """
+                                class MyClass {
+                                    static int add(int a, int b) { return a + b; }
+                                    void foo(MyClass instance) {
+                                        int x = MyClass.add(1, 2);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void inheritedStaticField() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Parent {
-                static int COUNT = 0;
-            }
-            """
-          ),
-          //language=java
-          java(
-            """
-            class Child extends Parent {
-                void foo(Child child) {
-                    int x = child.COUNT;
-                }
-            }
-            """,
-            """
-            class Child extends Parent {
-                void foo(Child child) {
-                    int x = Parent.COUNT;
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Parent {
+                                    static int COUNT = 0;
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class Child extends Parent {
+                                    void foo(Child child) {
+                                        int x = child.COUNT;
+                                    }
+                                }
+                                """,
+                        """
+                                class Child extends Parent {
+                                    void foo(Child child) {
+                                        int x = Parent.COUNT;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticFieldViaInstanceOfInnerClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Outer {
-                class Inner {
-                    static int COUNT = 0;
-                }
-                void foo(Inner inner) {
-                    int x = inner.COUNT;
-                }
-            }
-            """,
-            """
-            class Outer {
-                class Inner {
-                    static int COUNT = 0;
-                }
-                void foo(Inner inner) {
-                    int x = Outer.Inner.COUNT;
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Outer {
+                                    class Inner {
+                                        static int COUNT = 0;
+                                    }
+                                    void foo(Inner inner) {
+                                        int x = inner.COUNT;
+                                    }
+                                }
+                                """,
+                        """
+                                class Outer {
+                                    class Inner {
+                                        static int COUNT = 0;
+                                    }
+                                    void foo(Inner inner) {
+                                        int x = Outer.Inner.COUNT;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticMethodViaInstanceOfInnerClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Outer {
-                static class Inner {
-                    static int compute() { return 0; }
-                }
-                void foo(Inner inner) {
-                    int x = inner.compute();
-                }
-            }
-            """,
-            """
-            class Outer {
-                static class Inner {
-                    static int compute() { return 0; }
-                }
-                void foo(Inner inner) {
-                    int x = Outer.Inner.compute();
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Outer {
+                                    static class Inner {
+                                        static int compute() { return 0; }
+                                    }
+                                    void foo(Inner inner) {
+                                        int x = inner.compute();
+                                    }
+                                }
+                                """,
+                        """
+                                class Outer {
+                                    static class Inner {
+                                        static int compute() { return 0; }
+                                    }
+                                    void foo(Inner inner) {
+                                        int x = Outer.Inner.compute();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticFieldAccessFromWithinInnerClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            class Outer {
-                static class Inner {
-                    static int COUNT = 0;
-                    void foo(Inner inner) {
-                        int x = inner.COUNT;
-                    }
-                }
-            }
-            """,
-            """
-            class Outer {
-                static class Inner {
-                    static int COUNT = 0;
-                    void foo(Inner inner) {
-                        int x = Outer.Inner.COUNT;
-                    }
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                class Outer {
+                                    static class Inner {
+                                        static int COUNT = 0;
+                                        void foo(Inner inner) {
+                                            int x = inner.COUNT;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Outer {
+                                    static class Inner {
+                                        static int COUNT = 0;
+                                        void foo(Inner inner) {
+                                            int x = Outer.Inner.COUNT;
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticFieldViaInstanceOfAnonymousClassParent() {
         rewriteRun(
-          //language=java
-          java(
-            """
-            abstract class Base {
-                static int COUNT = 0;
-            }
-            """
-          ),
-          //language=java
-          java(
-            """
-            class MyClass {
-                void foo() {
-                    Base b = new Base() {};
-                    int x = b.COUNT;
-                }
-            }
-            """,
-            """
-            class MyClass {
-                void foo() {
-                    Base b = new Base() {};
-                    int x = Base.COUNT;
-                }
-            }
-            """
-          )
+                //language=java
+                java(
+                        """
+                                abstract class Base {
+                                    static int COUNT = 0;
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class MyClass {
+                                    void foo() {
+                                        Base b = new Base() {};
+                                        int x = b.COUNT;
+                                    }
+                                }
+                                """,
+                        """
+                                class MyClass {
+                                    void foo() {
+                                        Base b = new Base() {};
+                                        int x = Base.COUNT;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -314,88 +314,88 @@ class StaticAccessViaInstanceTest implements RewriteTest {
         @Test
         void doNotChangeAlreadyViaClassName() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class MyClass {
-                    static int COUNT = 0;
-                    void foo() {
-                        int x = MyClass.COUNT;
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class MyClass {
+                                        static int COUNT = 0;
+                                        void foo() {
+                                            int x = MyClass.COUNT;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeUnqualifiedAccess() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class MyClass {
-                    static int compute() { return 0; }
-                    void foo() {
-                        int x = compute();
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class MyClass {
+                                        static int compute() { return 0; }
+                                        void foo() {
+                                            int x = compute();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeMethodCallAsSelect() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class MyClass {
-                    static int COUNT = 0;
-                    static MyClass getInstance() { return new MyClass(); }
-                    void foo() {
-                        int x = getInstance().COUNT;
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class MyClass {
+                                        static int COUNT = 0;
+                                        static MyClass getInstance() { return new MyClass(); }
+                                        void foo() {
+                                            int x = getInstance().COUNT;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeNewExpressionAsSelect() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class MyClass {
-                    static int COUNT = 0;
-                    void foo() {
-                        int x = new MyClass().COUNT;
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class MyClass {
+                                        static int COUNT = 0;
+                                        void foo() {
+                                            int x = new MyClass().COUNT;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeChainedFieldAccessWithSideEffect() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                class MyClass {
-                    static int COUNT = 0;
-                    MyClass field;
-                    static MyClass getInstance() { return new MyClass(); }
-                    void foo() {
-                        int x = getInstance().field.COUNT;
-                    }
-                }
-                """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class MyClass {
+                                        static int COUNT = 0;
+                                        MyClass field;
+                                        static MyClass getInstance() { return new MyClass(); }
+                                        void foo() {
+                                            int x = getInstance().field.COUNT;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

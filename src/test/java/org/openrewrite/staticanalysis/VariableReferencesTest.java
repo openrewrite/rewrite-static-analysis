@@ -30,12 +30,12 @@ class VariableReferencesTest {
     void compoundAssignmentAsLambdaBodyIsRead() {
         // given
         J.Lambda lambda = parseLambda(
-          """
-            import java.util.function.BinaryOperator;
-            class A {
-                BinaryOperator<Integer> f = (x, v) -> x += v;
-            }
-            """
+                """
+                        import java.util.function.BinaryOperator;
+                        class A {
+                            BinaryOperator<Integer> f = (x, v) -> x += v;
+                        }
+                        """
         );
         J.Identifier x = ((J.VariableDeclarations) lambda.getParameters().getParameters().getFirst()).getVariables().getFirst().getName();
 
@@ -50,12 +50,12 @@ class VariableReferencesTest {
     void compoundAssignmentAsStatementIsNotRead() {
         // given
         J.Lambda lambda = parseLambda(
-          """
-            import java.util.function.BiConsumer;
-            class A {
-                BiConsumer<Integer, Integer> f = (x, v) -> { x += v; };
-            }
-            """
+                """
+                        import java.util.function.BiConsumer;
+                        class A {
+                            BiConsumer<Integer, Integer> f = (x, v) -> { x += v; };
+                        }
+                        """
         );
         J.Identifier x = ((J.VariableDeclarations) lambda.getParameters().getParameters().getFirst()).getVariables().getFirst().getName();
 
@@ -68,11 +68,11 @@ class VariableReferencesTest {
 
     private static J.Lambda parseLambda(String source) {
         J.CompilationUnit cu = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(new InMemoryExecutionContext(t -> {
-              throw new AssertionError(t);
-          }), source)
-          .findFirst()
-          .orElseThrow();
+                .parse(new InMemoryExecutionContext(t -> {
+                    throw new AssertionError(t);
+                }), source)
+                .findFirst()
+                .orElseThrow();
         J.VariableDeclarations field = (J.VariableDeclarations) cu.getClasses().getFirst().getBody().getStatements().getFirst();
         return (J.Lambda) field.getVariables().getFirst().getInitializer();
     }

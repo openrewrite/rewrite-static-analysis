@@ -37,7 +37,7 @@ public class RemoveDuplicateAnnotations extends Recipe {
 
     @Option(displayName = "Annotation type",
             description = "The type of annotation to deduplicate, as a type pattern. " +
-                          "Defaults to any annotation.",
+                    "Defaults to any annotation.",
             example = "org.jspecify.annotations.*",
             required = false)
     @Nullable
@@ -46,10 +46,10 @@ public class RemoveDuplicateAnnotations extends Recipe {
     String displayName = "Remove duplicate annotations";
 
     String description = "Remove annotations that are repeated on the same element, keeping only the first occurrence. " +
-                         "Duplicates typically arise when several distinct annotations are migrated to a single new annotation, " +
-                         "such as when both `javax.annotation.Nullable` and `javax.annotation.CheckForNull` become " +
-                         "`org.jspecify.annotations.Nullable`. " +
-                         "`@Repeatable` annotations are left alone, as repeating those is meaningful.";
+            "Duplicates typically arise when several distinct annotations are migrated to a single new annotation, " +
+            "such as when both `javax.annotation.Nullable` and `javax.annotation.CheckForNull` become " +
+            "`org.jspecify.annotations.Nullable`. " +
+            "`@Repeatable` annotations are left alone, as repeating those is meaningful.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

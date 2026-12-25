@@ -49,52 +49,52 @@ class CovariantEqualsJavaScriptTest implements RewriteTest {
     @Test
     void parsedAnonymousJavaScriptClass() {
         rewriteRun(javascript(
-          """
-            const Example = class {
-                equals(other) { return this === other; }
-                hashCode() { return 0; }
-            };
-            """
+                """
+                        const Example = class {
+                            equals(other) { return this === other; }
+                            hashCode() { return 0; }
+                        };
+                        """
         ));
     }
 
     @Test
     void parsedAnonymousTypeScriptClass() {
         rewriteRun(typescript(
-          """
-            const Example = class {
-                equals(other: unknown): boolean { return this === other; }
-                hashCode(): number { return 0; }
-            };
-            """
+                """
+                        const Example = class {
+                            equals(other: unknown): boolean { return this === other; }
+                            hashCode(): number { return 0; }
+                        };
+                        """
         ));
     }
 
     @CsvSource({
-      "example.js, (Anonymous class)",
-      "example.ts, (Anonymous class)",
-      "example.java, (Anonymous class)",
-      "example.js, Example",
-      "example.ts, Example"
+            "example.js, (Anonymous class)",
+            "example.ts, (Anonymous class)",
+            "example.java, (Anonymous class)",
+            "example.js, Example",
+            "example.ts, Example"
     })
     @ParameterizedTest
     void retainNativeEquals(String path, String typeName) {
         // Exercise real JS visitor dispatch without depending on an external JavaScript RPC install.
         var ctx = new InMemoryExecutionContext();
         var javaSource = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(ctx, "class Example { public boolean equals(Example other) { return this == other; } " +
-                      "public int hashCode() { return 0; } }")
-          .findFirst().orElseThrow();
+                .parse(ctx, "class Example { public boolean equals(Example other) { return this == other; } " +
+                        "public int hashCode() { return 0; } }")
+                .findFirst().orElseThrow();
         J.ClassDeclaration clazz = javaSource.getClasses().getFirst();
         JavaType.FullyQualified type = JavaType.ShallowClass.build(typeName);
         var equals = (J.MethodDeclaration) clazz.getBody().getStatements().getFirst();
         equals = equals.withMethodType(equals.getMethodType().withDeclaringType(type)
-          .withParameterTypes(List.of(type)));
+                .withParameterTypes(List.of(type)));
         clazz = clazz.withType(type).withBody(clazz.getBody().withStatements(
-          List.of(equals, clazz.getBody().getStatements().get(1))));
+                List.of(equals, clazz.getBody().getStatements().get(1))));
         var source = new JS.CompilationUnit(randomId(), Space.EMPTY, Markers.EMPTY,
-          Path.of(path), null, "UTF-8", false, null, List.of(),
-          List.of(JRightPadded.build(clazz)), Space.EMPTY);
+                Path.of(path), null, "UTF-8", false, null, List.of(),
+                List.of(JRightPadded.build(clazz)), Space.EMPTY);
         assertThat(new MethodMatcher("* equals(..)").matches(equals.getMethodType())).isTrue();
         assertThat(new CovariantEquals().getVisitor().visit(source, ctx)).isSameAs(source);
         JS.CompilationUnit marked = SearchResult.found(source);

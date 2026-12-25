@@ -31,55 +31,55 @@ class SimplifyBooleanExpressionRefasterTest implements RewriteTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"@BeforeTemplate", "public @BeforeTemplate",
-      "public @com.google.errorprone.refaster.annotation.BeforeTemplate",
-      "@AfterTemplate", "public @AfterTemplate",
-      "public @com.google.errorprone.refaster.annotation.AfterTemplate"})
+            "public @com.google.errorprone.refaster.annotation.BeforeTemplate",
+            "@AfterTemplate", "public @AfterTemplate",
+            "public @com.google.errorprone.refaster.annotation.AfterTemplate"})
     void preserveTemplateBody(String annotation) {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
-            """
-              package com.google.errorprone.refaster.annotation;
-              @java.lang.annotation.Target(java.lang.annotation.ElementType.METHOD)
-              public @interface BeforeTemplate {}
-              """,
-            """
-              package com.google.errorprone.refaster.annotation;
-              @java.lang.annotation.Target(java.lang.annotation.ElementType.METHOD)
-              public @interface AfterTemplate {}
-              """
-          )),
-          java(
-            """
-              import com.google.errorprone.refaster.annotation.BeforeTemplate;
-              import com.google.errorprone.refaster.annotation.AfterTemplate;
+                spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
+                        """
+                                package com.google.errorprone.refaster.annotation;
+                                @java.lang.annotation.Target(java.lang.annotation.ElementType.METHOD)
+                                public @interface BeforeTemplate {}
+                                """,
+                        """
+                                package com.google.errorprone.refaster.annotation;
+                                @java.lang.annotation.Target(java.lang.annotation.ElementType.METHOD)
+                                public @interface AfterTemplate {}
+                                """
+                )),
+                java(
+                        """
+                                import com.google.errorprone.refaster.annotation.BeforeTemplate;
+                                import com.google.errorprone.refaster.annotation.AfterTemplate;
 
-              class Test {
-                  %s
-                  boolean template(String string) {
-                      return string.equals(string);
-                  }
+                                class Test {
+                                    %s
+                                    boolean template(String string) {
+                                        return string.equals(string);
+                                    }
 
-                  boolean helper(boolean flag) {
-                      return flag == true;
-                  }
-              }
-              """.formatted(annotation),
-            """
-              import com.google.errorprone.refaster.annotation.BeforeTemplate;
-              import com.google.errorprone.refaster.annotation.AfterTemplate;
+                                    boolean helper(boolean flag) {
+                                        return flag == true;
+                                    }
+                                }
+                                """.formatted(annotation),
+                        """
+                                import com.google.errorprone.refaster.annotation.BeforeTemplate;
+                                import com.google.errorprone.refaster.annotation.AfterTemplate;
 
-              class Test {
-                  %s
-                  boolean template(String string) {
-                      return string.equals(string);
-                  }
+                                class Test {
+                                    %s
+                                    boolean template(String string) {
+                                        return string.equals(string);
+                                    }
 
-                  boolean helper(boolean flag) {
-                      return flag;
-                  }
-              }
-              """.formatted(annotation)
-          )
+                                    boolean helper(boolean flag) {
+                                        return flag;
+                                    }
+                                }
+                                """.formatted(annotation)
+                )
         );
     }
 }

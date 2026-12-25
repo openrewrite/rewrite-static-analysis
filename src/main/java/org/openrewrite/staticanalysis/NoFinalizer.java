@@ -81,7 +81,7 @@ public class NoFinalizer extends ScanningRecipe<NoFinalizer.Calls> {
                     JavaType.FullyQualified target = method.getMethodType().getDeclaringType();
                     J.MethodDeclaration enclosing = getCursor().firstEnclosing(J.MethodDeclaration.class);
                     boolean superCall = method.getSelect() instanceof J.Identifier &&
-                                        "super".equals(((J.Identifier) method.getSelect()).getSimpleName());
+                            "super".equals(((J.Identifier) method.getSelect()).getSimpleName());
                     if (superCall && "java.lang.Object".equals(target.getFullyQualifiedName())) {
                         return super.visitMethodInvocation(method, ctx);
                     }
@@ -130,7 +130,7 @@ public class NoFinalizer extends ScanningRecipe<NoFinalizer.Calls> {
                 return cd.withBody(cd.getBody().withStatements(ListUtils.map(cd.getBody().getStatements(), stmt -> {
                     if (stmt instanceof J.MethodDeclaration) {
                         if (FINALIZER.matches((J.MethodDeclaration) stmt, classDecl) &&
-                            !calls.isCalled(classDecl.getType())) {
+                                !calls.isCalled(classDecl.getType())) {
                             return null;
                         }
                     }

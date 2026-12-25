@@ -77,9 +77,9 @@ public class UseDiamondOperator extends Recipe {
             J.VariableDeclarations varDecls = super.visitVariableDeclarations(multiVariable, ctx);
             final TypedTree varDeclsTypeExpression = varDecls.getTypeExpression();
             if (varDeclsTypeExpression != null &&
-                varDecls.getVariables().size() == 1 &&
-                varDecls.getVariables().get(0).getInitializer() != null &&
-                varDecls.getTypeExpression() instanceof J.ParameterizedType) {
+                    varDecls.getVariables().size() == 1 &&
+                    varDecls.getVariables().get(0).getInitializer() != null &&
+                    varDecls.getTypeExpression() instanceof J.ParameterizedType) {
                 varDecls = varDecls.withVariables(ListUtils.map(varDecls.getVariables(), nv -> {
                     if (nv.getInitializer() instanceof J.NewClass) {
                         J.NewClass nc = (J.NewClass) nv.getInitializer();
@@ -385,10 +385,10 @@ public class UseDiamondOperator extends Recipe {
 
         private boolean isAParameter() {
             return getCursor().dropParentUntil(p -> p instanceof J.MethodInvocation ||
-                                                    p instanceof J.ClassDeclaration ||
-                                                    p instanceof J.CompilationUnit ||
-                                                    p instanceof J.Block ||
-                                                    p == Cursor.ROOT_VALUE).getValue() instanceof J.MethodInvocation;
+                    p instanceof J.ClassDeclaration ||
+                    p instanceof J.CompilationUnit ||
+                    p instanceof J.Block ||
+                    p == Cursor.ROOT_VALUE).getValue() instanceof J.MethodInvocation;
         }
 
         private boolean hasAmbiguousConstructors(J.NewClass newClass) {

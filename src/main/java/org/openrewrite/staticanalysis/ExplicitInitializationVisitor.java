@@ -46,7 +46,7 @@ public class ExplicitInitializationVisitor<P> extends JavaIsoVisitor<P> {
     @Override
     public @Nullable J visit(@Nullable Tree tree, P p) {
         if (style == null && tree instanceof SourceFile) {
-            style = Style.from(ExplicitInitializationStyle.class, (SourceFile)tree, Checkstyle::explicitInitialization);
+            style = Style.from(ExplicitInitializationStyle.class, (SourceFile) tree, Checkstyle::explicitInitialization);
         }
         return super.visit(tree, p);
     }

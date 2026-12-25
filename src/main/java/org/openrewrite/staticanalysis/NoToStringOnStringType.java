@@ -70,7 +70,7 @@ public class NoToStringOnStringType extends Recipe {
                         !(catchesNpeInSameBody() && !isKnownNonNullReceiver(mi.getSelect())) &&
                         !StringConversion.createsConstantExpression(getCursor(), mi.getSelect()) &&
                         (!StatementRemoval.needsStatementExpression(getCursor()) ||
-                        mi.getSelect() instanceof J.MethodInvocation || mi.getSelect() instanceof J.NewClass)) {
+                                mi.getSelect() instanceof J.MethodInvocation || mi.getSelect() instanceof J.NewClass)) {
                     return mi.getSelect().withPrefix(mi.getPrefix());
                 }
                 return mi;
@@ -144,7 +144,7 @@ public class NoToStringOnStringType extends Recipe {
                 AtomicReference<Expression> returned = new JavaIsoVisitor<AtomicReference<Expression>>() {
                     @Override
                     public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration declaration,
-                                                                      AtomicReference<Expression> result) {
+                            AtomicReference<Expression> result) {
                         if (called.equals(declaration.getMethodType()) && declaration.getBody() != null &&
                                 declaration.getBody().getStatements().size() == 1 &&
                                 declaration.getBody().getStatements().get(0) instanceof J.Return) {

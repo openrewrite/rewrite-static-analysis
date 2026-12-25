@@ -34,52 +34,52 @@ class IndexOfChecksShouldUseAStartPositionTest implements RewriteTest {
     @Test
     void changeLhsWithLiteral() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean hasIndex(String str) {
-                      return str.indexOf("x") > 2;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean hasIndex(String str) {
-                      return str.indexOf("x", 2) > -1;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean hasIndex(String str) {
+                                        return str.indexOf("x") > 2;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean hasIndex(String str) {
+                                        return str.indexOf("x", 2) > -1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void changeLhsWithMethodInvocation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean hasIndex(String str) {
-                      return str.indexOf(testVal()) > 2;
-                  }
-                  String testVal() {
-                      return "";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean hasIndex(String str) {
-                      return str.indexOf(testVal(), 2) > -1;
-                  }
-                  String testVal() {
-                      return "";
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean hasIndex(String str) {
+                                        return str.indexOf(testVal()) > 2;
+                                    }
+                                    String testVal() {
+                                        return "";
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean hasIndex(String str) {
+                                        return str.indexOf(testVal(), 2) > -1;
+                                    }
+                                    String testVal() {
+                                        return "";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -89,16 +89,16 @@ class IndexOfChecksShouldUseAStartPositionTest implements RewriteTest {
         @Test
         void doNotChangeCompliantRhs() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      boolean hasIndex(String str) {
-                          return str.indexOf("x", 2) > -1;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        boolean hasIndex(String str) {
+                                            return str.indexOf("x", 2) > -1;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -106,32 +106,32 @@ class IndexOfChecksShouldUseAStartPositionTest implements RewriteTest {
         @Test
         void intentIsStringDoesNotStartWithSearchString() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      boolean doesNotStartWithX(String str) {
-                          return str.indexOf("x") > 0;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        boolean doesNotStartWithX(String str) {
+                                            return str.indexOf("x") > 0;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeRhs() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      boolean hasIndex(String str) {
-                          return 2 < str.indexOf("str");
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        boolean hasIndex(String str) {
+                                            return 2 < str.indexOf("str");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

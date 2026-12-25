@@ -25,7 +25,7 @@ import java.net.URL;
 @RecipeDescriptor(
         name = "`URL#equals()` and `URL#hashCode()`",
         description = "Uses of `equals()` and `hashCode()` cause `java.net.URL` to make blocking internet connections. " +
-                      "Instead, use `java.net.URI`.",
+                "Instead, use `java.net.URI`.",
         tags = {"RSPEC-S2112"}
 )
 @SuppressWarnings("UrlHashCode")
@@ -34,7 +34,7 @@ public class URLEqualsHashCode {
     @RecipeDescriptor(
             name = "`URL#equals()`",
             description = "Uses of `equals()` cause `java.net.URL` to make blocking internet connections. " +
-                          "Instead, use `java.net.URI`.",
+                    "Instead, use `java.net.URI`.",
             tags = {"RSPEC-S2112"}
     )
     public static class URLEquals {
@@ -52,7 +52,7 @@ public class URLEqualsHashCode {
     @RecipeDescriptor(
             name = "`URL#hashCode()`",
             description = "Uses of `hashCode()` cause `java.net.URL` to make blocking internet connections. " +
-                          "Instead, use `java.net.URI`.",
+                    "Instead, use `java.net.URI`.",
             tags = {"RSPEC-S2112"}
     )
     public static class URLHashCode {

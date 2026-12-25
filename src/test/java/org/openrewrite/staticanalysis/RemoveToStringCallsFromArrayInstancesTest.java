@@ -37,24 +37,24 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void fixNonCompliantToString() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  String argStr = args.toString();
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                java(
+                        """
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    String argStr = args.toString();
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  String argStr = Arrays.toString(args);
-                }
-              }
-              """
-          )
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    String argStr = Arrays.toString(args);
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -62,32 +62,32 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void runsOnNonStringArrays() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  String arrStr = getNumArr().toString();
-                }
+                java(
+                        """
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    String arrStr = getNumArr().toString();
+                                  }
 
-                public static int[] getNumArr() {
-                  return new int[]{1, 2, 3, 4};
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                                  public static int[] getNumArr() {
+                                    return new int[]{1, 2, 3, 4};
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  String arrStr = Arrays.toString(getNumArr());
-                }
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    String arrStr = Arrays.toString(getNumArr());
+                                  }
 
-                public static int[] getNumArr() {
-                  return new int[]{1, 2, 3, 4};
-                }
-              }
-              """
-          )
+                                  public static int[] getNumArr() {
+                                    return new int[]{1, 2, 3, 4};
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -95,34 +95,34 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void selectIsAMethod() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  String arrStr = getArr().toString();
-                }
+                java(
+                        """
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    String arrStr = getArr().toString();
+                                  }
 
-                public static String[] getArr() {
-                  String[] arr = {"test", "array"};
-                  return arr;
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                                  public static String[] getArr() {
+                                    String[] arr = {"test", "array"};
+                                    return arr;
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  String arrStr = Arrays.toString(getArr());
-                }
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    String arrStr = Arrays.toString(getArr());
+                                  }
 
-                public static String[] getArr() {
-                  String[] arr = {"test", "array"};
-                  return arr;
-                }
-              }
-              """
-          )
+                                  public static String[] getArr() {
+                                    String[] arr = {"test", "array"};
+                                    return arr;
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -130,26 +130,26 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void printlnEdgeCase() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                  public static void main(String[] args) {
-                      int[] s = new int[]{1,2,3};
-                      System.out.println(s);
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                java(
+                        """
+                                class SomeClass {
+                                    public static void main(String[] args) {
+                                        int[] s = new int[]{1,2,3};
+                                        System.out.println(s);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                  public static void main(String[] args) {
-                      int[] s = new int[]{1,2,3};
-                      System.out.println(Arrays.toString(s));
-                  }
-              }
-              """
-          )
+                                class SomeClass {
+                                    public static void main(String[] args) {
+                                        int[] s = new int[]{1,2,3};
+                                        System.out.println(Arrays.toString(s));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -157,26 +157,26 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void printStringConcatenationTest() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  String[] arr = new String[]{"string ", "array"};
-                  System.out.print("Array: " + arr);
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                java(
+                        """
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    String[] arr = new String[]{"string ", "array"};
+                                    System.out.print("Array: " + arr);
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  String[] arr = new String[]{"string ", "array"};
-                  System.out.print("Array: " + Arrays.toString(arr));
-                }
-              }
-              """
-          )
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    String[] arr = new String[]{"string ", "array"};
+                                    System.out.print("Array: " + Arrays.toString(arr));
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -184,30 +184,30 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void stringFormatMultipleArraysPassedIn() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  int[] s1 = new int[]{1, 2, 3};
-                  int[] s2 = new int[]{4, 5, 6};
+                java(
+                        """
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    int[] s1 = new int[]{1, 2, 3};
+                                    int[] s2 = new int[]{4, 5, 6};
 
-                  System.out.println(String.format("s1=%s, s2=%s", s1, s2));
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                                    System.out.println(String.format("s1=%s, s2=%s", s1, s2));
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  int[] s1 = new int[]{1, 2, 3};
-                  int[] s2 = new int[]{4, 5, 6};
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    int[] s1 = new int[]{1, 2, 3};
+                                    int[] s2 = new int[]{4, 5, 6};
 
-                  System.out.println(String.format("s1=%s, s2=%s", Arrays.toString(s1), Arrays.toString(s2)));
-                }
-              }
-              """
-          )
+                                    System.out.println(String.format("s1=%s, s2=%s", Arrays.toString(s1), Arrays.toString(s2)));
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -215,34 +215,34 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void stringFormatMultipleValuesWithArraysPassedIn() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  int[] s1 = new int[]{1, 2, 3};
-                  int[] s2 = new int[]{4, 5, 6};
-                  String name = "First array:";
-                  String secondName = "Second array:";
+                java(
+                        """
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    int[] s1 = new int[]{1, 2, 3};
+                                    int[] s2 = new int[]{4, 5, 6};
+                                    String name = "First array:";
+                                    String secondName = "Second array:";
 
-                  System.out.println(String.format("%s %s, %s %s", name, s1, secondName, s2));
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                                    System.out.println(String.format("%s %s, %s %s", name, s1, secondName, s2));
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  int[] s1 = new int[]{1, 2, 3};
-                  int[] s2 = new int[]{4, 5, 6};
-                  String name = "First array:";
-                  String secondName = "Second array:";
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    int[] s1 = new int[]{1, 2, 3};
+                                    int[] s2 = new int[]{4, 5, 6};
+                                    String name = "First array:";
+                                    String secondName = "Second array:";
 
-                  System.out.println(String.format("%s %s, %s %s", name, Arrays.toString(s1), secondName, Arrays.toString(s2)));
-                }
-              }
-              """
-          )
+                                    System.out.println(String.format("%s %s, %s %s", name, Arrays.toString(s1), secondName, Arrays.toString(s2)));
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -250,28 +250,28 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void worksWithObjectsToString() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import java.util.Objects;
+                java(
+                        """
+                                import java.util.Objects;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  int[] arr = new int[]{1, 2, 3};
-                  String str_rep = Objects.toString(arr);
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    int[] arr = new int[]{1, 2, 3};
+                                    String str_rep = Objects.toString(arr);
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  int[] arr = new int[]{1, 2, 3};
-                  String str_rep = Arrays.toString(arr);
-                }
-              }
-              """
-          )
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    int[] arr = new int[]{1, 2, 3};
+                                    String str_rep = Arrays.toString(arr);
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -279,28 +279,28 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void worksWithValueOf() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  String[] strings = new String[]{"bar"};
+                java(
+                        """
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    String[] strings = new String[]{"bar"};
 
-                  String str_rep = String.valueOf(strings);
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                                    String str_rep = String.valueOf(strings);
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  String[] strings = new String[]{"bar"};
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    String[] strings = new String[]{"bar"};
 
-                  String str_rep = Arrays.toString(strings);
-                }
-              }
-              """
-          )
+                                    String str_rep = Arrays.toString(strings);
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -308,30 +308,30 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void worksWithInsert() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  StringBuilder builder = new StringBuilder("builder");
-                  String[] strings = new String[]{"string", "array"};
+                java(
+                        """
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    StringBuilder builder = new StringBuilder("builder");
+                                    String[] strings = new String[]{"string", "array"};
 
-                  builder.insert(0, strings);
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                                    builder.insert(0, strings);
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  StringBuilder builder = new StringBuilder("builder");
-                  String[] strings = new String[]{"string", "array"};
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    StringBuilder builder = new StringBuilder("builder");
+                                    String[] strings = new String[]{"string", "array"};
 
-                  builder.insert(0, Arrays.toString(strings));
-                }
-              }
-              """
-          )
+                                    builder.insert(0, Arrays.toString(strings));
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -339,30 +339,30 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void worksWithAppend() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                public static void main(String[] args) {
-                  StringBuilder builder = new StringBuilder("builder");
-                  String[] strings = new String[]{"array"};
+                java(
+                        """
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    StringBuilder builder = new StringBuilder("builder");
+                                    String[] strings = new String[]{"array"};
 
-                  builder.append(strings);
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                                    builder.append(strings);
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  StringBuilder builder = new StringBuilder("builder");
-                  String[] strings = new String[]{"array"};
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    StringBuilder builder = new StringBuilder("builder");
+                                    String[] strings = new String[]{"array"};
 
-                  builder.append(Arrays.toString(strings));
-                }
-              }
-              """
-          )
+                                    builder.append(Arrays.toString(strings));
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -370,35 +370,35 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void printStreamPrintWorks() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import java.io.PrintStream;
+                java(
+                        """
+                                import java.io.PrintStream;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  PrintStream ps = new PrintStream(System.out);
-                  String[] arr = new String[]{"test", "array"};
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    PrintStream ps = new PrintStream(System.out);
+                                    String[] arr = new String[]{"test", "array"};
 
-                  ps.print(arr);
-                  ps.flush();
-                }
-              }
-              """,
-            """
-              import java.io.PrintStream;
-              import java.util.Arrays;
+                                    ps.print(arr);
+                                    ps.flush();
+                                  }
+                                }
+                                """,
+                        """
+                                import java.io.PrintStream;
+                                import java.util.Arrays;
 
-              class SomeClass {
-                public static void main(String[] args) {
-                  PrintStream ps = new PrintStream(System.out);
-                  String[] arr = new String[]{"test", "array"};
+                                class SomeClass {
+                                  public static void main(String[] args) {
+                                    PrintStream ps = new PrintStream(System.out);
+                                    String[] arr = new String[]{"test", "array"};
 
-                  ps.print(Arrays.toString(arr));
-                  ps.flush();
-                }
-              }
-              """
-          )
+                                    ps.print(Arrays.toString(arr));
+                                    ps.flush();
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -406,24 +406,24 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
     void varargsButTwoArrays() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class SomeClass {
-                String foo(Object[] array1, Object[] array2) {
-                    return String.format("%s %s", array1, array2);
-                }
-              }
-              """,
-            """
-              import java.util.Arrays;
+                java(
+                        """
+                                class SomeClass {
+                                  String foo(Object[] array1, Object[] array2) {
+                                      return String.format("%s %s", array1, array2);
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
 
-              class SomeClass {
-                String foo(Object[] array1, Object[] array2) {
-                    return String.format("%s %s", Arrays.toString(array1), Arrays.toString(array2));
-                }
-              }
-              """
-          )
+                                class SomeClass {
+                                  String foo(Object[] array1, Object[] array2) {
+                                      return String.format("%s %s", Arrays.toString(array1), Arrays.toString(array2));
+                                  }
+                                }
+                                """
+                )
         );
     }
 
@@ -434,16 +434,16 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
         void doesNotRunOnNonArrayInstances() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  class SomeClass {
-                    public static void main(String[] args) {
-                      Integer number = 5;
-                      System.out.println(number.toString());
-                    }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class SomeClass {
+                                      public static void main(String[] args) {
+                                        Integer number = 5;
+                                        System.out.println(number.toString());
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -451,17 +451,17 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
         void doesNotRunOnNormalStringConcat() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  class SomeClass {
-                    public static void main(String[] args) {
-                      String strOne = "hello, ";
-                      String strTwo = "world!";
-                      System.out.print(strOne + strTwo);
-                    }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class SomeClass {
+                                      public static void main(String[] args) {
+                                        String strOne = "hello, ";
+                                        String strTwo = "world!";
+                                        System.out.print(strOne + strTwo);
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -469,16 +469,16 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
         void stringFormatEdgeCase() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  class SomeClass {
-                    public static void main(String[] args) {
-                      int[] s = new int[]{1, 2, 3};
-                      System.out.println(String.format("s=%s", s));
-                    }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class SomeClass {
+                                      public static void main(String[] args) {
+                                        int[] s = new int[]{1, 2, 3};
+                                        System.out.println(String.format("s=%s", s));
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -486,21 +486,21 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
         void doesNotRunOnPrintStreamFormat() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  import java.io.PrintStream;
+                    java(
+                            """
+                                    import java.io.PrintStream;
 
-                  class SomeClass {
-                    public static void main(String[] args) {
-                      PrintStream ps = new PrintStream(System.out);
-                      String[] arr = new String[]{"test", "array"};
+                                    class SomeClass {
+                                      public static void main(String[] args) {
+                                        PrintStream ps = new PrintStream(System.out);
+                                        String[] arr = new String[]{"test", "array"};
 
-                      ps.format("formatting array: %s", arr);
-                      ps.flush();
-                    }
-                  }
-                  """
-              )
+                                        ps.format("formatting array: %s", arr);
+                                        ps.flush();
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -508,15 +508,15 @@ class RemoveToStringCallsFromArrayInstancesTest implements RewriteTest {
         void varargs() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  class SomeClass {
-                    String foo(Object[] strings) {
-                        return String.format("%s %s", strings);
-                    }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class SomeClass {
+                                      String foo(Object[] strings) {
+                                          return String.format("%s %s", strings);
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
     }

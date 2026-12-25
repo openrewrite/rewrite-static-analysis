@@ -35,25 +35,25 @@ class UseSystemLineSeparatorTest implements RewriteTest {
     @Test
     void useSystemLineSeparator() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  String s = System.getProperty("line.separator");
-                  void method1() {
-                      var a = System.getProperty("line.separator");
-                  }
-              }
-              """,
-            """
-              class A {
-                  String s = System.lineSeparator();
-                  void method1() {
-                      var a = System.lineSeparator();
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    String s = System.getProperty("line.separator");
+                                    void method1() {
+                                        var a = System.getProperty("line.separator");
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    String s = System.lineSeparator();
+                                    void method1() {
+                                        var a = System.lineSeparator();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -61,48 +61,48 @@ class UseSystemLineSeparatorTest implements RewriteTest {
     @Test
     void useSystemLineSeparatorStaticImport() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import static java.lang.System.getProperty;
+                //language=java
+                java(
+                        """
+                                import static java.lang.System.getProperty;
 
-              class A {
-                  String s = getProperty("line.separator");
-                  void method1() {
-                      var a = getProperty("line.separator");
-                  }
-              }
-              """,
-            """
-              import static java.lang.System.lineSeparator;
+                                class A {
+                                    String s = getProperty("line.separator");
+                                    void method1() {
+                                        var a = getProperty("line.separator");
+                                    }
+                                }
+                                """,
+                        """
+                                import static java.lang.System.lineSeparator;
 
-              class A {
-                  String s = lineSeparator();
-                  void method1() {
-                      var a = lineSeparator();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    String s = lineSeparator();
+                                    void method1() {
+                                        var a = lineSeparator();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeIfNotGetLineSeparator() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import static java.lang.System.getProperty;
-              class A {
-                  String s1 = System.getProperty("unknown");
-                  String s2 = getProperty("unknown");
-                  void method1() {
-                      var s3 = System.getProperty("unknown");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import static java.lang.System.getProperty;
+                                class A {
+                                    String s1 = System.getProperty("unknown");
+                                    String s2 = getProperty("unknown");
+                                    void method1() {
+                                        var s3 = System.getProperty("unknown");
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

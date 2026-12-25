@@ -34,312 +34,312 @@ class RemoveUnreachableMultiCatchAlternativeTest implements RewriteTest {
     @Test
     void dropAlternativeShadowedByEarlierCatch() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
+                //language=java
+                java(
+                        """
+                                import java.io.IOException;
+                                import java.io.FileNotFoundException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (FileNotFoundException e) {
-                          System.out.println(e);
-                      } catch (FileNotFoundException | IOException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new FileNotFoundException();
+                                        } catch (FileNotFoundException e) {
+                                            System.out.println(e);
+                                        } catch (FileNotFoundException | IOException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.IOException;
+                                import java.io.FileNotFoundException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (FileNotFoundException e) {
-                          System.out.println(e);
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new FileNotFoundException();
+                                        } catch (FileNotFoundException e) {
+                                            System.out.println(e);
+                                        } catch (IOException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dropTrailingAlternativeShadowedByEarlierCatch() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
+                //language=java
+                java(
+                        """
+                                import java.io.IOException;
+                                import java.io.FileNotFoundException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (FileNotFoundException e) {
-                          System.out.println(e);
-                      } catch (IOException | FileNotFoundException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new FileNotFoundException();
+                                        } catch (FileNotFoundException e) {
+                                            System.out.println(e);
+                                        } catch (IOException | FileNotFoundException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.IOException;
+                                import java.io.FileNotFoundException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (FileNotFoundException e) {
-                          System.out.println(e);
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new FileNotFoundException();
+                                        } catch (FileNotFoundException e) {
+                                            System.out.println(e);
+                                        } catch (IOException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dropMiddleAlternativeShadowedByEarlierCatch() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
+                //language=java
+                java(
+                        """
+                                import java.io.IOException;
+                                import java.io.FileNotFoundException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (FileNotFoundException e) {
-                          System.out.println(e);
-                      } catch (IOException | FileNotFoundException | IllegalStateException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new FileNotFoundException();
+                                        } catch (FileNotFoundException e) {
+                                            System.out.println(e);
+                                        } catch (IOException | FileNotFoundException | IllegalStateException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.IOException;
+                                import java.io.FileNotFoundException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (FileNotFoundException e) {
-                          System.out.println(e);
-                      } catch (IOException | IllegalStateException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new FileNotFoundException();
+                                        } catch (FileNotFoundException e) {
+                                            System.out.println(e);
+                                        } catch (IOException | IllegalStateException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dropSubtypeAlternativeShadowedByEarlierCatch() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
+                //language=java
+                java(
+                        """
+                                import java.io.IOException;
+                                import java.io.FileNotFoundException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      } catch (FileNotFoundException | RuntimeException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new FileNotFoundException();
+                                        } catch (IOException e) {
+                                            System.out.println(e);
+                                        } catch (FileNotFoundException | RuntimeException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.IOException;
+                                import java.io.FileNotFoundException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      } catch (RuntimeException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new FileNotFoundException();
+                                        } catch (IOException e) {
+                                            System.out.println(e);
+                                        } catch (RuntimeException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dropEntireCatchWhenAllAlternativesAreShadowed() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
+                //language=java
+                java(
+                        """
+                                import java.io.IOException;
+                                import java.io.FileNotFoundException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new IOException();
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      } catch (FileNotFoundException | java.io.EOFException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.IOException;
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new IOException();
+                                        } catch (IOException e) {
+                                            System.out.println(e);
+                                        } catch (FileNotFoundException | java.io.EOFException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.IOException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new IOException();
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new IOException();
+                                        } catch (IOException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dropEntireSingleTypeCatchWhenShadowed() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
-              import java.io.FileNotFoundException;
+                //language=java
+                java(
+                        """
+                                import java.io.IOException;
+                                import java.io.FileNotFoundException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new IOException();
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      } catch (FileNotFoundException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.IOException;
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new IOException();
+                                        } catch (IOException e) {
+                                            System.out.println(e);
+                                        } catch (FileNotFoundException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.IOException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new IOException();
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new IOException();
+                                        } catch (IOException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dropDuplicateAlternativeInSameMultiCatch() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.IOException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new IOException();
-                      } catch (IOException | IOException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.IOException;
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new IOException();
+                                        } catch (IOException | IOException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.IOException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new IOException();
-                      } catch (IOException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new IOException();
+                                        } catch (IOException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dropSubtypeAlternativeCoveredBySupertypeInSameMultiCatch() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileNotFoundException;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.FileNotFoundException;
+                                import java.io.IOException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (FileNotFoundException | IllegalStateException | IOException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.FileNotFoundException;
-              import java.io.IOException;
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new FileNotFoundException();
+                                        } catch (FileNotFoundException | IllegalStateException | IOException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.FileNotFoundException;
+                                import java.io.IOException;
 
-              class A {
-                  void m() {
-                      try {
-                          throw new FileNotFoundException();
-                      } catch (IllegalStateException | IOException e) {
-                          System.out.println(e);
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void m() {
+                                        try {
+                                            throw new FileNotFoundException();
+                                        } catch (IllegalStateException | IOException e) {
+                                            System.out.println(e);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -349,73 +349,73 @@ class RemoveUnreachableMultiCatchAlternativeTest implements RewriteTest {
         @Test
         void doNothingWhenOrderingMeansNothingIsShadowed() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.IOException;
-                  import java.io.FileNotFoundException;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.IOException;
+                                    import java.io.FileNotFoundException;
 
-                  class A {
-                      void m() {
-                          try {
-                              throw new FileNotFoundException();
-                          } catch (FileNotFoundException e) {
-                              System.out.println(e);
-                          } catch (IOException e) {
-                              System.out.println(e);
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        void m() {
+                                            try {
+                                                throw new FileNotFoundException();
+                                            } catch (FileNotFoundException e) {
+                                                System.out.println(e);
+                                            } catch (IOException e) {
+                                                System.out.println(e);
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNothingWhenSpecificCatchesPrecedeCatchAllException() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.IOException;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.IOException;
 
-                  class A {
-                      void m() {
-                          try {
-                              throw new IOException();
-                          } catch (IOException e) {
-                              System.out.println(e);
-                          } catch (IllegalStateException e) {
-                              System.out.println(e);
-                          } catch (Exception e) {
-                              System.out.println(e);
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        void m() {
+                                            try {
+                                                throw new IOException();
+                                            } catch (IOException e) {
+                                                System.out.println(e);
+                                            } catch (IllegalStateException e) {
+                                                System.out.println(e);
+                                            } catch (Exception e) {
+                                                System.out.println(e);
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNothingWhenMultiCatchAlternativesAreAllNeeded() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.IOException;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.IOException;
 
-                  class A {
-                      void m() {
-                          try {
-                              throw new IOException();
-                          } catch (IOException | IllegalStateException e) {
-                              System.out.println(e);
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        void m() {
+                                            try {
+                                                throw new IOException();
+                                            } catch (IOException | IllegalStateException e) {
+                                                System.out.println(e);
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

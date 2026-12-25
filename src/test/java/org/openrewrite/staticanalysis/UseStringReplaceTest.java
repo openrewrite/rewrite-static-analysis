@@ -37,25 +37,25 @@ class UseStringReplaceTest implements RewriteTest {
     @Test
     void replaceAllReplacedByReplace() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public void method() {
-                      String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
-                      String newText = someText.replaceAll("Bob is", "It's");
-                  }
-              }
-              """,
-            """
-              class Test {
-                  public void method() {
-                      String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
-                      String newText = someText.replace("Bob is", "It's");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    public void method() {
+                                        String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
+                                        String newText = someText.replaceAll("Bob is", "It's");
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    public void method() {
+                                        String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
+                                        String newText = someText.replace("Bob is", "It's");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -64,19 +64,19 @@ class UseStringReplaceTest implements RewriteTest {
     @Test
     void literalValueSourceAccountsForEscapeCharacters() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  String s = "".replaceAll("\\n","\\r\\n");
-              }
-              """,
-            """
-              class A {
-                  String s = "".replace("\\n","\\r\\n");
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    String s = "".replaceAll("\\n","\\r\\n");
+                                }
+                                """,
+                        """
+                                class A {
+                                    String s = "".replace("\\n","\\r\\n");
+                                }
+                                """
+                )
         );
     }
 
@@ -84,23 +84,23 @@ class UseStringReplaceTest implements RewriteTest {
     @Test
     void replaceAllContainsEscapedQuotes() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public String method(String input) {
-                      return input.replaceAll("\\"test\\"\\"", "");
-                  }
-              }
-              """,
-            """
-              class Test {
-                  public String method(String input) {
-                      return input.replace("\\"test\\"\\"", "");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    public String method(String input) {
+                                        return input.replaceAll("\\"test\\"\\"", "");
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    public String method(String input) {
+                                        return input.replace("\\"test\\"\\"", "");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -108,25 +108,25 @@ class UseStringReplaceTest implements RewriteTest {
     @Test
     void replaceAllReplacedByReplaceWithSpecialCharacters() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public void method() {
-                      String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
-                      String newText = someText.replaceAll("Bob is\\\\.", "It's");
-                  }
-              }
-              """,
-            """
-              class Test {
-                  public void method() {
-                      String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
-                      String newText = someText.replace("Bob is.", "It's");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    public void method() {
+                                        String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
+                                        String newText = someText.replaceAll("Bob is\\\\.", "It's");
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    public void method() {
+                                        String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
+                                        String newText = someText.replace("Bob is.", "It's");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -135,40 +135,40 @@ class UseStringReplaceTest implements RewriteTest {
     void equalsSignOnlyWhenSafeToReplace() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class A {
-                  String foo(String bar) {
-                      return bar.replaceAll("=","|");
-                  }
-              }
-              """,
-            """
-              class A {
-                  String foo(String bar) {
-                      return bar.replace("=","|");
-                  }
-              }
-              """
-          ),
-          java(
-            """
-              class B {
-                  String foo(String bar) {
-                      return bar.replaceAll("(?=x)", "#");
-                  }
-              }
-              """
-          ),
-          java(
-            """
-              class C {
-                  String foo(String bar) {
-                      return bar.replaceAll("(?<=x)", "#");
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class A {
+                                    String foo(String bar) {
+                                        return bar.replaceAll("=","|");
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    String foo(String bar) {
+                                        return bar.replace("=","|");
+                                    }
+                                }
+                                """
+                ),
+                java(
+                        """
+                                class B {
+                                    String foo(String bar) {
+                                        return bar.replaceAll("(?=x)", "#");
+                                    }
+                                }
+                                """
+                ),
+                java(
+                        """
+                                class C {
+                                    String foo(String bar) {
+                                        return bar.replaceAll("(?<=x)", "#");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -179,17 +179,17 @@ class UseStringReplaceTest implements RewriteTest {
         @Test
         void replaceAllUnchanged() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      public void method() {
-                          String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
-                          String newText = someText.replaceAll("\\\\w*\\\\sis", "It's");
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        public void method() {
+                                            String someText = "Bob is a Bird... Bob is a Plane... Bob is Superman!";
+                                            String newText = someText.replaceAll("\\\\w*\\\\sis", "It's");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -198,16 +198,16 @@ class UseStringReplaceTest implements RewriteTest {
         @Test
         void replaceAllUnchangedIfBackslashInReplacementString() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                    public String method() {
-                      return "abc".replaceAll("b", "\\\\\\\\\\\\\\\\");
-                    }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                      public String method() {
+                                        return "abc".replaceAll("b", "\\\\\\\\\\\\\\\\");
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -216,21 +216,21 @@ class UseStringReplaceTest implements RewriteTest {
         @Test
         void replaceAllUnchangedIfDollarInReplacementString() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                    public String method1() {
-                      return "abc".replaceAll("b", "$0");
-                    }
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                      public String method1() {
+                                        return "abc".replaceAll("b", "$0");
+                                      }
 
-                    public String method2() {
-                      String s = "$0";
-                      return "abc".replaceAll("b", s);
-                    }
-                  }
-                  """
-              )
+                                      public String method2() {
+                                        String s = "$0";
+                                        return "abc".replaceAll("b", s);
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
     }

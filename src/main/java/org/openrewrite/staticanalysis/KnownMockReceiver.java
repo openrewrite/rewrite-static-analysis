@@ -97,7 +97,7 @@ final class KnownMockReceiver {
                         if (symbol != null) {
                             for (J.Annotation annotation : declarations.getLeadingAnnotations()) {
                                 if (TypeUtils.isOfClassType(annotation.getType(), "org.mockito.Mock") ||
-                                    TypeUtils.isOfClassType(annotation.getType(), "org.mockito.Spy")) {
+                                        TypeUtils.isOfClassType(annotation.getType(), "org.mockito.Spy")) {
                                     mocks.add(symbol);
                                 }
                             }
@@ -175,7 +175,7 @@ final class KnownMockReceiver {
             return false;
         }
         if (!"Mock".equals(name) && !"Stub".equals(name) && !"Spy".equals(name) &&
-            !"GroovyMock".equals(name) && !"GroovyStub".equals(name) && !"GroovySpy".equals(name)) {
+                !"GroovyMock".equals(name) && !"GroovyStub".equals(name) && !"GroovySpy".equals(name)) {
             return false;
         }
         J.ClassDeclaration enclosing = cursor.firstEnclosing(J.ClassDeclaration.class);
@@ -190,7 +190,7 @@ final class KnownMockReceiver {
         }
         String parent = qualifiedType(enclosing.getExtends().getType());
         return "spock.lang.Specification".equals(parent) || "spock.mock.MockingApi".equals(parent) ||
-               TypeUtils.isAssignableTo("spock.mock.MockingApi", enclosing.getExtends().getType());
+                TypeUtils.isAssignableTo("spock.mock.MockingApi", enclosing.getExtends().getType());
     }
 
     private String qualifiedType(@Nullable JavaType type) {
@@ -218,8 +218,8 @@ final class KnownMockReceiver {
         if (expression instanceof J.Identifier) {
             identifier = (J.Identifier) expression;
         } else if (expression instanceof J.FieldAccess &&
-                   ((J.FieldAccess) expression).getTarget() instanceof J.Identifier &&
-                   "this".equals(((J.Identifier) ((J.FieldAccess) expression).getTarget()).getSimpleName())) {
+                ((J.FieldAccess) expression).getTarget() instanceof J.Identifier &&
+                "this".equals(((J.Identifier) ((J.FieldAccess) expression).getTarget()).getSimpleName())) {
             identifier = ((J.FieldAccess) expression).getName();
             fieldOnly = true;
         } else {

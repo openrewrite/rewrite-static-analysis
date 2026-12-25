@@ -32,49 +32,50 @@ class EmptyBlockKotlinEvaluationTest implements RewriteTest {
     @DocumentExample
     @Test
     void removeEmptyLiteralCondition() {
-        rewriteRun( kotlin(
-            """
-            fun check() {
-                if (true) {
-                    // Intentionally empty.
-                }
-                println("done")
-            }
-            """,
-            """
-            fun check() {
-                println("done")
-            }
-            """ ));
+        rewriteRun(kotlin(
+                """
+                        fun check() {
+                            if (true) {
+                                // Intentionally empty.
+                            }
+                            println("done")
+                        }
+                        """,
+                """
+                        fun check() {
+                            println("done")
+                        }
+                        """));
     }
+
     @Test
     void preserveNullablePreferenceAssertion() {
-        rewriteRun( kotlin(
-            """
-            class Preference(val key: String)
-            fun click(preference: Preference, downloadFolderPref: Preference?): Boolean {
-                if (preference.key == downloadFolderPref!!.key) {
-                    // Feature not implemented yet.
-                }
-                return false
-            }
-            """ ));
+        rewriteRun(kotlin(
+                """
+                        class Preference(val key: String)
+                        fun click(preference: Preference, downloadFolderPref: Preference?): Boolean {
+                            if (preference.key == downloadFolderPref!!.key) {
+                                // Feature not implemented yet.
+                            }
+                            return false
+                        }
+                        """));
     }
 
     @Test
     void preservePropertyGetterEvaluation() {
-        rewriteRun( kotlin(
-            """
-            class State {
-                var reads = 0
-                val enabled: Boolean
-                    get() { reads++; return true }
-                fun check() {
-                    if (enabled) {
-                        // Intentionally empty.
-                    }
-                }
-            }
-            """ ));
+        rewriteRun(kotlin(
+                """
+                        class State {
+                            var reads = 0
+                            val enabled: Boolean
+                                get() { reads++; return true }
+                            fun check() {
+                                if (enabled) {
+                                    // Intentionally empty.
+                                }
+                            }
+                        }
+                        """));
     }
 }

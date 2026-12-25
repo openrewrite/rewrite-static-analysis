@@ -92,7 +92,7 @@ public class UnwrapElseAfterReturn extends Recipe {
             }
 
             private List<Statement> flatten(J.If blockIf, J.If tailIf, Statement tailElse, Space end,
-                                            AtomicReference<@Nullable Space> blockEnd, J.If ifWithoutElse) {
+                    AtomicReference<@Nullable Space> blockEnd, J.If ifWithoutElse) {
                 Space elsePrefix = tailIf.getElsePart().getPrefix();
                 String ifWhitespace = blockIf.getPrefix().getWhitespace();
                 String statementIndent = ifWhitespace.substring(Math.max(0, ifWhitespace.lastIndexOf('\n')));

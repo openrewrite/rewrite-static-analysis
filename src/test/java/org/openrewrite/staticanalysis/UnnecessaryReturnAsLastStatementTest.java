@@ -34,23 +34,23 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
     void simpleReturn() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Hello {
-                  void world() {
-                      System.out.println("Hello world");
-                      return;
-                  }
-              }
-              """,
-            """
-              class Hello {
-                  void world() {
-                      System.out.println("Hello world");
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Hello {
+                                    void world() {
+                                        System.out.println("Hello world");
+                                        return;
+                                    }
+                                }
+                                """,
+                        """
+                                class Hello {
+                                    void world() {
+                                        System.out.println("Hello world");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -58,32 +58,32 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
     void ifBranches() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                        System.out.println("Positive");
-                        return;
-                      } else {
-                        System.out.println("Zero or negative");
-                        return;
-                      }
-                  }
-              }
-              """,
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                        System.out.println("Positive");
-                      } else {
-                        System.out.println("Zero or negative");
-                      }
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                          System.out.println("Positive");
+                                          return;
+                                        } else {
+                                          System.out.println("Zero or negative");
+                                          return;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                          System.out.println("Positive");
+                                        } else {
+                                          System.out.println("Zero or negative");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -91,27 +91,27 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
     void ifWithoutElse() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                        System.out.println("Positive");
-                        return;
-                      }
-                  }
-              }
-              """,
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                        System.out.println("Positive");
-                      }
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                          System.out.println("Positive");
+                                          return;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                          System.out.println("Positive");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -119,37 +119,37 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
     void ifElseIf() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                        System.out.println("Positive");
-                        return;
-                      } else if (i == 0) {
-                        System.out.println("Zero");
-                        return;
-                      } else {
-                        System.out.println("Negative");
-                        return;
-                      }
-                  }
-              }
-              """,
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                        System.out.println("Positive");
-                      } else if (i == 0) {
-                        System.out.println("Zero");
-                      } else {
-                        System.out.println("Negative");
-                      }
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                          System.out.println("Positive");
+                                          return;
+                                        } else if (i == 0) {
+                                          System.out.println("Zero");
+                                          return;
+                                        } else {
+                                          System.out.println("Negative");
+                                          return;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                          System.out.println("Positive");
+                                        } else if (i == 0) {
+                                          System.out.println("Zero");
+                                        } else {
+                                          System.out.println("Negative");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -157,27 +157,27 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
     void elseWithJustAReturnStatement() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                        System.out.println("Positive");
-                        return;
-                      } else return;
-                  }
-              }
-              """,
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                        System.out.println("Positive");
-                      }
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                          System.out.println("Positive");
+                                          return;
+                                        } else return;
+                                    }
+                                }
+                                """,
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                          System.out.println("Positive");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -185,27 +185,27 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
     void ifThenBeingJustAReturnStatement() {
         //language=java
         rewriteRun(
-          java(
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i == 436) return; else {
-                        System.out.println("I don't like it");
-                        return;
-                      }
-                  }
-              }
-              """,
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i == 436) return; else {
-                        System.out.println("I don't like it");
-                      }
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i == 436) return; else {
+                                          System.out.println("I don't like it");
+                                          return;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i == 436) return; else {
+                                          System.out.println("I don't like it");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -213,155 +213,155 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
     void newClass() {
         //language=java
         rewriteRun(
-          java(
-            """
-              import java.util.concurrent.Callable;
-              class Hello {
-                      Callable<String> callable = new Callable<>() {
-                          @Override
-                          public String call() throws Exception {
-                              otherMethod();
-                              return "success";
-                          }
-                          private void otherMethod() {
-                              return;
-                          }
-                      };
-              }
-              """,
-            """
-              import java.util.concurrent.Callable;
-              class Hello {
-                      Callable<String> callable = new Callable<>() {
-                          @Override
-                          public String call() throws Exception {
-                              otherMethod();
-                              return "success";
-                          }
-                          private void otherMethod() {
-                          }
-                      };
-              }
-              """
-          )
+                java(
+                        """
+                                import java.util.concurrent.Callable;
+                                class Hello {
+                                        Callable<String> callable = new Callable<>() {
+                                            @Override
+                                            public String call() throws Exception {
+                                                otherMethod();
+                                                return "success";
+                                            }
+                                            private void otherMethod() {
+                                                return;
+                                            }
+                                        };
+                                }
+                                """,
+                        """
+                                import java.util.concurrent.Callable;
+                                class Hello {
+                                        Callable<String> callable = new Callable<>() {
+                                            @Override
+                                            public String call() throws Exception {
+                                                otherMethod();
+                                                return "success";
+                                            }
+                                            private void otherMethod() {
+                                            }
+                                        };
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepCommentsOfRemovedReturn() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                          System.out.println("positive");
-                          // done
-                          return;
-                      }
-                      System.out.println("Hello world");
-                      /* nothing left */
-                      return;
-                  }
-              }
-              """,
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                          System.out.println("positive");
-                          // done
-                          return;
-                      }
-                      System.out.println("Hello world");
-                      /* nothing left */
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                            System.out.println("positive");
+                                            // done
+                                            return;
+                                        }
+                                        System.out.println("Hello world");
+                                        /* nothing left */
+                                        return;
+                                    }
+                                }
+                                """,
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                            System.out.println("positive");
+                                            // done
+                                            return;
+                                        }
+                                        System.out.println("Hello world");
+                                        /* nothing left */
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepCommentsOfRemovedReturnInLastIf() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                          System.out.println("positive");
-                          // done
-                          return;
-                      }
-                  }
-              }
-              """,
-            """
-              class Hello {
-                  void world(int i) {
-                      if (i > 0) {
-                          System.out.println("positive");
-                          // done
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                            System.out.println("positive");
+                                            // done
+                                            return;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Hello {
+                                    void world(int i) {
+                                        if (i > 0) {
+                                            System.out.println("positive");
+                                            // done
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepCommentsBeforeAndAfterRemovedReturn() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Hello {
-                  void world() {
-                      System.out.println("Hello world");
-                      // nothing left
-                      return; // trailing
-                  }
-              }
-              """,
-            """
-              class Hello {
-                  void world() {
-                      System.out.println("Hello world");
-                      // nothing left
-                      // trailing
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Hello {
+                                    void world() {
+                                        System.out.println("Hello world");
+                                        // nothing left
+                                        return; // trailing
+                                    }
+                                }
+                                """,
+                        """
+                                class Hello {
+                                    void world() {
+                                        System.out.println("Hello world");
+                                        // nothing left
+                                        // trailing
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepTrailingCommentsOfPreviousStatementAndRemovedReturn() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Hello {
-                  void world() {
-                      System.out.println("Hello world"); // printed
-                      return; // trailing
-                  }
-              }
-              """,
-            """
-              class Hello {
-                  void world() {
-                      System.out.println("Hello world"); // printed
-                      // trailing
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Hello {
+                                    void world() {
+                                        System.out.println("Hello world"); // printed
+                                        return; // trailing
+                                    }
+                                }
+                                """,
+                        """
+                                class Hello {
+                                    void world() {
+                                        System.out.println("Hello world"); // printed
+                                        // trailing
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -372,21 +372,21 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
         void ifIsNotTheLast() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  class Hello {
-                      void world(int i) {
-                          if (i > 0) {
-                            System.out.println("Positive");
-                            return;
-                          } else {
-                            System.out.println("Zero or negative");
-                          }
-                          System.out.println("Some extra logic");
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Hello {
+                                        void world(int i) {
+                                            if (i > 0) {
+                                              System.out.println("Positive");
+                                              return;
+                                            } else {
+                                              System.out.println("Zero or negative");
+                                            }
+                                            System.out.println("Some extra logic");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -394,15 +394,15 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
         void notChangingNonVoidMethods() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  class Hello {
-                      int world(int i) {
-                          return i + 436;
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Hello {
+                                        int world(int i) {
+                                            return i + 436;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -410,15 +410,15 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
         void notChangingLambdas() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  class Hello {
-                    java.util.function.Consumer<Integer> c = i -> {
-                        return;
-                    };
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Hello {
+                                      java.util.function.Consumer<Integer> c = i -> {
+                                          return;
+                                      };
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -426,17 +426,17 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
         void notChangingLoops() {
             //language=java
             rewriteRun(
-              java(
-                """
-                  class Main {
-                    public static void main(String[] argv) {
-                      while (true) {
-                          return;
-                      }
-                    }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Main {
+                                      public static void main(String[] argv) {
+                                        while (true) {
+                                            return;
+                                        }
+                                      }
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -32,39 +32,39 @@ class EmptyBlockJavaUnboxingTest implements RewriteTest {
     @Test
     void preservePrimitiveInvocationWhileRemovingEmptyIf() {
         rewriteRun(java(
-          """
-            import java.util.function.BooleanSupplier;
-            class A {
-                void direct(BooleanSupplier value) {
-                    if (value.getAsBoolean()) {}
-                }
-            }
-            """,
-          """
-            import java.util.function.BooleanSupplier;
-            class A {
-                void direct(BooleanSupplier value) {
-                    value.getAsBoolean();
-                }
-            }
-            """
+                """
+                        import java.util.function.BooleanSupplier;
+                        class A {
+                            void direct(BooleanSupplier value) {
+                                if (value.getAsBoolean()) {}
+                            }
+                        }
+                        """,
+                """
+                        import java.util.function.BooleanSupplier;
+                        class A {
+                            void direct(BooleanSupplier value) {
+                                value.getAsBoolean();
+                            }
+                        }
+                        """
         ));
     }
 
     @Test
     void preserveBooleanUnboxing() {
         rewriteRun(java(
-          """
-            import java.util.Map;
-            class A {
-                void direct(Map<String, Boolean> values) {
-                    if (values.get("required")) {}
-                }
-                void compound(Boolean flag) {
-                    if (flag && true) {}
-                }
-            }
-            """
+                """
+                        import java.util.Map;
+                        class A {
+                            void direct(Map<String, Boolean> values) {
+                                if (values.get("required")) {}
+                            }
+                            void compound(Boolean flag) {
+                                if (flag && true) {}
+                            }
+                        }
+                        """
         ));
     }
 }

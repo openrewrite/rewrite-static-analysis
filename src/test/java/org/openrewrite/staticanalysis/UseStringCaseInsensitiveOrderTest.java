@@ -34,83 +34,83 @@ class UseStringCaseInsensitiveOrderTest implements RewriteTest {
     @Test
     void lambdaRewrites() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void m(List<String> names) {
-                      names.sort((a, b) -> a.compareToIgnoreCase(b));
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    void m(List<String> names) {
+                                        names.sort((a, b) -> a.compareToIgnoreCase(b));
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void m(List<String> names) {
-                      names.sort(String.CASE_INSENSITIVE_ORDER);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void m(List<String> names) {
+                                        names.sort(String.CASE_INSENSITIVE_ORDER);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodReferenceRewrites() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void m(List<String> names) {
-                      names.sort(String::compareToIgnoreCase);
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    void m(List<String> names) {
+                                        names.sort(String::compareToIgnoreCase);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void m(List<String> names) {
-                      names.sort(String.CASE_INSENSITIVE_ORDER);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void m(List<String> names) {
+                                        names.sort(String.CASE_INSENSITIVE_ORDER);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void wrappedInNullsFirst() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Comparator;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.Comparator;
+                                import java.util.List;
 
-              class Test {
-                  void m(List<String> names) {
-                      names.sort(Comparator.nullsFirst((a, b) -> a.compareToIgnoreCase(b)));
-                  }
-              }
-              """,
-            """
-              import java.util.Comparator;
-              import java.util.List;
+                                class Test {
+                                    void m(List<String> names) {
+                                        names.sort(Comparator.nullsFirst((a, b) -> a.compareToIgnoreCase(b)));
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Comparator;
+                                import java.util.List;
 
-              class Test {
-                  void m(List<String> names) {
-                      names.sort(Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER));
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void m(List<String> names) {
+                                        names.sort(Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -120,18 +120,18 @@ class UseStringCaseInsensitiveOrderTest implements RewriteTest {
         @Test
         void reverseOrderUnchanged() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.List;
 
-                  class Test {
-                      void m(List<String> names) {
-                          names.sort((a, b) -> b.compareToIgnoreCase(a));
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void m(List<String> names) {
+                                            names.sort((a, b) -> b.compareToIgnoreCase(a));
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -139,34 +139,34 @@ class UseStringCaseInsensitiveOrderTest implements RewriteTest {
         void toLowerCaseCompareUnchanged() {
             // Locale-aware case folding differs from the locale-insensitive String.CASE_INSENSITIVE_ORDER
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.List;
 
-                  class Test {
-                      void m(List<String> names) {
-                          names.sort((a, b) -> a.toLowerCase().compareTo(b.toLowerCase()));
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void m(List<String> names) {
+                                            names.sort((a, b) -> a.toLowerCase().compareTo(b.toLowerCase()));
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void nonComparatorContextUnchanged() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.function.BiFunction;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.function.BiFunction;
 
-                  class Test {
-                      BiFunction<String, String, Integer> cmp = (a, b) -> a.compareToIgnoreCase(b);
-                  }
-                  """
-              )
+                                    class Test {
+                                        BiFunction<String, String, Integer> cmp = (a, b) -> a.compareToIgnoreCase(b);
+                                    }
+                                    """
+                    )
             );
         }
     }

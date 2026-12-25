@@ -39,24 +39,24 @@ class JavascriptFileCheckerTest {
         ClassLoader parent = getClass().getClassLoader();
         URL source = Class.forName(checkerName, false, parent).getProtectionDomain().getCodeSource().getLocation();
         JS.CompilationUnit file = new JS.CompilationUnit(randomId(), Space.EMPTY, Markers.EMPTY,
-          Path.of("example.ts"), null, "UTF-8", false, null, emptyList(), emptyList(), Space.EMPTY);
+                Path.of("example.ts"), null, "UTF-8", false, null, emptyList(), emptyList(), Space.EMPTY);
         ClassLoader previous = Thread.currentThread().getContextClassLoader();
         try (URLClassLoader isolated = new URLClassLoader(new URL[]{source}, parent) {
-            @Override
-            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-                if (!checkerName.equals(name)) {
-                    return super.loadClass(name, resolve);
-                }
-                Class<?> loaded = findLoadedClass(name);
-                if (loaded == null) {
-                    loaded = findClass(name);
-                }
-                if (resolve) {
-                    resolveClass(loaded);
-                }
-                return loaded;
-            }
-        }) {
+                 @Override
+                 protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                     if (!checkerName.equals(name)) {
+                         return super.loadClass(name, resolve);
+                     }
+                     Class<?> loaded = findLoadedClass(name);
+                     if (loaded == null) {
+                         loaded = findClass(name);
+                     }
+                     if (resolve) {
+                         resolveClass(loaded);
+                     }
+                     return loaded;
+                 }
+             }) {
             Thread.currentThread().setContextClassLoader(new ClassLoader(parent) {
                 @Override
                 protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {

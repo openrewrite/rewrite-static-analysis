@@ -36,35 +36,35 @@ class ControlFlowIndentationTest implements RewriteTest {
     @Test
     void removesIndentationFromStatementAfterIfElse() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void test() {
-                      if(true) {
-                          foo();
-                      } else
-                          foo();
-                          foo();
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void test() {
+                                        if(true) {
+                                            foo();
+                                        } else
+                                            foo();
+                                            foo();
+                                    }
 
-                  static void foo(){}
-              }
-              """,
-            """
-              class A {
-                  void test() {
-                      if(true) {
-                          foo();
-                      } else
-                          foo();
-                      foo();
-                  }
+                                    static void foo(){}
+                                }
+                                """,
+                        """
+                                class A {
+                                    void test() {
+                                        if(true) {
+                                            foo();
+                                        } else
+                                            foo();
+                                        foo();
+                                    }
 
-                  static void foo(){}
-              }
-              """
-          )
+                                    static void foo(){}
+                                }
+                                """
+                )
         );
     }
 
@@ -73,39 +73,39 @@ class ControlFlowIndentationTest implements RewriteTest {
     @Test
     void removesIndentationFromStatementAroundIf() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void test() {
-                          foo(); // This should be left alone because it does not come after control flow
-                      if(true)
-                      foo();
-                          foo();
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void test() {
+                                            foo(); // This should be left alone because it does not come after control flow
+                                        if(true)
+                                        foo();
+                                            foo();
+                                    }
 
-                  static void foo() {
-                  // There's no control flow in this method body, so its indentation should remain untouched
-                              int a = 0;
-                          }
-              }
-              """,
-            """
-              class A {
-                  void test() {
-                          foo(); // This should be left alone because it does not come after control flow
-                      if(true)
-                          foo();
-                      foo();
-                  }
+                                    static void foo() {
+                                    // There's no control flow in this method body, so its indentation should remain untouched
+                                                int a = 0;
+                                            }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void test() {
+                                            foo(); // This should be left alone because it does not come after control flow
+                                        if(true)
+                                            foo();
+                                        foo();
+                                    }
 
-                  static void foo() {
-                  // There's no control flow in this method body, so its indentation should remain untouched
-                              int a = 0;
-                          }
-              }
-              """
-          )
+                                    static void foo() {
+                                    // There's no control flow in this method body, so its indentation should remain untouched
+                                                int a = 0;
+                                            }
+                                }
+                                """
+                )
         );
     }
 
@@ -113,62 +113,62 @@ class ControlFlowIndentationTest implements RewriteTest {
     @Test
     void leavesIndentationAloneWhenBlocksAreExplicit() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void test() {
-                      if(true) {
-                              foo();
-                      } else if(true) {
-                              foo();
-                      } else {
-                              foo();
-                      }
-                              foo();
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void test() {
+                                        if(true) {
+                                                foo();
+                                        } else if(true) {
+                                                foo();
+                                        } else {
+                                                foo();
+                                        }
+                                                foo();
+                                    }
 
-                  static void foo(){}
-              }
-              """
-          )
+                                    static void foo(){}
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void elseIf() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void test() {
-                      if(true){
-                          foo();
-                      } else if(false)
-                      foo();
-                      else {
-                          foo();
-                      }
-                  }
-                  static void foo(){}
-              }
-              """,
-            """
-              class A {
-                  void test() {
-                      if(true){
-                          foo();
-                      } else if(false)
-                          foo();
-                      else {
-                          foo();
-                      }
-                  }
-                  static void foo(){}
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void test() {
+                                        if(true){
+                                            foo();
+                                        } else if(false)
+                                        foo();
+                                        else {
+                                            foo();
+                                        }
+                                    }
+                                    static void foo(){}
+                                }
+                                """,
+                        """
+                                class A {
+                                    void test() {
+                                        if(true){
+                                            foo();
+                                        } else if(false)
+                                            foo();
+                                        else {
+                                            foo();
+                                        }
+                                    }
+                                    static void foo(){}
+                                }
+                                """
+                )
         );
     }
 
@@ -176,31 +176,31 @@ class ControlFlowIndentationTest implements RewriteTest {
     @Test
     void removesIndentationFromStatementAfterLoop() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void test(boolean running) {
-                      while(running)
-                          foo();
-                          foo();
-                  }
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void test(boolean running) {
+                                        while(running)
+                                            foo();
+                                            foo();
+                                    }
 
-                  static void foo(){}
-              }
-              """,
-            """
-              class A {
-                  void test(boolean running) {
-                      while(running)
-                          foo();
-                      foo();
-                  }
+                                    static void foo(){}
+                                }
+                                """,
+                        """
+                                class A {
+                                    void test(boolean running) {
+                                        while(running)
+                                            foo();
+                                        foo();
+                                    }
 
-                  static void foo(){}
-              }
-              """
-          )
+                                    static void foo(){}
+                                }
+                                """
+                )
         );
     }
 }

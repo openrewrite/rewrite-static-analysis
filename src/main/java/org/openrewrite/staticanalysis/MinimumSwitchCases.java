@@ -61,7 +61,7 @@ public class MinimumSwitchCases extends Recipe {
                 // Only Java/Groovy switch syntax and labels are supported by this lowering.
                 // Inspect the source root without optional language class linkage or marker dependence.
                 if (tree instanceof SourceFile && !(tree instanceof J.CompilationUnit) &&
-                    !tree.getClass().getName().startsWith("org.openrewrite.groovy.")) {
+                        !tree.getClass().getName().startsWith("org.openrewrite.groovy.")) {
                     stopAfterPreVisit();
                 }
                 if (PythonFileChecker.isPython(tree) || JavascriptFileChecker.isJavaScript(tree)) {
@@ -150,11 +150,11 @@ public class MinimumSwitchCases extends Recipe {
                                 }
                                 generatedIf = generatedIf
                                         .withElsePart(new J.If.Else(
-                                                        randomId(),
-                                                        Space.EMPTY,
-                                                        Markers.EMPTY,
-                                                        JRightPadded.build(elseBody)
-                                                )
+                                                randomId(),
+                                                Space.EMPTY,
+                                                Markers.EMPTY,
+                                                JRightPadded.build(elseBody)
+                                        )
                                         );
                             }
                             doAfterVisit(service(ImportService.class).shortenFullyQualifiedTypeReferencesIn(generatedIf));
@@ -241,7 +241,7 @@ public class MinimumSwitchCases extends Recipe {
                         for (J label : ((J.Case) statement).getCaseLabels()) {
                             // Null dispatch cannot use the String equals template.
                             if (!(label instanceof Expression) ||
-                                label instanceof J.Literal && ((J.Literal) label).getValue() == null) {
+                                    label instanceof J.Literal && ((J.Literal) label).getValue() == null) {
                                 return false;
                             }
                         }
@@ -257,25 +257,25 @@ public class MinimumSwitchCases extends Recipe {
                     Expression selector = switch_.getSelector().getTree();
                     // Removing a selector must preserve null checks and other possible exceptions.
                     if (getCursor().firstEnclosing(SourceFile.class) instanceof J.CompilationUnit &&
-                        !canDropDefaultSelector(selector)) {
+                            !canDropDefaultSelector(selector)) {
                         return false;
                     }
                     // Default-only lowering lifts colon-case statements into the enclosing block.
                     // Rule bodies live in getBody(), and local declarations need the switch's scope.
                     if (defaultCase.getType() == J.Case.Type.Rule ||
-                        defaultCase.getStatements().stream().anyMatch(s ->
-                                s instanceof J.VariableDeclarations || s instanceof J.ClassDeclaration)) {
+                            defaultCase.getStatements().stream().anyMatch(s ->
+                                    s instanceof J.VariableDeclarations || s instanceof J.ClassDeclaration)) {
                         return false;
                     }
                 }
                 boolean repeatedSelector = cases.size() == 2 && cases.stream()
                         .noneMatch(c -> isDefault((J.Case) c));
                 if ((defaultOnly || repeatedSelector) &&
-                    !switch_.getSelector().getTree().getSideEffects().isEmpty()) {
+                        !switch_.getSelector().getTree().getSideEffects().isEmpty()) {
                     return false;
                 }
                 return switch_.getCases().getStatements().stream()
-                               .reduce(0, (a, b) -> a + ((J.Case) b).getCaseLabels().size(), Integer::sum) < 3;
+                        .reduce(0, (a, b) -> a + ((J.Case) b).getCaseLabels().size(), Integer::sum) < 3;
             }
 
             private boolean canDropDefaultSelector(Expression selector) {
@@ -294,7 +294,7 @@ public class MinimumSwitchCases extends Recipe {
                 }
                 JavaType type = selector.getType();
                 return type == JavaType.Primitive.Byte || type == JavaType.Primitive.Short ||
-                       type == JavaType.Primitive.Int || type == JavaType.Primitive.Char;
+                        type == JavaType.Primitive.Int || type == JavaType.Primitive.Char;
             }
 
             private boolean hasUnresolvableCasePattern(J.Switch switch_) {
@@ -412,7 +412,7 @@ public class MinimumSwitchCases extends Recipe {
             private boolean switchesOnEnum(J.Switch switch_) {
                 JavaType selectorType = switch_.getSelector().getTree().getType();
                 if (selectorType instanceof JavaType.Class &&
-                       ((JavaType.Class) selectorType).getKind() == JavaType.Class.Kind.Enum) {
+                        ((JavaType.Class) selectorType).getKind() == JavaType.Class.Kind.Enum) {
                     return true;
                 }
 
@@ -425,7 +425,7 @@ public class MinimumSwitchCases extends Recipe {
                         if (pattern instanceof J.Identifier && !isDefault(aCase)) {
                             JavaType patternType = pattern.getType();
                             if (patternType instanceof JavaType.Class &&
-                                ((JavaType.Class) patternType).getKind() == JavaType.Class.Kind.Enum) {
+                                    ((JavaType.Class) patternType).getKind() == JavaType.Class.Kind.Enum) {
                                 return true;
                             }
                         }

@@ -40,242 +40,242 @@ class RemoveDuplicateConditionsTest implements RewriteTest {
     @Test
     void removeDuplicateElseIf() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x) {
-                      if (x > 0) {
-                          System.out.println("positive");
-                      } else if (x > 0) {
-                          System.out.println("also positive");
-                      } else {
-                          System.out.println("non-positive");
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(int x) {
-                      if (x > 0) {
-                          System.out.println("positive");
-                      } else {
-                          System.out.println("non-positive");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(int x) {
+                                        if (x > 0) {
+                                            System.out.println("positive");
+                                        } else if (x > 0) {
+                                            System.out.println("also positive");
+                                        } else {
+                                            System.out.println("non-positive");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(int x) {
+                                        if (x > 0) {
+                                            System.out.println("positive");
+                                        } else {
+                                            System.out.println("non-positive");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateInThreeBranchChain() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x) {
-                      if (x > 0) {
-                          System.out.println("first");
-                      } else if (x < 0) {
-                          System.out.println("second");
-                      } else if (x > 0) {
-                          System.out.println("duplicate");
-                      } else {
-                          System.out.println("default");
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(int x) {
-                      if (x > 0) {
-                          System.out.println("first");
-                      } else if (x < 0) {
-                          System.out.println("second");
-                      } else {
-                          System.out.println("default");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(int x) {
+                                        if (x > 0) {
+                                            System.out.println("first");
+                                        } else if (x < 0) {
+                                            System.out.println("second");
+                                        } else if (x > 0) {
+                                            System.out.println("duplicate");
+                                        } else {
+                                            System.out.println("default");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(int x) {
+                                        if (x > 0) {
+                                            System.out.println("first");
+                                        } else if (x < 0) {
+                                            System.out.println("second");
+                                        } else {
+                                            System.out.println("default");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateWithoutFinalElse() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int x) {
-                      if (x > 0) {
-                          System.out.println("first");
-                      } else if (x > 0) {
-                          System.out.println("duplicate");
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(int x) {
-                      if (x > 0) {
-                          System.out.println("first");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(int x) {
+                                        if (x > 0) {
+                                            System.out.println("first");
+                                        } else if (x > 0) {
+                                            System.out.println("duplicate");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(int x) {
+                                        if (x > 0) {
+                                            System.out.println("first");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateElseIfKotlin() {
         rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              fun test(x: Int) {
-                  if (x > 0) {
-                      println("positive")
-                  } else if (x > 0) {
-                      println("also positive")
-                  } else {
-                      println("non-positive")
-                  }
-              }
-              """,
-            """
-              fun test(x: Int) {
-                  if (x > 0) {
-                      println("positive")
-                  } else {
-                      println("non-positive")
-                  }
-              }
-              """
-          )
+                //language=kotlin
+                kotlin(
+                        """
+                                fun test(x: Int) {
+                                    if (x > 0) {
+                                        println("positive")
+                                    } else if (x > 0) {
+                                        println("also positive")
+                                    } else {
+                                        println("non-positive")
+                                    }
+                                }
+                                """,
+                        """
+                                fun test(x: Int) {
+                                    if (x > 0) {
+                                        println("positive")
+                                    } else {
+                                        println("non-positive")
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateElseIfGroovy() {
         rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              void test(int x) {
-                  if (x > 0) {
-                      println("positive")
-                  } else if (x > 0) {
-                      println("also positive")
-                  } else {
-                      println("non-positive")
-                  }
-              }
-              """,
-            """
-              void test(int x) {
-                  if (x > 0) {
-                      println("positive")
-                  } else {
-                      println("non-positive")
-                  }
-              }
-              """
-          )
+                //language=groovy
+                groovy(
+                        """
+                                void test(int x) {
+                                    if (x > 0) {
+                                        println("positive")
+                                    } else if (x > 0) {
+                                        println("also positive")
+                                    } else {
+                                        println("non-positive")
+                                    }
+                                }
+                                """,
+                        """
+                                void test(int x) {
+                                    if (x > 0) {
+                                        println("positive")
+                                    } else {
+                                        println("non-positive")
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateElseIfTypeScript() {
         rewriteRun(
-          //language=typescript
-          typescript(
-            """
-              function test(x: number) {
-                  if (x > 0) {
-                      f();
-                  } else if (x > 0) {
-                      g();
-                  } else {
-                      h();
-                  }
-              }
-              """,
-            """
-              function test(x: number) {
-                  if (x > 0) {
-                      f();
-                  } else {
-                      h();
-                  }
-              }
-              """
-          )
+                //language=typescript
+                typescript(
+                        """
+                                function test(x: number) {
+                                    if (x > 0) {
+                                        f();
+                                    } else if (x > 0) {
+                                        g();
+                                    } else {
+                                        h();
+                                    }
+                                }
+                                """,
+                        """
+                                function test(x: number) {
+                                    if (x > 0) {
+                                        f();
+                                    } else {
+                                        h();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateElseIfPython() {
         rewriteRun(
-          //language=python
-          python(
-            """
-              items = []
-              if items:
-                  print("has items")
-              elif items:
-                  print("never reached")
-              else:
-                  print("empty")
-              """,
-            """
-              items = []
-              if items:
-                  print("has items")
-              else:
-                  print("empty")
-              """
-          )
+                //language=python
+                python(
+                        """
+                                items = []
+                                if items:
+                                    print("has items")
+                                elif items:
+                                    print("never reached")
+                                else:
+                                    print("empty")
+                                """,
+                        """
+                                items = []
+                                if items:
+                                    print("has items")
+                                else:
+                                    print("empty")
+                                """
+                )
         );
     }
 
     @Test
     void removeDuplicateElseIfGo() {
         rewriteRun(
-          //language=go
-          go(
-            """
-              package main
+                //language=go
+                go(
+                        """
+                                package main
 
-              func deliveryStatus(paid bool, shipped bool) string {
-                  if paid {
-                      return "ready"
-                  } else if paid {
-                      return "duplicate"
-                  }
-                  return "waiting"
-              }
-              """,
-            """
-              package main
+                                func deliveryStatus(paid bool, shipped bool) string {
+                                    if paid {
+                                        return "ready"
+                                    } else if paid {
+                                        return "duplicate"
+                                    }
+                                    return "waiting"
+                                }
+                                """,
+                        """
+                                package main
 
-              func deliveryStatus(paid bool, shipped bool) string {
-                  if paid {
-                      return "ready"
-                  }
-                  return "waiting"
-              }
-              """
-          )
+                                func deliveryStatus(paid bool, shipped bool) string {
+                                    if paid {
+                                        return "ready"
+                                    }
+                                    return "waiting"
+                                }
+                                """
+                )
         );
     }
 
@@ -285,42 +285,42 @@ class RemoveDuplicateConditionsTest implements RewriteTest {
         @Test
         void doNotChangeDifferentConditions() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(int x) {
-                          if (x > 0) {
-                              System.out.println("positive");
-                          } else if (x < 0) {
-                              System.out.println("negative");
-                          } else {
-                              System.out.println("zero");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(int x) {
+                                            if (x > 0) {
+                                                System.out.println("positive");
+                                            } else if (x < 0) {
+                                                System.out.println("negative");
+                                            } else {
+                                                System.out.println("zero");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeSimpleIfElse() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test(boolean a) {
-                          if (a) {
-                              System.out.println("yes");
-                          } else {
-                              System.out.println("no");
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test(boolean a) {
+                                            if (a) {
+                                                System.out.println("yes");
+                                            } else {
+                                                System.out.println("no");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -328,60 +328,60 @@ class RemoveDuplicateConditionsTest implements RewriteTest {
         @Test
         void doNotChangeWhenConditionHasSideEffects() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int calls = 0;
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int calls = 0;
 
-                      boolean advance() {
-                          return calls++ == 1;
-                      }
+                                        boolean advance() {
+                                            return calls++ == 1;
+                                        }
 
-                      void p(String s) {
-                      }
+                                        void p(String s) {
+                                        }
 
-                      void test() {
-                          if (advance()) {
-                              p("a");
-                          } else if (advance()) {
-                              p("b");
-                          }
-                      }
-                  }
-                  """
-              )
+                                        void test() {
+                                            if (advance()) {
+                                                p("a");
+                                            } else if (advance()) {
+                                                p("b");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeDifferentRecordPatterns() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      record A(String s) {
-                      }
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        record A(String s) {
+                                        }
 
-                      record B(int n) {
-                      }
+                                        record B(int n) {
+                                        }
 
-                      void p(Object o) {
-                      }
+                                        void p(Object o) {
+                                        }
 
-                      void test(Object o) {
-                          if (o instanceof String str) {
-                              p(str);
-                          } else if (o instanceof A(String s)) {
-                              p(s);
-                          } else if (o instanceof B(int n)) {
-                              p(n);
-                          }
-                      }
-                  }
-                  """
-              )
+                                        void test(Object o) {
+                                            if (o instanceof String str) {
+                                                p(str);
+                                            } else if (o instanceof A(String s)) {
+                                                p(s);
+                                            } else if (o instanceof B(int n)) {
+                                                p(n);
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

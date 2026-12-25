@@ -54,20 +54,20 @@ public class UpperCaseLiteralSuffixes extends Recipe {
             public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
                 String valueSource = literal.getValueSource();
                 if (valueSource == null || valueSource.length() < 2 ||
-                    (literal.getType() != JavaType.Primitive.Int &&
-                     literal.getType() != JavaType.Primitive.Long &&
-                     literal.getType() != JavaType.Primitive.Double &&
-                     literal.getType() != JavaType.Primitive.Float)) {
+                        (literal.getType() != JavaType.Primitive.Int &&
+                                literal.getType() != JavaType.Primitive.Long &&
+                                literal.getType() != JavaType.Primitive.Double &&
+                                literal.getType() != JavaType.Primitive.Float)) {
                     return literal;
                 }
 
                 String upperValueSource;
                 if (valueSource.length() > 2 && valueSource.charAt(0) == '0' &&
-                    (valueSource.charAt(1) == 'x' || valueSource.charAt(1) == 'X')) {
+                        (valueSource.charAt(1) == 'x' || valueSource.charAt(1) == 'X')) {
                     upperValueSource = "0x" + valueSource.substring(2).toUpperCase(Locale.ROOT).replace('P', 'p');
                 } else {
                     upperValueSource = valueSource.substring(0, valueSource.length() - 1) +
-                                       valueSource.substring(valueSource.length() - 1).toUpperCase(Locale.ROOT);
+                            valueSource.substring(valueSource.length() - 1).toUpperCase(Locale.ROOT);
                 }
                 if (upperValueSource.equals(valueSource)) {
                     return literal;

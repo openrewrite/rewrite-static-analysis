@@ -26,15 +26,15 @@ import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 
 @SuppressWarnings({
-  "SizeReplaceableByIsEmpty",
-  "DuplicateCondition",
-  "ConstantConditions",
-  "ExcessiveRangeCheck",
-  "ConstantOnWrongSideOfComparison",
-  "StatementWithEmptyBody",
-  "BooleanMethodNameMustStartWithQuestion",
-  "PointlessBooleanExpression",
-  "Convert2MethodRef"
+        "SizeReplaceableByIsEmpty",
+        "DuplicateCondition",
+        "ConstantConditions",
+        "ExcessiveRangeCheck",
+        "ConstantOnWrongSideOfComparison",
+        "StatementWithEmptyBody",
+        "BooleanMethodNameMustStartWithQuestion",
+        "PointlessBooleanExpression",
+        "Convert2MethodRef"
 })
 class IsEmptyCallOnMapsTest implements RewriteTest {
 
@@ -47,251 +47,252 @@ class IsEmptyCallOnMapsTest implements RewriteTest {
     @Test
     void mapWithNullGuard() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Map;
+                //language=java
+                java(
+                        """
+                                import java.util.Map;
 
-              class Test {
-                  boolean empty(Map<String, String> map) {
-                      return map == null || map.size() == 0;
-                  }
-              }
-              """,
-            """
-              import java.util.Map;
+                                class Test {
+                                    boolean empty(Map<String, String> map) {
+                                        return map == null || map.size() == 0;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Map;
 
-              class Test {
-                  boolean empty(Map<String, String> map) {
-                      return map == null || map.isEmpty();
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    boolean empty(Map<String, String> map) {
+                                        return map == null || map.isEmpty();
+                                    }
+                                }
+                                """
+                )
         );
     }
+
     @ParameterizedTest
     @ValueSource(strings = {"size() == 0", "this.size() < 1", "0 == size()"})
     void retainIsEmptyImplementation(String comparison) {
         rewriteRun(
-          java(
-            """
-              class Test extends java.util.AbstractMap<String, String> {
-                  public java.util.Set<java.util.Map.Entry<String, String>> entrySet() { return java.util.Collections.emptySet(); }
-                  public int size() { return 0; }
-                  @Override
-                  public boolean isEmpty() { return %s; }
-              }
-              """.formatted(comparison)
-          )
+                java(
+                        """
+                                class Test extends java.util.AbstractMap<String, String> {
+                                    public java.util.Set<java.util.Map.Entry<String, String>> entrySet() { return java.util.Collections.emptySet(); }
+                                    public int size() { return 0; }
+                                    @Override
+                                    public boolean isEmpty() { return %s; }
+                                }
+                                """.formatted(comparison)
+                )
         );
     }
 
     @Test
     void comparisonWithZero() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Map;
+                //language=java
+                java(
+                        """
+                                import java.util.Map;
 
-              class Test {
-                  static void method(Map<String, String> map) {
-                      if (map.size() == 0 || 0 == map.size()) {
-                          // empty body
-                      } else if (map.size() != 0 || 0 != map.size()) {
-                          // empty body
-                      } else if (map.size() > 0 || map.size() < 0) {
-                          // empty body
-                      } else if (0 < map.size() || 0 > map.size()) {
-                          // empty body
-                      }
-                  }
-              }
-              """,
-            """
-              import java.util.Map;
+                                class Test {
+                                    static void method(Map<String, String> map) {
+                                        if (map.size() == 0 || 0 == map.size()) {
+                                            // empty body
+                                        } else if (map.size() != 0 || 0 != map.size()) {
+                                            // empty body
+                                        } else if (map.size() > 0 || map.size() < 0) {
+                                            // empty body
+                                        } else if (0 < map.size() || 0 > map.size()) {
+                                            // empty body
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Map;
 
-              class Test {
-                  static void method(Map<String, String> map) {
-                      if (map.isEmpty() || map.isEmpty()) {
-                          // empty body
-                      } else if (!map.isEmpty() || !map.isEmpty()) {
-                          // empty body
-                      } else if (!map.isEmpty() || map.size() < 0) {
-                          // empty body
-                      } else if (!map.isEmpty() || 0 > map.size()) {
-                          // empty body
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void method(Map<String, String> map) {
+                                        if (map.isEmpty() || map.isEmpty()) {
+                                            // empty body
+                                        } else if (!map.isEmpty() || !map.isEmpty()) {
+                                            // empty body
+                                        } else if (!map.isEmpty() || map.size() < 0) {
+                                            // empty body
+                                        } else if (!map.isEmpty() || 0 > map.size()) {
+                                            // empty body
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void comparisonWithOne() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Map;
+                //language=java
+                java(
+                        """
+                                import java.util.Map;
 
-              class Test {
-                  static void method(Map<String, String> map) {
-                      if (map.size() < 1 || 1 > map.size()) {
-                          // empty body
-                      } else if (map.size() > 1 || 1 < map.size()) {
-                          // empty body
-                      } else if (map.size() >= 1 || 1 <= map.size()) {
-                          // empty body
-                      } else if (map.size() <= 1 || 1 >= map.size()) {
-                          // empty body
-                      }
-                  }
-              }
-              """,
-            """
-              import java.util.Map;
+                                class Test {
+                                    static void method(Map<String, String> map) {
+                                        if (map.size() < 1 || 1 > map.size()) {
+                                            // empty body
+                                        } else if (map.size() > 1 || 1 < map.size()) {
+                                            // empty body
+                                        } else if (map.size() >= 1 || 1 <= map.size()) {
+                                            // empty body
+                                        } else if (map.size() <= 1 || 1 >= map.size()) {
+                                            // empty body
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Map;
 
-              class Test {
-                  static void method(Map<String, String> map) {
-                      if (map.isEmpty() || map.isEmpty()) {
-                          // empty body
-                      } else if (map.size() > 1 || 1 < map.size()) {
-                          // empty body
-                      } else if (!map.isEmpty() || !map.isEmpty()) {
-                          // empty body
-                      } else if (map.size() <= 1 || 1 >= map.size()) {
-                          // empty body
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void method(Map<String, String> map) {
+                                        if (map.isEmpty() || map.isEmpty()) {
+                                            // empty body
+                                        } else if (map.size() > 1 || 1 < map.size()) {
+                                            // empty body
+                                        } else if (!map.isEmpty() || !map.isEmpty()) {
+                                            // empty body
+                                        } else if (map.size() <= 1 || 1 >= map.size()) {
+                                            // empty body
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void sizeOnMapImplementation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.HashMap;
+                //language=java
+                java(
+                        """
+                                import java.util.HashMap;
 
-              class Test extends HashMap<String, String> {
-                  boolean empty() {
-                      return size() == 0 && this.size() == 0;
-                  }
+                                class Test extends HashMap<String, String> {
+                                    boolean empty() {
+                                        return size() == 0 && this.size() == 0;
+                                    }
 
-                  boolean nonEmpty() {
-                      return size() != 0;
-                  }
-              }
-              """,
-            """
-              import java.util.HashMap;
+                                    boolean nonEmpty() {
+                                        return size() != 0;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.HashMap;
 
-              class Test extends HashMap<String, String> {
-                  boolean empty() {
-                      return isEmpty() && this.isEmpty();
-                  }
+                                class Test extends HashMap<String, String> {
+                                    boolean empty() {
+                                        return isEmpty() && this.isEmpty();
+                                    }
 
-                  boolean nonEmpty() {
-                      return !isEmpty();
-                  }
-              }
-              """
-          )
+                                    boolean nonEmpty() {
+                                        return !isEmpty();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void mapSubtypesAndMethodResults() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Map;
-              import java.util.SortedMap;
-              import java.util.concurrent.ConcurrentMap;
+                //language=java
+                java(
+                        """
+                                import java.util.Map;
+                                import java.util.SortedMap;
+                                import java.util.concurrent.ConcurrentMap;
 
-              class Test {
-                  boolean test(SortedMap<String, String> sorted, ConcurrentMap<String, String> concurrent, Map raw) {
-                      return sorted.size() > 0 && concurrent.size() == 0 && raw.size() != 0 && map().size() < 1;
-                  }
+                                class Test {
+                                    boolean test(SortedMap<String, String> sorted, ConcurrentMap<String, String> concurrent, Map raw) {
+                                        return sorted.size() > 0 && concurrent.size() == 0 && raw.size() != 0 && map().size() < 1;
+                                    }
 
-                  Map<String, String> map() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import java.util.Map;
-              import java.util.SortedMap;
-              import java.util.concurrent.ConcurrentMap;
+                                    Map<String, String> map() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Map;
+                                import java.util.SortedMap;
+                                import java.util.concurrent.ConcurrentMap;
 
-              class Test {
-                  boolean test(SortedMap<String, String> sorted, ConcurrentMap<String, String> concurrent, Map raw) {
-                      return !sorted.isEmpty() && concurrent.isEmpty() && !raw.isEmpty() && map().isEmpty();
-                  }
+                                class Test {
+                                    boolean test(SortedMap<String, String> sorted, ConcurrentMap<String, String> concurrent, Map raw) {
+                                        return !sorted.isEmpty() && concurrent.isEmpty() && !raw.isEmpty() && map().isEmpty();
+                                    }
 
-                  Map<String, String> map() {
-                      return null;
-                  }
-              }
-              """
-          )
+                                    Map<String, String> map() {
+                                        return null;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void groovyMap() {
         rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              class Test {
-                  boolean empty(Map<String, String> map) {
-                      return map.size() == 0
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean empty(Map<String, String> map) {
-                      return map.isEmpty()
-                  }
-              }
-              """
-          )
+                //language=groovy
+                groovy(
+                        """
+                                class Test {
+                                    boolean empty(Map<String, String> map) {
+                                        return map.size() == 0
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean empty(Map<String, String> map) {
+                                        return map.isEmpty()
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeUnrelatedSizeOrExactMapSize() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.Map;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
+                                import java.util.Map;
 
-              class Test {
-                  boolean test(Map<String, String> map, List<String> list, Other other) {
-                      return map.size() == 1 || map.size() == 2 || other.size() == 0 || list.size() == 0;
-                  }
-              }
+                                class Test {
+                                    boolean test(Map<String, String> map, List<String> list, Other other) {
+                                        return map.size() == 1 || map.size() == 2 || other.size() == 0 || list.size() == 0;
+                                    }
+                                }
 
-              class Other {
-                  int size() {
-                      return 0;
-                  }
-              }
-              """
-          )
+                                class Other {
+                                    int size() {
+                                        return 0;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

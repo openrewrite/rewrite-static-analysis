@@ -33,79 +33,79 @@ class IndexOfShouldNotCompareGreaterThanZeroTest implements RewriteTest {
     @Test
     void indexOfOnList() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static boolean hasIndex(List<String> strList, String str) {
-                      if (strList.indexOf(str) > 0) {
-                      }
-                      return strList.indexOf(str) > 0;
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    static boolean hasIndex(List<String> strList, String str) {
+                                        if (strList.indexOf(str) > 0) {
+                                        }
+                                        return strList.indexOf(str) > 0;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static boolean hasIndex(List<String> strList, String str) {
-                      if (strList.indexOf(str) >= 1) {
-                      }
-                      return strList.indexOf(str) >= 1;
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static boolean hasIndex(List<String> strList, String str) {
+                                        if (strList.indexOf(str) >= 1) {
+                                        }
+                                        return strList.indexOf(str) >= 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void indexOfOnString() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  static boolean hasIndex(String str) {
-                      if (str.indexOf("str") > 0) {
-                      }
-                      return str.indexOf("str") > 0;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  static boolean hasIndex(String str) {
-                      if (str.indexOf("str") >= 1) {
-                      }
-                      return str.indexOf("str") >= 1;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    static boolean hasIndex(String str) {
+                                        if (str.indexOf("str") > 0) {
+                                        }
+                                        return str.indexOf("str") > 0;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    static boolean hasIndex(String str) {
+                                        if (str.indexOf("str") >= 1) {
+                                        }
+                                        return str.indexOf("str") >= 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeGreaterThanOrEqualToZero() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static void hasIndex(List<String> strList, String str) {
-                      if (strList.indexOf(str) >= 0) {
-                      }
-                      if (str.indexOf("str") >= 0) {
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void hasIndex(List<String> strList, String str) {
+                                        if (strList.indexOf(str) >= 0) {
+                                        }
+                                        if (str.indexOf("str") >= 0) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

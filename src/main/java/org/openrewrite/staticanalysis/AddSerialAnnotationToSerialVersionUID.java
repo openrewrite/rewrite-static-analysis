@@ -66,13 +66,13 @@ public class AddSerialAnnotationToSerialVersionUID extends Recipe {
                     public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
                         J.VariableDeclarations vd = super.visitVariableDeclarations(multiVariable, ctx);
                         if (isPrivateStaticFinalLongSerialVersionUID(vd) &&
-                            FindAnnotations.find(vd, "@java.io.Serial").isEmpty()) {
+                                FindAnnotations.find(vd, "@java.io.Serial").isEmpty()) {
                             maybeAddImport("java.io.Serial", false); // GH#373
                             return JavaTemplate.builder("@Serial")
                                     .imports("java.io.Serial")
                                     .javaParser(JavaParser.fromJavaVersion().dependsOn(
                                             "package java.io;" +
-                                            "public @interface Serial {}"))
+                                                    "public @interface Serial {}"))
                                     .build()
                                     .apply(getCursor(), vd.getCoordinates().addAnnotation(comparing(J.Annotation::getSimpleName)));
                         }
@@ -81,11 +81,11 @@ public class AddSerialAnnotationToSerialVersionUID extends Recipe {
 
                     private boolean isPrivateStaticFinalLongSerialVersionUID(J.VariableDeclarations vd) {
                         return vd.hasModifier(J.Modifier.Type.Private) &&
-                               vd.hasModifier(J.Modifier.Type.Static) &&
-                               vd.hasModifier(J.Modifier.Type.Final) &&
-                               TypeUtils.asPrimitive(vd.getType()) == JavaType.Primitive.Long &&
-                               vd.getVariables().size() == 1 &&
-                               "serialVersionUID".equals(vd.getVariables().get(0).getSimpleName());
+                                vd.hasModifier(J.Modifier.Type.Static) &&
+                                vd.hasModifier(J.Modifier.Type.Final) &&
+                                TypeUtils.asPrimitive(vd.getType()) == JavaType.Primitive.Long &&
+                                vd.getVariables().size() == 1 &&
+                                "serialVersionUID".equals(vd.getVariables().get(0).getSimpleName());
                     }
                 }
         );

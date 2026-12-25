@@ -115,7 +115,7 @@ public class FinalizePrivateFields extends Recipe {
 
             @Override
             public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable,
-                                                                    ExecutionContext ctx) {
+                    ExecutionContext ctx) {
                 J.VariableDeclarations mv = super.visitVariableDeclarations(multiVariable, ctx);
 
                 boolean canAllVariablesBeFinalized = mv.getVariables()
@@ -168,7 +168,7 @@ public class FinalizePrivateFields extends Recipe {
     }
 
     private static Set<JavaType.Variable> findFieldsUnassignedAtConstructorReturn(J.ClassDeclaration classDecl,
-                                                                                Set<JavaType.Variable> candidates) {
+            Set<JavaType.Variable> candidates) {
         Set<JavaType.Variable> unassigned = new HashSet<>();
         for (Statement statement : classDecl.getBody().getStatements()) {
             if (statement instanceof J.MethodDeclaration && ((J.MethodDeclaration) statement).isConstructor()) {
@@ -327,7 +327,7 @@ public class FinalizePrivateFields extends Recipe {
 
         @Override
         public J.AssignmentOperation visitAssignmentOperation(J.AssignmentOperation assignOp,
-                                                              Map<JavaType.Variable, Integer> assignedCountMap) {
+                Map<JavaType.Variable, Integer> assignedCountMap) {
             J.AssignmentOperation a = super.visitAssignmentOperation(assignOp, assignedCountMap);
             updateAssignmentCount(getCursor(), a.getVariable(), assignedCountMap);
             return a;
@@ -343,8 +343,8 @@ public class FinalizePrivateFields extends Recipe {
         }
 
         private static void updateAssignmentCount(Cursor cursor,
-                                                  Expression expression,
-                                                  Map<JavaType.Variable, Integer> assignedCountMap
+                Expression expression,
+                Map<JavaType.Variable, Integer> assignedCountMap
         ) {
             JavaType.Variable privateField = null;
 
@@ -389,8 +389,8 @@ public class FinalizePrivateFields extends Recipe {
             }
             boolean privateFieldIsStatic = privateField.hasFlags(Flag.Static);
             Object parent = cursor.dropParentWhile(p -> (p instanceof J.Block && !((J.Block) p).isStatic()) ||
-                            p instanceof JRightPadded ||
-                            p instanceof JLeftPadded)
+                    p instanceof JRightPadded ||
+                    p instanceof JLeftPadded)
                     .getValue();
             if (parent instanceof J.Block) {
                 return privateFieldIsStatic;
@@ -409,8 +409,8 @@ public class FinalizePrivateFields extends Recipe {
         }
 
         private static boolean dropUntilMeetCondition(Cursor cursor,
-                                                      Predicate<Object> endCondition,
-                                                      Predicate<Object> condition) {
+                Predicate<Object> endCondition,
+                Predicate<Object> condition) {
             return condition.test(
                     cursor.dropParentUntil(parent -> endCondition.test(parent) || condition.test(parent)).getValue());
         }

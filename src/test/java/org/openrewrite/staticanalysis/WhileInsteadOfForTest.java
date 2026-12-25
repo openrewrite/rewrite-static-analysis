@@ -55,27 +55,27 @@ class WhileInsteadOfForTest implements RewriteTest {
     @Test
     void replaceWithWhile() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(int n) {
-                      for (; 1 == n ;) {
-                          System.out.println("i'm going to say hi a lot");
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(int n) {
-                      while (1 == n) {
-                          System.out.println("i'm going to say hi a lot");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(int n) {
+                                        for (; 1 == n ;) {
+                                            System.out.println("i'm going to say hi a lot");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(int n) {
+                                        while (1 == n) {
+                                            System.out.println("i'm going to say hi a lot");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -85,16 +85,16 @@ class WhileInsteadOfForTest implements RewriteTest {
         // Construct the shared loop nodes without requiring an external JavaScript RPC install.
         var ctx = new InMemoryExecutionContext();
         var javaSource = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(ctx, "class Example { int f(int i) { for(;i<1;)i++;return i; } }")
-          .findFirst().orElseThrow();
+                .parse(ctx, "class Example { int f(int i) { for(;i<1;)i++;return i; } }")
+                .findFirst().orElseThrow();
         var method = (J.MethodDeclaration) javaSource.getClasses().getFirst().getBody().getStatements().getFirst();
         var loop = (J.ForLoop) method.getBody().getStatements().getFirst();
         loop = loop.withPrefix(Space.EMPTY);
         loop = loop.getPadding().withBody(loop.getPadding().getBody()
-          .withMarkers(Markers.EMPTY.add(new Semicolon(randomId()))));
+                .withMarkers(Markers.EMPTY.add(new Semicolon(randomId()))));
         var source = new JS.CompilationUnit(randomId(), Space.EMPTY, Markers.EMPTY,
-          Path.of(path), null, "UTF-8", false, null, List.of(),
-          List.of(JRightPadded.build((Statement) loop)), Space.EMPTY);
+                Path.of(path), null, "UTF-8", false, null, List.of(),
+                List.of(JRightPadded.build((Statement) loop)), Space.EMPTY);
         assertThat(source.printAll()).isEqualTo("for(;i<1;)i++;");
         assertThat(new WhileInsteadOfFor().getVisitor().visit(source, ctx)).isSameAs(source);
         JS.CompilationUnit marked = SearchResult.found(source);
@@ -109,39 +109,39 @@ class WhileInsteadOfForTest implements RewriteTest {
     @Test
     void noChangeForEmptyControlCondition() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int m() {
-                      for (;;) {
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    int m() {
+                                        for (;;) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceWithWhileInLanguagesThatHaveWhile() {
         rewriteRun(
-          groovy(
-            """
-              def test() {
-                  for (; 1 == 2 ;) {
-                      println("i'm going to say hi a lot")
-                  }
-              }
-              """,
-            """
-              def test() {
-                  while (1 == 2) {
-                      println("i'm going to say hi a lot")
-                  }
-              }
-              """
-          )
+                groovy(
+                        """
+                                def test() {
+                                    for (; 1 == 2 ;) {
+                                        println("i'm going to say hi a lot")
+                                    }
+                                }
+                                """,
+                        """
+                                def test() {
+                                    while (1 == 2) {
+                                        println("i'm going to say hi a lot")
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -149,17 +149,17 @@ class WhileInsteadOfForTest implements RewriteTest {
     void doNotChangeGo() {
         assumeTrue(GoEngineTestListener.isAvailable(), "rewrite-go-rpc engine unavailable");
         rewriteRun(
-          go(
-            """
-              package main
+                go(
+                        """
+                                package main
 
-              func test() {
-                  for ; 1 == 2; {
-                      println("i'm going to say hi a lot")
-                  }
-              }
-              """
-          )
+                                func test() {
+                                    for ; 1 == 2; {
+                                        println("i'm going to say hi a lot")
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

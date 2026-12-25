@@ -103,19 +103,19 @@ public class RemoveUnusedLocalVariables extends Recipe {
             private Cursor getCursorToParentScope(Cursor cursor) {
                 return cursor.dropParentUntil(is ->
                         is instanceof J.ClassDeclaration ||
-                        is instanceof J.Block ||
-                        is instanceof J.MethodDeclaration ||
-                        is instanceof J.ForLoop ||
-                        is instanceof J.ForEachLoop ||
-                        is instanceof J.ForLoop.Control ||
-                        is instanceof J.ForEachLoop.Control ||
-                        is instanceof J.Case ||
-                        is instanceof J.Try ||
-                        is instanceof J.Try.Resource ||
-                        is instanceof J.Try.Catch ||
-                        is instanceof J.MultiCatch ||
-                        is instanceof J.Lambda ||
-                        is instanceof JavaSourceFile
+                                is instanceof J.Block ||
+                                is instanceof J.MethodDeclaration ||
+                                is instanceof J.ForLoop ||
+                                is instanceof J.ForEachLoop ||
+                                is instanceof J.ForLoop.Control ||
+                                is instanceof J.ForEachLoop.Control ||
+                                is instanceof J.Case ||
+                                is instanceof J.Try ||
+                                is instanceof J.Try.Resource ||
+                                is instanceof J.Try.Catch ||
+                                is instanceof J.MultiCatch ||
+                                is instanceof J.Lambda ||
+                                is instanceof JavaSourceFile
                 );
             }
 
@@ -144,22 +144,22 @@ public class RemoveUnusedLocalVariables extends Recipe {
                 Cursor parentScope = getCursorToParentScope(getCursor());
                 J parent = parentScope.getValue();
                 if (parentScope.getParent() == null ||
-                    // skip class instance variables. parentScope.getValue() covers java records.
-                    parentScope.getParent().getValue() instanceof J.ClassDeclaration || parentScope.getValue() instanceof J.ClassDeclaration ||
-                    // skip anonymous class instance variables
-                    parentScope.getParent().getValue() instanceof J.NewClass ||
-                    // skip if method declaration parameter
-                    parent instanceof J.MethodDeclaration ||
-                    // skip if defined in an enhanced or standard for loop, since there isn't much we can do about the semantics at that point
-                    parent instanceof J.ForLoop.Control || parent instanceof J.ForEachLoop.Control ||
-                    // skip if defined in a switch case
-                    parent instanceof J.Case ||
-                    // skip if defined in a try's catch clause as an Exception variable declaration
-                    parent instanceof J.Try.Resource || parent instanceof J.Try.Catch || parent instanceof J.MultiCatch ||
-                    // skip if defined as a parameter to a lambda expression
-                    parent instanceof J.Lambda ||
-                    // skip if the initializer may have a side effect
-                    mightSideEffect(variable.getInitializer())
+                        // skip class instance variables. parentScope.getValue() covers java records.
+                        parentScope.getParent().getValue() instanceof J.ClassDeclaration || parentScope.getValue() instanceof J.ClassDeclaration ||
+                        // skip anonymous class instance variables
+                        parentScope.getParent().getValue() instanceof J.NewClass ||
+                        // skip if method declaration parameter
+                        parent instanceof J.MethodDeclaration ||
+                        // skip if defined in an enhanced or standard for loop, since there isn't much we can do about the semantics at that point
+                        parent instanceof J.ForLoop.Control || parent instanceof J.ForEachLoop.Control ||
+                        // skip if defined in a switch case
+                        parent instanceof J.Case ||
+                        // skip if defined in a try's catch clause as an Exception variable declaration
+                        parent instanceof J.Try.Resource || parent instanceof J.Try.Catch || parent instanceof J.MultiCatch ||
+                        // skip if defined as a parameter to a lambda expression
+                        parent instanceof J.Lambda ||
+                        // skip if the initializer may have a side effect
+                        mightSideEffect(variable.getInitializer())
                 ) {
                     return variable;
                 }
@@ -179,7 +179,7 @@ public class RemoveUnusedLocalVariables extends Recipe {
                             reference -> own == null || own.contains(VariableReferences.assignedIdentifier(reference).getId()));
                     for (Statement ref : assignmentReferences) {
                         if (ref instanceof J.Assignment && mightSideEffect(((J.Assignment) ref).getAssignment()) ||
-                            ref instanceof J.AssignmentOperation && mightSideEffect(((J.AssignmentOperation) ref).getAssignment())) {
+                                ref instanceof J.AssignmentOperation && mightSideEffect(((J.AssignmentOperation) ref).getAssignment())) {
                             return variable;
                         }
                     }
@@ -208,7 +208,7 @@ public class RemoveUnusedLocalVariables extends Recipe {
                     @Override
                     public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, AtomicBoolean found) {
                         if (instanceOf.getPattern() instanceof J.Identifier &&
-                            ((J.Identifier) instanceOf.getPattern()).getSimpleName().equals(variable.getSimpleName())) {
+                                ((J.Identifier) instanceOf.getPattern()).getSimpleName().equals(variable.getSimpleName())) {
                             found.set(true);
                         }
                         return super.visitInstanceOf(instanceOf, found);

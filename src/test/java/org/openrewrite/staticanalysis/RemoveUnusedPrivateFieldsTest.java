@@ -39,37 +39,37 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
     @Test
     void removeUnusedPrivateField() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private String notUsed;
-              }
-              """,
-            """
-              class Test {
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private String notUsed;
+                                }
+                                """,
+                        """
+                                class Test {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeUnusedPrivateFieldImport() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              class Test {
-                  private List notUsed;
-              }
-              """,
-            """
-              class Test {
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import java.util.List;
+                                class Test {
+                                    private List notUsed;
+                                }
+                                """,
+                        """
+                                class Test {
+                                }
+                                """
+                )
         );
     }
 
@@ -77,156 +77,156 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
     @Test
     void nameIsShadowed() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private String value;
-                  void method() {
-                      String value = "name shadow";
-                      String shadowedUse = value;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void method() {
-                      String value = "name shadow";
-                      String shadowedUse = value;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private String value;
+                                    void method() {
+                                        String value = "name shadow";
+                                        String shadowedUse = value;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void method() {
+                                        String value = "name shadow";
+                                        String shadowedUse = value;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void onlyRemoveUnusedNamedVariable() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private String aOne, aTwo, aThree;
-                  private String bOne, bTwo, bThree;
-                  private String cOne, cTwo, cThree;
-                  void method() {
-                      String removeAOne = aTwo + aThree;
-                      String removeBTwo = bOne + bThree;
-                      String removeCThree = cOne + cTwo;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  private String aTwo, aThree;
-                  private String bOne, bThree;
-                  private String cOne, cTwo;
-                  void method() {
-                      String removeAOne = aTwo + aThree;
-                      String removeBTwo = bOne + bThree;
-                      String removeCThree = cOne + cTwo;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private String aOne, aTwo, aThree;
+                                    private String bOne, bTwo, bThree;
+                                    private String cOne, cTwo, cThree;
+                                    void method() {
+                                        String removeAOne = aTwo + aThree;
+                                        String removeBTwo = bOne + bThree;
+                                        String removeCThree = cOne + cTwo;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private String aTwo, aThree;
+                                    private String bOne, bThree;
+                                    private String cOne, cTwo;
+                                    void method() {
+                                        String removeAOne = aTwo + aThree;
+                                        String removeBTwo = bOne + bThree;
+                                        String removeCThree = cOne + cTwo;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeCommentsPrefix() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                 // Some comment
-                 private int a;
-              }
-              """,
-                """
-              class Test {
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                   // Some comment
+                                   private int a;
+                                }
+                                """,
+                        """
+                                class Test {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeCommentsLastExpression() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private int a; // Some comment
-              }
-              """,
-                """
-              class Test {
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private int a; // Some comment
+                                }
+                                """,
+                        """
+                                class Test {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeCommentsSameLine() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private int a;
-                  private int b; // Some comment
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private int a;
+                                    private int b; // Some comment
 
-                  public void test() {
-                      a = 42;
-                  }
-              }
-              """,
-                """
-              class Test {
-                  private int a;
+                                    public void test() {
+                                        a = 42;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private int a;
 
-                  public void test() {
-                      a = 42;
-                  }
-              }
-              """
-          )
+                                    public void test() {
+                                        a = 42;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeCommentsMultiLine() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private int a;
-                  private int b; /*
-                    Some
-                    multiline
-                    comment
-                  */
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private int a;
+                                    private int b; /*
+                                      Some
+                                      multiline
+                                      comment
+                                    */
 
-                  public void test() {
-                      a = 42;
-                  }
-              }
-              """,
-                """
-              class Test {
-                  private int a;
+                                    public void test() {
+                                        a = 42;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private int a;
 
-                  public void test() {
-                      a = 42;
-                  }
-              }
-              """
-          )
+                                    public void test() {
+                                        a = 42;
+                                    }
+                                }
+                                """
+                )
         );
 
     }
@@ -234,57 +234,57 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
     @Test
     void doNotRemoveCommentsIfNewline() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private int a;
-                  private int b;
-                  // Some comment
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private int a;
+                                    private int b;
+                                    // Some comment
 
-                  public void test() {
-                      a = 42;
-                  }
-              }
-              """,
-                """
-              class Test {
-                  private int a;
-                  // Some comment
+                                    public void test() {
+                                        a = 42;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private int a;
+                                    // Some comment
 
-                  public void test() {
-                      a = 42;
-                  }
-              }
-              """
-          )
+                                    public void test() {
+                                        a = 42;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotRemoveCommentsIfNotRemovedWholeVariableDeclarations() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private int a, b; // Some comment
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private int a, b; // Some comment
 
-                  public void test() {
-                      a = 42;
-                  }
-              }
-              """,
-                """
-              class Test {
-                  private int a; // Some comment
+                                    public void test() {
+                                        a = 42;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private int a; // Some comment
 
-                  public void test() {
-                      a = 42;
-                  }
-              }
-              """
-          )
+                                    public void test() {
+                                        a = 42;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -292,21 +292,21 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
     @Test
     void doRemoveFieldsIfLombokLoggingAnnotationIsPresent() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-          //language=java
-          java(
-            """
-              @lombok.extern.slf4j.Slf4j
-              class A {
-                  private int a = 1;
-              }
-              """,
-            """
-              @lombok.extern.slf4j.Slf4j
-              class A {
-              }
-              """
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+                //language=java
+                java(
+                        """
+                                @lombok.extern.slf4j.Slf4j
+                                class A {
+                                    private int a = 1;
+                                }
+                                """,
+                        """
+                                @lombok.extern.slf4j.Slf4j
+                                class A {
+                                }
+                                """
+                )
         );
     }
 
@@ -314,20 +314,20 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
     @Test
     void removeUntilStable() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private String a = "a";
-                  private String ab = a + "b";
-                  private String abc = ab + "c";
-              }
-              """,
-            """
-              class Test {
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private String a = "a";
+                                    private String ab = a + "b";
+                                    private String abc = ab + "c";
+                                }
+                                """,
+                        """
+                                class Test {
+                                }
+                                """
+                )
         );
     }
 
@@ -335,46 +335,46 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
     @Test
     void doNotRemoveFieldAfterTypeChange() {
         rewriteRun(
-          spec -> spec.recipes(
-            new UseCollectionInterfaces(),
-            new RemoveUnusedPrivateFields()
-          ),
-          //language=java
-          java(
-            """
-              import java.util.Arrays;
-              import java.util.HashSet;
+                spec -> spec.recipes(
+                        new UseCollectionInterfaces(),
+                        new RemoveUnusedPrivateFields()
+                ),
+                //language=java
+                java(
+                        """
+                                import java.util.Arrays;
+                                import java.util.HashSet;
 
-              class Main {
-                  private static final HashSet<String> allowedMethods = new HashSet<>(Arrays.asList(
-                      "GET", "HEAD", "TRACE", "OPTIONS"));
+                                class Main {
+                                    private static final HashSet<String> allowedMethods = new HashSet<>(Arrays.asList(
+                                        "GET", "HEAD", "TRACE", "OPTIONS"));
 
-                  public boolean matches(String method) {
-                      if (allowedMethods.contains(method)) {
-                          return false;
-                      }
-                      return true;
-                  }
-              }
-              """,
-            """
-              import java.util.Arrays;
-              import java.util.HashSet;
-              import java.util.Set;
+                                    public boolean matches(String method) {
+                                        if (allowedMethods.contains(method)) {
+                                            return false;
+                                        }
+                                        return true;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Arrays;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              class Main {
-                  private static final Set<String> allowedMethods = new HashSet<>(Arrays.asList(
-                      "GET", "HEAD", "TRACE", "OPTIONS"));
+                                class Main {
+                                    private static final Set<String> allowedMethods = new HashSet<>(Arrays.asList(
+                                        "GET", "HEAD", "TRACE", "OPTIONS"));
 
-                  public boolean matches(String method) {
-                      if (allowedMethods.contains(method)) {
-                          return false;
-                      }
-                      return true;
-                  }
-              }
-              """
-          )
+                                    public boolean matches(String method) {
+                                        if (allowedMethods.contains(method)) {
+                                            return false;
+                                        }
+                                        return true;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -383,93 +383,93 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
         @Test
         void doNotRemoveSerialVersionUid() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test implements java.io.Serializable {
-                      private static final long serialVersionUID = 42L;
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test implements java.io.Serializable {
+                                        private static final long serialVersionUID = 42L;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveAnnotatedField() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      @Deprecated
-                      public String annotated;
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        @Deprecated
+                                        public String annotated;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeFieldsOnClassWithNativeMethod() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      public String notUsed;
-                      public native void method();
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        public String notUsed;
+                                        public native void method();
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void notPrivateField() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      public String notUsed;
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        public String notUsed;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldIsUsed() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      private String value;
-                      void method() {
-                          String useValue = value;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        private String value;
+                                        void method() {
+                                            String useValue = value;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void usedInClassScope() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      private String value = "";
-                      private String useValue = method(value);
-                      String method(String arg0) {
-                          return arg0 + useValue;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        private String value = "";
+                                        private String useValue = method(value);
+                                        String method(String arg0) {
+                                            return arg0 + useValue;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -477,46 +477,46 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
         @Test
         void findReferencesInOuterScope() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Vehicle {
-                      private VehicleUsage vehicleUsage;
+                    //language=java
+                    java(
+                            """
+                                    class Vehicle {
+                                        private VehicleUsage vehicleUsage;
 
-                      class VehicleUsage {
-                          private final String vehicleId;
-                      }
+                                        class VehicleUsage {
+                                            private final String vehicleId;
+                                        }
 
-                      public void doSomethingWithAVehicle() {
-                          vehicleUsage = new VehicleUsage();
-                          vehicleUsage.vehicleId = "vu50";
-                      }
-                  }
-                  """
-              )
+                                        public void doSomethingWithAVehicle() {
+                                            vehicleUsage = new VehicleUsage();
+                                            vehicleUsage.vehicleId = "vu50";
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/242")
         @ParameterizedTest
         @ValueSource(strings = {
-          "@lombok.Data",
-          "@lombok.Value",
-          "@lombok.Getter",
-          "@lombok.Setter",
+                "@lombok.Data",
+                "@lombok.Value",
+                "@lombok.Getter",
+                "@lombok.Setter",
         })
         void doNotRemoveFieldsIfLombokDataAnnotationIsPresent(String annotation) {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-              //language=java
-              java(
-                """
-                  %s
-                  class A {
-                      private int a = 1;
-                  }
-                  """.formatted(annotation)
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+                    //language=java
+                    java(
+                            """
+                                    %s
+                                    class A {
+                                        private int a = 1;
+                                    }
+                                    """.formatted(annotation)
+                    )
             );
         }
 
@@ -524,25 +524,25 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
         @Test
         void doNotRemoveLombokAnnotatedFieldWhenAnnotationIsAfterModifier() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
-              java(
-                """
-                  import lombok.Getter;
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("lombok")),
+                    java(
+                            """
+                                    import lombok.Getter;
 
-                  class OnModifier {
-                      @Getter private String foo;
-                  }
-                  """
-              ),
-              java(
-                """
-                  import lombok.Getter;
+                                    class OnModifier {
+                                        @Getter private String foo;
+                                    }
+                                    """
+                    ),
+                    java(
+                            """
+                                    import lombok.Getter;
 
-                  class OnType {
-                      private @Getter String foo;
-                  }
-                  """
-              )
+                                    class OnType {
+                                        private @Getter String foo;
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -550,57 +550,57 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
         @Test
         void doNotRemoveWhenThereAreMissingTypes() {
             rewriteRun(
-              spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false)),
-              //language=java
-              java(
-                """
-                  import can.not.be.Found;
-                  class Test {
-                      private Found notUsed;
-                  }
-                  """
-              )
+                    spec -> spec.typeValidationOptions(TypeValidation.all().identifiers(false)),
+                    //language=java
+                    java(
+                            """
+                                    import can.not.be.Found;
+                                    class Test {
+                                        private Found notUsed;
+                                    }
+                                    """
+                    )
             );
         }
 
         @ParameterizedTest
         @ValueSource(strings = {
-          "@SuppressWarnings(\"all\")",
-          "@SuppressWarnings(\"unused\")",
-          "@SuppressWarnings({\"rawtypes\", \"unused\"})",
-          "@SuppressWarnings(value = \"unused\")"
+                "@SuppressWarnings(\"all\")",
+                "@SuppressWarnings(\"unused\")",
+                "@SuppressWarnings({\"rawtypes\", \"unused\"})",
+                "@SuppressWarnings(value = \"unused\")"
         })
         void doNotRemoveFieldsOfClassSuppressingUnusedWarnings(String annotation) {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  %s
-                  class Layout {
-                      boolean first;
-                      private volatile Object second;
+                    //language=java
+                    java(
+                            """
+                                    %s
+                                    class Layout {
+                                        boolean first;
+                                        private volatile Object second;
 
-                      static class Nested {
-                          private int third;
-                      }
-                  }
-                  """.formatted(annotation)
-              )
+                                        static class Nested {
+                                            private int third;
+                                        }
+                                    }
+                                    """.formatted(annotation)
+                    )
             );
         }
 
         @Test
         void doNotRemovePropertiesOfKotlinClassSuppressingUnusedWarnings() {
             rewriteRun(
-              //language=kotlin
-              kotlin(
-                """
-                  @Suppress("unused")
-                  class Test {
-                      private val unused: Int = 1
-                  }
-                  """
-              )
+                    //language=kotlin
+                    kotlin(
+                            """
+                                    @Suppress("unused")
+                                    class Test {
+                                        private val unused: Int = 1
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -608,20 +608,20 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
     @Test
     void removeFieldsOfClassSuppressingOtherWarnings() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              @SuppressWarnings("rawtypes")
-              class Test {
-                  private int unused;
-              }
-              """,
-            """
-              @SuppressWarnings("rawtypes")
-              class Test {
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                @SuppressWarnings("rawtypes")
+                                class Test {
+                                    private int unused;
+                                }
+                                """,
+                        """
+                                @SuppressWarnings("rawtypes")
+                                class Test {
+                                }
+                                """
+                )
         );
     }
 }

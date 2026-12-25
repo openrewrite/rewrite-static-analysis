@@ -26,15 +26,15 @@ import org.openrewrite.test.RewriteTest;
 import static org.openrewrite.java.Assertions.java;
 
 @SuppressWarnings({
-  "SizeReplaceableByIsEmpty",
-  "DuplicateCondition",
-  "ConstantConditions",
-  "ExcessiveRangeCheck",
-  "ConstantOnWrongSideOfComparison",
-  "StatementWithEmptyBody",
-  "BooleanMethodNameMustStartWithQuestion",
-  "PointlessBooleanExpression",
-  "Convert2MethodRef"
+        "SizeReplaceableByIsEmpty",
+        "DuplicateCondition",
+        "ConstantConditions",
+        "ExcessiveRangeCheck",
+        "ConstantOnWrongSideOfComparison",
+        "StatementWithEmptyBody",
+        "BooleanMethodNameMustStartWithQuestion",
+        "PointlessBooleanExpression",
+        "Convert2MethodRef"
 })
 class IsEmptyCallOnCollectionsTest implements RewriteTest {
 
@@ -47,135 +47,136 @@ class IsEmptyCallOnCollectionsTest implements RewriteTest {
     @Test
     void sizeOnClassImplementationCollection() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.ArrayList;
-              class Test {
-                  public boolean isZeroSize() {
-                      return new ArrayList<String>() {
-                          boolean test() {
-                              return size() == 0;
-                          }
-                      }.test();
-                  }
-              }
-              """,
-            """
-              import java.util.ArrayList;
-              class Test {
-                  public boolean isZeroSize() {
-                      return new ArrayList<String>() {
-                          boolean test() {
-                              return isEmpty();
-                          }
-                      }.test();
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import java.util.ArrayList;
+                                class Test {
+                                    public boolean isZeroSize() {
+                                        return new ArrayList<String>() {
+                                            boolean test() {
+                                                return size() == 0;
+                                            }
+                                        }.test();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.ArrayList;
+                                class Test {
+                                    public boolean isZeroSize() {
+                                        return new ArrayList<String>() {
+                                            boolean test() {
+                                                return isEmpty();
+                                            }
+                                        }.test();
+                                    }
+                                }
+                                """
+                )
         );
     }
+
     @ParameterizedTest
     @ValueSource(strings = {"size() == 0", "this.size() < 1", "0 == size()"})
     void retainIsEmptyImplementation(String comparison) {
         rewriteRun(
-          java(
-            """
-              class Test extends java.util.AbstractCollection<String> {
-                  public java.util.Iterator<String> iterator() { return java.util.Collections.emptyIterator(); }
-                  public int size() { return 0; }
-                  @Override
-                  public boolean isEmpty() { return %s; }
-              }
-              """.formatted(comparison)
-          )
+                java(
+                        """
+                                class Test extends java.util.AbstractCollection<String> {
+                                    public java.util.Iterator<String> iterator() { return java.util.Collections.emptyIterator(); }
+                                    public int size() { return 0; }
+                                    @Override
+                                    public boolean isEmpty() { return %s; }
+                                }
+                                """.formatted(comparison)
+                )
         );
     }
 
     @Test
     void comparisonWithZero() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static void method(List<String> l) {
-                      if (l.size() == 0 || 0 == l.size()) {
-                          // empty body
-                      } else if (l.size() != 0 || 0 != l.size()) {
-                          // empty body
-                      } else if (l.size() > 0 || l.size() < 0) {
-                          // empty body
-                      } else if (0 < l.size() || 0 > l.size()) {
-                          // empty body
-                      }
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    static void method(List<String> l) {
+                                        if (l.size() == 0 || 0 == l.size()) {
+                                            // empty body
+                                        } else if (l.size() != 0 || 0 != l.size()) {
+                                            // empty body
+                                        } else if (l.size() > 0 || l.size() < 0) {
+                                            // empty body
+                                        } else if (0 < l.size() || 0 > l.size()) {
+                                            // empty body
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static void method(List<String> l) {
-                      if (l.isEmpty() || l.isEmpty()) {
-                          // empty body
-                      } else if (!l.isEmpty() || !l.isEmpty()) {
-                          // empty body
-                      } else if (!l.isEmpty() || l.size() < 0) {
-                          // empty body
-                      } else if (!l.isEmpty() || 0 > l.size()) {
-                          // empty body
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void method(List<String> l) {
+                                        if (l.isEmpty() || l.isEmpty()) {
+                                            // empty body
+                                        } else if (!l.isEmpty() || !l.isEmpty()) {
+                                            // empty body
+                                        } else if (!l.isEmpty() || l.size() < 0) {
+                                            // empty body
+                                        } else if (!l.isEmpty() || 0 > l.size()) {
+                                            // empty body
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void comparisonWithOne() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static void method(List<String> l) {
-                      if (l.size() < 1 || 1 > l.size()) {
-                          // empty body
-                      } else if (l.size() > 1 || 1 < l.size()) {
-                          // empty body
-                      } else if (l.size() >= 1 || 1 <= l.size()) {
-                          // empty body
-                      } else if (l.size() <= 1 || 1 >= l.size()) {
-                          // empty body
-                      }
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    static void method(List<String> l) {
+                                        if (l.size() < 1 || 1 > l.size()) {
+                                            // empty body
+                                        } else if (l.size() > 1 || 1 < l.size()) {
+                                            // empty body
+                                        } else if (l.size() >= 1 || 1 <= l.size()) {
+                                            // empty body
+                                        } else if (l.size() <= 1 || 1 >= l.size()) {
+                                            // empty body
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static void method(List<String> l) {
-                      if (l.isEmpty() || l.isEmpty()) {
-                          // empty body
-                      } else if (l.size() > 1 || 1 < l.size()) {
-                          // empty body
-                      } else if (!l.isEmpty() || !l.isEmpty()) {
-                          // empty body
-                      } else if (l.size() <= 1 || 1 >= l.size()) {
-                          // empty body
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static void method(List<String> l) {
+                                        if (l.isEmpty() || l.isEmpty()) {
+                                            // empty body
+                                        } else if (l.size() > 1 || 1 < l.size()) {
+                                            // empty body
+                                        } else if (!l.isEmpty() || !l.isEmpty()) {
+                                            // empty body
+                                        } else if (l.size() <= 1 || 1 >= l.size()) {
+                                            // empty body
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -183,21 +184,21 @@ class IsEmptyCallOnCollectionsTest implements RewriteTest {
     @Test
     void formatting() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  static boolean method(List<String> l) {
-                      if (true || l.isEmpty()) {
-                          // empty body
-                      }
-                      return l.isEmpty();
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static boolean method(List<String> l) {
+                                        if (true || l.isEmpty()) {
+                                            // empty body
+                                        }
+                                        return l.isEmpty();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -205,19 +206,19 @@ class IsEmptyCallOnCollectionsTest implements RewriteTest {
     @Test
     void lambda() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.stream.Stream;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
+                                import java.util.stream.Stream;
 
-              class Test {
-                  static <T> Stream<List<T>> method(Stream<List<T>> stream) {
-                      return stream.filter(s -> s.isEmpty());
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    static <T> Stream<List<T>> method(Stream<List<T>> stream) {
+                                        return stream.filter(s -> s.isEmpty());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -225,35 +226,35 @@ class IsEmptyCallOnCollectionsTest implements RewriteTest {
     @Test
     void forLoop() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.ArrayList;
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.ArrayList;
+                                import java.util.List;
 
-              class Test extends ArrayList<String> {
-                void method() {
-                    List<String> lines = new ArrayList<>();
-                    for (int i = lines.size() - 1; lines.size() > 0 && size() > 0; i--) {
-                        lines.remove(0);
-                    }
-                }
-              }
-              """,
-            """
-              import java.util.ArrayList;
-              import java.util.List;
+                                class Test extends ArrayList<String> {
+                                  void method() {
+                                      List<String> lines = new ArrayList<>();
+                                      for (int i = lines.size() - 1; lines.size() > 0 && size() > 0; i--) {
+                                          lines.remove(0);
+                                      }
+                                  }
+                                }
+                                """,
+                        """
+                                import java.util.ArrayList;
+                                import java.util.List;
 
-              class Test extends ArrayList<String> {
-                void method() {
-                    List<String> lines = new ArrayList<>();
-                    for (int i = lines.size() - 1; !lines.isEmpty() && !isEmpty(); i--) {
-                        lines.remove(0);
-                    }
-                }
-              }
-              """
-          )
+                                class Test extends ArrayList<String> {
+                                  void method() {
+                                      List<String> lines = new ArrayList<>();
+                                      for (int i = lines.size() - 1; !lines.isEmpty() && !isEmpty(); i--) {
+                                          lines.remove(0);
+                                      }
+                                  }
+                                }
+                                """
+                )
         );
     }
 }

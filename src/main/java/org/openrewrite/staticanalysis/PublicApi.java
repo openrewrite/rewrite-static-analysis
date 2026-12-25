@@ -29,7 +29,7 @@ public final class PublicApi {
         // A public nested class can be inherited through a public subclass even when
         // its declaring outer class is inaccessible. Do not narrow it based on its owner.
         return declaration.hasModifier(J.Modifier.Type.Public) ||
-               declaration.hasModifier(J.Modifier.Type.Protected) ||
-               type != null && (type.hasFlags(Flag.Public) || type.hasFlags(Flag.Protected));
+                declaration.hasModifier(J.Modifier.Type.Protected) ||
+                type != null && (type.hasFlags(Flag.Public) || type.hasFlags(Flag.Protected));
     }
 }

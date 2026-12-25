@@ -70,7 +70,7 @@ public class NoEmptyCollectionWithRawType extends Recipe {
                 J.Identifier name = fieldAccess.getName();
                 JavaType.Variable varType = name.getFieldType();
                 if (varType != null && updateFields.containsKey(varType.getName()) &&
-                    TypeUtils.isOfClassType(varType.getOwner(), "java.util.Collections")) {
+                        TypeUtils.isOfClassType(varType.getOwner(), "java.util.Collections")) {
                     if (isDirectCastOperand()) {
                         return fieldAccess;
                     }
@@ -87,7 +87,7 @@ public class NoEmptyCollectionWithRawType extends Recipe {
             public J visitIdentifier(J.Identifier identifier, ExecutionContext ctx) {
                 JavaType.Variable varType = identifier.getFieldType();
                 if (varType != null && updateFields.containsKey(varType.getName()) &&
-                    TypeUtils.isOfClassType(varType.getOwner(), "java.util.Collections")) {
+                        TypeUtils.isOfClassType(varType.getOwner(), "java.util.Collections")) {
                     if (isDirectCastOperand()) {
                         return identifier;
                     }

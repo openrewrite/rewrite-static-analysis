@@ -97,8 +97,8 @@ public class InterruptedExceptionHandling extends Recipe {
                         }
                         J.MethodInvocation mi = super.visitMethodInvocation(method, found);
                         if (THREAD_INTERRUPT.matches(mi) &&
-                            mi.getSelect() instanceof J.MethodInvocation &&
-                            CURRENT_THREAD.matches((J.MethodInvocation) mi.getSelect())) {
+                                mi.getSelect() instanceof J.MethodInvocation &&
+                                CURRENT_THREAD.matches((J.MethodInvocation) mi.getSelect())) {
                             found.set(true);
                         }
                         return mi;

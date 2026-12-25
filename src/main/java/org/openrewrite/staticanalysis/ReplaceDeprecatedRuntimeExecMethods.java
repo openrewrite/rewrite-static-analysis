@@ -60,51 +60,51 @@ public class ReplaceDeprecatedRuntimeExecMethods extends Recipe {
         return Preconditions.check(
                 Preconditions.and(new UsesJavaVersion<>(18), new JavaFileChecker<>()),
                 new JavaIsoVisitor<ExecutionContext>() {
-            @Override
-            protected JavadocVisitor<ExecutionContext> getJavadocVisitor() {
-                return new JavadocVisitor<ExecutionContext>(this) {
                     @Override
-                    public Javadoc visitReference(Javadoc.Reference reference, ExecutionContext ctx) {
-                        return reference;
-                    }
-                };
-            }
-
-            @Override
-            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-
-                if (RUNTIME_EXEC_CMD.matches(m) || RUNTIME_EXEC_CMD_ENVP.matches(m) || RUNTIME_EXEC_CMD_ENVP_FILE.matches(m)) {
-                    Expression command = m.getArguments().get(0);
-                    List<Expression> parts = new ArrayList<>();
-                    if (!ChainStringBuilderAppendCalls.flatAdditiveExpressions(command, parts)) {
-                        return m;
+                    protected JavadocVisitor<ExecutionContext> getJavadocVisitor() {
+                        return new JavadocVisitor<ExecutionContext>(this) {
+                            @Override
+                            public Javadoc visitReference(Javadoc.Reference reference, ExecutionContext ctx) {
+                                return reference;
+                            }
+                        };
                     }
 
-                    StringBuilder literalCommand = new StringBuilder();
-                    for (Expression part : parts) {
-                        if (!(part instanceof J.Literal) || ((J.Literal) part).getType() != JavaType.Primitive.String) {
-                            return m;
+                    @Override
+                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                        J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
+
+                        if (RUNTIME_EXEC_CMD.matches(m) || RUNTIME_EXEC_CMD_ENVP.matches(m) || RUNTIME_EXEC_CMD_ENVP_FILE.matches(m)) {
+                            Expression command = m.getArguments().get(0);
+                            List<Expression> parts = new ArrayList<>();
+                            if (!ChainStringBuilderAppendCalls.flatAdditiveExpressions(command, parts)) {
+                                return m;
+                            }
+
+                            StringBuilder literalCommand = new StringBuilder();
+                            for (Expression part : parts) {
+                                if (!(part instanceof J.Literal) || ((J.Literal) part).getType() != JavaType.Primitive.String) {
+                                    return m;
+                                }
+                                literalCommand.append(((J.Literal) part).getValue());
+                            }
+
+                            if (literalCommand.length() == 0 || m.getMethodType() == null) {
+                                return m;
+                            }
+
+                            updateCursor(m);
+                            Cursor cursor = new Cursor(getCursor(), command);
+                            String templateCode = "new String[] {" + toStringArguments(new StringTokenizer(literalCommand.toString())) + "}";
+                            Expression arguments = JavaTemplate.apply(templateCode, cursor, command.getCoordinates().replace());
+                            return m.withArguments(ListUtils.mapFirst(m.getArguments(), a -> arguments))
+                                    .withMethodType(m.getMethodType().withParameterTypes(ListUtils.mapFirst(
+                                            m.getMethodType().getParameterTypes(), t -> arguments.getType())));
                         }
-                        literalCommand.append(((J.Literal) part).getValue());
-                    }
 
-                    if (literalCommand.length() == 0 || m.getMethodType() == null) {
                         return m;
                     }
-
-                    updateCursor(m);
-                    Cursor cursor = new Cursor(getCursor(), command);
-                    String templateCode = "new String[] {" + toStringArguments(new StringTokenizer(literalCommand.toString())) + "}";
-                    Expression arguments = JavaTemplate.apply(templateCode, cursor, command.getCoordinates().replace());
-                    return m.withArguments(ListUtils.mapFirst(m.getArguments(), a -> arguments))
-                            .withMethodType(m.getMethodType().withParameterTypes(ListUtils.mapFirst(
-                                    m.getMethodType().getParameterTypes(), t -> arguments.getType())));
-                }
-
-                return m;
-            }
-        });
+                });
     }
 
     private static String toStringArguments(StringTokenizer tokens) {

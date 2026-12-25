@@ -26,13 +26,13 @@ import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.kotlin.Assertions.kotlin;
 
 @SuppressWarnings({
-  "ConstantConditions",
-  "NewObjectEquality",
-  "StatementWithEmptyBody",
-  "LoopConditionNotUpdatedInsideLoop",
-  "EqualsWithItself",
-  "ResultOfMethodCallIgnored"
-  , "StringEquality", "StringOperationCanBeSimplified"})
+        "ConstantConditions",
+        "NewObjectEquality",
+        "StatementWithEmptyBody",
+        "LoopConditionNotUpdatedInsideLoop",
+        "EqualsWithItself",
+        "ResultOfMethodCallIgnored"
+, "StringEquality", "StringOperationCanBeSimplified"})
 class StringLiteralEqualityTest implements RewriteTest {
 
     @Override
@@ -44,164 +44,164 @@ class StringLiteralEqualityTest implements RewriteTest {
     @Test
     void stringLiteralEqualityReplacedWithEquals() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              class Test {
-                  public String getString() {
-                      return "stringy";
-                  }
+                //language=java
+                java(
+                        """
+                                import java.util.List;
+                                class Test {
+                                    public String getString() {
+                                        return "stringy";
+                                    }
 
-                  public void method(String str) {
-                      if (str.length() > 1 && str == "test") ;
-                      if ("test" == str) ;
-                      if ("test" == "test") ;
-                      if ("test" == new String("test")) ;
-                      if ("test" == getString());
-                      boolean flag = (str == "test");
-                      while ("test" == str) {
-                      }
-                  }
+                                    public void method(String str) {
+                                        if (str.length() > 1 && str == "test") ;
+                                        if ("test" == str) ;
+                                        if ("test" == "test") ;
+                                        if ("test" == new String("test")) ;
+                                        if ("test" == getString());
+                                        boolean flag = (str == "test");
+                                        while ("test" == str) {
+                                        }
+                                    }
 
-                  public void findPeter(List<Friend> friends) {
-                      friends.stream().filter(e -> e.name == "peter");
-                  }
+                                    public void findPeter(List<Friend> friends) {
+                                        friends.stream().filter(e -> e.name == "peter");
+                                    }
 
-                  class Friend {
-                      String name;
-                  }
-              }
-              """,
-            """
-              import java.util.List;
-              class Test {
-                  public String getString() {
-                      return "stringy";
-                  }
+                                    class Friend {
+                                        String name;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
+                                class Test {
+                                    public String getString() {
+                                        return "stringy";
+                                    }
 
-                  public void method(String str) {
-                      if (str.length() > 1 && "test".equals(str)) ;
-                      if ("test".equals(str)) ;
-                      if ("test".equals("test")) ;
-                      if ("test".equals(new String("test"))) ;
-                      if ("test".equals(getString()));
-                      boolean flag = ("test".equals(str));
-                      while ("test".equals(str)) {
-                      }
-                  }
+                                    public void method(String str) {
+                                        if (str.length() > 1 && "test".equals(str)) ;
+                                        if ("test".equals(str)) ;
+                                        if ("test".equals("test")) ;
+                                        if ("test".equals(new String("test"))) ;
+                                        if ("test".equals(getString()));
+                                        boolean flag = ("test".equals(str));
+                                        while ("test".equals(str)) {
+                                        }
+                                    }
 
-                  public void findPeter(List<Friend> friends) {
-                      friends.stream().filter(e -> "peter".equals(e.name));
-                  }
+                                    public void findPeter(List<Friend> friends) {
+                                        friends.stream().filter(e -> "peter".equals(e.name));
+                                    }
 
-                  class Friend {
-                      String name;
-                  }
-              }
-              """
-          )
+                                    class Friend {
+                                        String name;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepUnrelatedEqualsCalls() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean unrelated(String s) {
-                      return s.equals("x");
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean unrelated(String s) {
+                                        return s.equals("x");
+                                    }
 
-                  boolean method(String s) {
-                      return s == "y";
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean unrelated(String s) {
-                      return s.equals("x");
-                  }
+                                    boolean method(String s) {
+                                        return s == "y";
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean unrelated(String s) {
+                                        return s.equals("x");
+                                    }
 
-                  boolean method(String s) {
-                      return "y".equals(s);
-                  }
-              }
-              """
-          )
+                                    boolean method(String s) {
+                                        return "y".equals(s);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void stringLiteralEqualityReplacedWithNotEquals() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public String getString() {
-                      return "stringy";
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    public String getString() {
+                                        return "stringy";
+                                    }
 
-                  public void method(String str) {
-                      if (str.length() > 1 && str != "test") ;
-                      if ("test" != str) ;
-                      if ("test" != "test") ;
-                      if ("test" != new String("test")) ;
-                      if ("test" != getString());
-                      boolean flag = (str != "test");
-                      while ("test" != str) {
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  public String getString() {
-                      return "stringy";
-                  }
+                                    public void method(String str) {
+                                        if (str.length() > 1 && str != "test") ;
+                                        if ("test" != str) ;
+                                        if ("test" != "test") ;
+                                        if ("test" != new String("test")) ;
+                                        if ("test" != getString());
+                                        boolean flag = (str != "test");
+                                        while ("test" != str) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    public String getString() {
+                                        return "stringy";
+                                    }
 
-                  public void method(String str) {
-                      if (str.length() > 1 && !"test".equals(str)) ;
-                      if (!"test".equals(str)) ;
-                      if (!"test".equals("test")) ;
-                      if (!"test".equals(new String("test"))) ;
-                      if (!"test".equals(getString()));
-                      boolean flag = (!"test".equals(str));
-                      while (!"test".equals(str)) {
-                      }
-                  }
-              }
-              """
-          )
+                                    public void method(String str) {
+                                        if (str.length() > 1 && !"test".equals(str)) ;
+                                        if (!"test".equals(str)) ;
+                                        if (!"test".equals("test")) ;
+                                        if (!"test".equals(new String("test"))) ;
+                                        if (!"test".equals(getString()));
+                                        boolean flag = (!"test".equals(str));
+                                        while (!"test".equals(str)) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void changeNotNeeded() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  public String getString() {
-                      return "stringy";
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    public String getString() {
+                                        return "stringy";
+                                    }
 
-                  public void method(String str0, String str1) {
-                      if (str0 == new String("str0")) ;
-                      if (str1 != new String("str1")) ;
-                      if (str0 == str1) ;
-                      if (getString() == str0) ;
-                      if (str1 != str0) ;
-                      if (getString() != str1) ;
-                  }
-              }
-              """
-          )
+                                    public void method(String str0, String str1) {
+                                        if (str0 == new String("str0")) ;
+                                        if (str1 != new String("str1")) ;
+                                        if (str0 == str1) ;
+                                        if (getString() == str0) ;
+                                        if (str1 != str0) ;
+                                        if (getString() != str1) ;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -211,17 +211,17 @@ class StringLiteralEqualityTest implements RewriteTest {
         @Test
         void doNotChangeForKotlin() {
             rewriteRun(
-              kotlin(
-                """
-                  class MqttRegex() {
-                      val str: java.lang.String = java.lang.String("123")
-                      fun processToken(token: String?) {
-                          if (token == null || "" == token.trim { it <= ' ' }) {
-                          }
-                      }
-                  }
-                  """
-              )
+                    kotlin(
+                            """
+                                    class MqttRegex() {
+                                        val str: java.lang.String = java.lang.String("123")
+                                        fun processToken(token: String?) {
+                                            if (token == null || "" == token.trim { it <= ' ' }) {
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -232,14 +232,14 @@ class StringLiteralEqualityTest implements RewriteTest {
         @Test
         void doNotChangeForGroovy() {
             rewriteRun(
-              groovy(
-                """
-                  def foo(String token) {
-                      if (token == "Foo" ) {
-                      }
-                  }
-                  """
-              )
+                    groovy(
+                            """
+                                    def foo(String token) {
+                                        if (token == "Foo" ) {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -34,27 +34,27 @@ class ReplaceThreadRunWithThreadStartTest implements RewriteTest {
     @Test
     void replaceThreadRun() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public static void main(String[] args) {
-                     Runnable r = ()-> System.out.println("Hello world");
-                     Thread myThread = new Thread(r);
-                     myThread.run();
-                  }
-              }
-              """,
-            """
-              public class A {
-                  public static void main(String[] args) {
-                     Runnable r = ()-> System.out.println("Hello world");
-                     Thread myThread = new Thread(r);
-                     myThread.start();
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                public class A {
+                                    public static void main(String[] args) {
+                                       Runnable r = ()-> System.out.println("Hello world");
+                                       Thread myThread = new Thread(r);
+                                       myThread.run();
+                                    }
+                                }
+                                """,
+                        """
+                                public class A {
+                                    public static void main(String[] args) {
+                                       Runnable r = ()-> System.out.println("Hello world");
+                                       Thread myThread = new Thread(r);
+                                       myThread.start();
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

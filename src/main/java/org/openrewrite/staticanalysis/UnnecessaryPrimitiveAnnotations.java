@@ -63,8 +63,8 @@ public class UnnecessaryPrimitiveAnnotations extends Recipe {
                     public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
                         J.MethodDeclaration md = super.visitMethodDeclaration(method, ctx);
                         if (md.getReturnTypeExpression() != null &&
-                            !(md.getReturnTypeExpression() instanceof J.ArrayType) &&
-                            md.getReturnTypeExpression().getType() instanceof JavaType.Primitive) {
+                                !(md.getReturnTypeExpression() instanceof J.ArrayType) &&
+                                md.getReturnTypeExpression().getType() instanceof JavaType.Primitive) {
                             List<J.Annotation> kept = filterAnnotations(md.getLeadingAnnotations());
                             if (kept != md.getLeadingAnnotations()) {
                                 String whitespace = md.getLeadingAnnotations().get(0).getPrefix().getWhitespace();

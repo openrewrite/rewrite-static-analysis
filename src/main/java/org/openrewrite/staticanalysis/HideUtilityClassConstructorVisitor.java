@@ -45,7 +45,7 @@ public class HideUtilityClassConstructorVisitor<P> extends JavaIsoVisitor<P> {
     @Override
     public @Nullable J visit(@Nullable Tree tree, P p) {
         if (style == null && tree instanceof SourceFile) {
-            style = Style.from(HideUtilityClassConstructorStyle.class, (SourceFile)tree, Checkstyle::hideUtilityClassConstructorStyle);
+            style = Style.from(HideUtilityClassConstructorStyle.class, (SourceFile) tree, Checkstyle::hideUtilityClassConstructorStyle);
             utilityClassMatcher = new UtilityClassMatcher(style.getIgnoreIfAnnotatedBy());
         }
         return super.visit(tree, p);

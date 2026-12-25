@@ -33,121 +33,121 @@ class FindThreadGroupUsagesTest implements RewriteTest {
     @Test
     void flagsThreadGroupConstruction() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void go() {
-                      ThreadGroup group = new ThreadGroup("workers");
-                      Thread t = new Thread(group, () -> {});
-                      t.start();
-                  }
-              }
-              """,
-            """
-              class A {
-                  void go() {
-                      ThreadGroup group = /*~~(`ThreadGroup` is superseded by `java.util.concurrent.ExecutorService`.)~~>*/new ThreadGroup("workers");
-                      Thread t = new Thread(group, () -> {});
-                      t.start();
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void go() {
+                                        ThreadGroup group = new ThreadGroup("workers");
+                                        Thread t = new Thread(group, () -> {});
+                                        t.start();
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void go() {
+                                        ThreadGroup group = /*~~(`ThreadGroup` is superseded by `java.util.concurrent.ExecutorService`.)~~>*/new ThreadGroup("workers");
+                                        Thread t = new Thread(group, () -> {});
+                                        t.start();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void flagsThreadGetThreadGroupCall() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  ThreadGroup current() {
-                      return Thread.currentThread().getThreadGroup();
-                  }
-              }
-              """,
-            """
-              class A {
-                  ThreadGroup current() {
-                      return /*~~(`Thread.getThreadGroup()` exposes the discouraged `ThreadGroup` API.)~~>*/Thread.currentThread().getThreadGroup();
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    ThreadGroup current() {
+                                        return Thread.currentThread().getThreadGroup();
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    ThreadGroup current() {
+                                        return /*~~(`Thread.getThreadGroup()` exposes the discouraged `ThreadGroup` API.)~~>*/Thread.currentThread().getThreadGroup();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void flagsMethodCallsOnThreadGroupReceiver() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  int count(ThreadGroup group) {
-                      return group.activeCount();
-                  }
-              }
-              """,
-            """
-              class A {
-                  int count(ThreadGroup group) {
-                      return /*~~(Method call on a `ThreadGroup` receiver; use an `ExecutorService` instead.)~~>*/group.activeCount();
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    int count(ThreadGroup group) {
+                                        return group.activeCount();
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    int count(ThreadGroup group) {
+                                        return /*~~(Method call on a `ThreadGroup` receiver; use an `ExecutorService` instead.)~~>*/group.activeCount();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotFlagUnrelatedThreadApi() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void go() {
-                      Thread t = new Thread(() -> {});
-                      t.setName("worker");
-                      t.start();
-                      t.interrupt();
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void go() {
+                                        Thread t = new Thread(() -> {});
+                                        t.setName("worker");
+                                        t.start();
+                                        t.interrupt();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotFlagUserClassNamedThreadGroup() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              public class ThreadGroup {
-                  public int count() { return 0; }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              package com.example;
+                                public class ThreadGroup {
+                                    public int count() { return 0; }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              class A {
-                  int use() {
-                      ThreadGroup tg = new ThreadGroup();
-                      return tg.count();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    int use() {
+                                        ThreadGroup tg = new ThreadGroup();
+                                        return tg.count();
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

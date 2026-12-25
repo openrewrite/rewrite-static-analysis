@@ -35,95 +35,95 @@ class NoFinalizedLocalVariablesTest implements RewriteTest {
     @Test
     void removeFinal() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Supplier;
-              class T {
-                  final int field = 0;
-                  public void test(final String s) {
-                      final int n = 0;
-                      new Supplier<>() {
-                          final int innerField = 0;
-                          public String get() {
-                              return s;
-                          }
-                      };
-                  }
-              }
-              """,
-            """
-              import java.util.function.Supplier;
-              class T {
-                  final int field = 0;
-                  public void test(String s) {
-                      int n = 0;
-                      new Supplier<>() {
-                          final int innerField = 0;
-                          public String get() {
-                              return s;
-                          }
-                      };
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import java.util.function.Supplier;
+                                class T {
+                                    final int field = 0;
+                                    public void test(final String s) {
+                                        final int n = 0;
+                                        new Supplier<>() {
+                                            final int innerField = 0;
+                                            public String get() {
+                                                return s;
+                                            }
+                                        };
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.function.Supplier;
+                                class T {
+                                    final int field = 0;
+                                    public void test(String s) {
+                                        int n = 0;
+                                        new Supplier<>() {
+                                            final int innerField = 0;
+                                            public String get() {
+                                                return s;
+                                            }
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeFinalFromWithinTryBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class T {
-                  final int field = 0;
-                  public void test(final String s) {
-                      final int n = 0;
-                      try {
-                          final int innerField = 0;
-                      } catch (final RuntimeException e) {
-                          final int inCatchField = 0;
-                      };
-                  }
-              }
-              """,
-            """
-              class T {
-                  final int field = 0;
-                  public void test(String s) {
-                      int n = 0;
-                      try {
-                          int innerField = 0;
-                      } catch (RuntimeException e) {
-                          int inCatchField = 0;
-                      };
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class T {
+                                    final int field = 0;
+                                    public void test(final String s) {
+                                        final int n = 0;
+                                        try {
+                                            final int innerField = 0;
+                                        } catch (final RuntimeException e) {
+                                            final int inCatchField = 0;
+                                        };
+                                    }
+                                }
+                                """,
+                        """
+                                class T {
+                                    final int field = 0;
+                                    public void test(String s) {
+                                        int n = 0;
+                                        try {
+                                            int innerField = 0;
+                                        } catch (RuntimeException e) {
+                                            int inCatchField = 0;
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainPrefix() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class T {
-                  public void test(@SuppressWarnings("ALL") final String s) {
-                  }
-              }
-              """,
-            """
-              class T {
-                  public void test(@SuppressWarnings("ALL") String s) {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class T {
+                                    public void test(@SuppressWarnings("ALL") final String s) {
+                                    }
+                                }
+                                """,
+                        """
+                                class T {
+                                    public void test(@SuppressWarnings("ALL") String s) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -132,62 +132,62 @@ class NoFinalizedLocalVariablesTest implements RewriteTest {
         @Test
         void removesFinalExceptOnMethodParameters() {
             rewriteRun(
-              spec -> spec.recipe(new NoFinalizedLocalVariables(true)),
-              //language=java
-              java(
-                """
-                  import java.util.function.Function;
-                  import java.util.function.Supplier;
-                  class T {
-                      final int field = 0;
-                      final Function<String, Boolean> lambda = (final String t) -> {
-                          final int j = 1;
-                          return true;
-                      };
-                      public void test(final String s) {
-                          final int n = 0;
-                          new Supplier<>() {
-                              final int innerField = 0;
-                              public String get() {
-                                  return s;
-                              }
-                              private void set(final Boolean u) {
-                                  final Function<String, Boolean> innerLambda = (final String x) -> {
-                                      final int k = 2;
-                                      return u;
-                                  };
-                              }
-                          };
-                      }
-                  }
-                  """,
-                """
-                  import java.util.function.Function;
-                  import java.util.function.Supplier;
-                  class T {
-                      final int field = 0;
-                      final Function<String, Boolean> lambda = (final String t) -> {
-                          int j = 1;
-                          return true;
-                      };
-                      public void test(final String s) {
-                          int n = 0;
-                          new Supplier<>() {
-                              final int innerField = 0;
-                              public String get() {
-                                  return s;
-                              }
-                              private void set(final Boolean u) {
-                                  Function<String, Boolean> innerLambda = (final String x) -> {
-                                      int k = 2;
-                                      return u;
-                                  };
-                              }
-                          };
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.recipe(new NoFinalizedLocalVariables(true)),
+                    //language=java
+                    java(
+                            """
+                                    import java.util.function.Function;
+                                    import java.util.function.Supplier;
+                                    class T {
+                                        final int field = 0;
+                                        final Function<String, Boolean> lambda = (final String t) -> {
+                                            final int j = 1;
+                                            return true;
+                                        };
+                                        public void test(final String s) {
+                                            final int n = 0;
+                                            new Supplier<>() {
+                                                final int innerField = 0;
+                                                public String get() {
+                                                    return s;
+                                                }
+                                                private void set(final Boolean u) {
+                                                    final Function<String, Boolean> innerLambda = (final String x) -> {
+                                                        final int k = 2;
+                                                        return u;
+                                                    };
+                                                }
+                                            };
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import java.util.function.Function;
+                                    import java.util.function.Supplier;
+                                    class T {
+                                        final int field = 0;
+                                        final Function<String, Boolean> lambda = (final String t) -> {
+                                            int j = 1;
+                                            return true;
+                                        };
+                                        public void test(final String s) {
+                                            int n = 0;
+                                            new Supplier<>() {
+                                                final int innerField = 0;
+                                                public String get() {
+                                                    return s;
+                                                }
+                                                private void set(final Boolean u) {
+                                                    Function<String, Boolean> innerLambda = (final String x) -> {
+                                                        int k = 2;
+                                                        return u;
+                                                    };
+                                                }
+                                            };
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -197,123 +197,123 @@ class NoFinalizedLocalVariablesTest implements RewriteTest {
         @Test
         void withFalseRemovesFinal() {
             rewriteRun(
-              spec -> spec.recipe(new NoFinalizedLocalVariables(false)),
-              //language=java
-              java(
-                """
-                  import java.util.function.Function;
-                  import java.util.function.Supplier;
-                  class T {
-                      final int field = 0;
-                      final Function<String, Boolean> lambda = (final String t) -> {
-                          final int j = 1;
-                          return true;
-                      };
-                      public void test(final String s) {
-                          final int n = 0;
-                          new Supplier<>() {
-                              final int innerField = 0;
-                              public String get() {
-                                  return s;
-                              }
-                              private void set(final Boolean u) {
-                                  final Function<String, Boolean> innerLambda = (final String x) -> {
-                                      final int k = 2;
-                                      return u;
-                                  };
-                              }
-                          };
-                      }
-                  }
-                  """,
-                """
-                  import java.util.function.Function;
-                  import java.util.function.Supplier;
-                  class T {
-                      final int field = 0;
-                      final Function<String, Boolean> lambda = (String t) -> {
-                          int j = 1;
-                          return true;
-                      };
-                      public void test(String s) {
-                          int n = 0;
-                          new Supplier<>() {
-                              final int innerField = 0;
-                              public String get() {
-                                  return s;
-                              }
-                              private void set(Boolean u) {
-                                  Function<String, Boolean> innerLambda = (String x) -> {
-                                      int k = 2;
-                                      return u;
-                                  };
-                              }
-                          };
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.recipe(new NoFinalizedLocalVariables(false)),
+                    //language=java
+                    java(
+                            """
+                                    import java.util.function.Function;
+                                    import java.util.function.Supplier;
+                                    class T {
+                                        final int field = 0;
+                                        final Function<String, Boolean> lambda = (final String t) -> {
+                                            final int j = 1;
+                                            return true;
+                                        };
+                                        public void test(final String s) {
+                                            final int n = 0;
+                                            new Supplier<>() {
+                                                final int innerField = 0;
+                                                public String get() {
+                                                    return s;
+                                                }
+                                                private void set(final Boolean u) {
+                                                    final Function<String, Boolean> innerLambda = (final String x) -> {
+                                                        final int k = 2;
+                                                        return u;
+                                                    };
+                                                }
+                                            };
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import java.util.function.Function;
+                                    import java.util.function.Supplier;
+                                    class T {
+                                        final int field = 0;
+                                        final Function<String, Boolean> lambda = (String t) -> {
+                                            int j = 1;
+                                            return true;
+                                        };
+                                        public void test(String s) {
+                                            int n = 0;
+                                            new Supplier<>() {
+                                                final int innerField = 0;
+                                                public String get() {
+                                                    return s;
+                                                }
+                                                private void set(Boolean u) {
+                                                    Function<String, Boolean> innerLambda = (String x) -> {
+                                                        int k = 2;
+                                                        return u;
+                                                    };
+                                                }
+                                            };
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void withNullRemovesFinal() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.function.Function;
-                  import java.util.function.Supplier;
-                  class T {
-                      final int field = 0;
-                      final Function<String, Boolean> lambda = (final String t) -> {
-                          final int j = 1;
-                          return true;
-                      };
-                      public void test(final String s) {
-                          final int n = 0;
-                          new Supplier<>() {
-                              final int innerField = 0;
-                              public String get() {
-                                  return s;
-                              }
-                              private void set(final Boolean u) {
-                                  final Function<String, Boolean> innerLambda = (final String x) -> {
-                                      final int k = 2;
-                                      return u;
-                                  };
-                              }
-                          };
-                      }
-                  }
-                  """,
-                """
-                  import java.util.function.Function;
-                  import java.util.function.Supplier;
-                  class T {
-                      final int field = 0;
-                      final Function<String, Boolean> lambda = (String t) -> {
-                          int j = 1;
-                          return true;
-                      };
-                      public void test(String s) {
-                          int n = 0;
-                          new Supplier<>() {
-                              final int innerField = 0;
-                              public String get() {
-                                  return s;
-                              }
-                              private void set(Boolean u) {
-                                  Function<String, Boolean> innerLambda = (String x) -> {
-                                      int k = 2;
-                                      return u;
-                                  };
-                              }
-                          };
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    import java.util.function.Function;
+                                    import java.util.function.Supplier;
+                                    class T {
+                                        final int field = 0;
+                                        final Function<String, Boolean> lambda = (final String t) -> {
+                                            final int j = 1;
+                                            return true;
+                                        };
+                                        public void test(final String s) {
+                                            final int n = 0;
+                                            new Supplier<>() {
+                                                final int innerField = 0;
+                                                public String get() {
+                                                    return s;
+                                                }
+                                                private void set(final Boolean u) {
+                                                    final Function<String, Boolean> innerLambda = (final String x) -> {
+                                                        final int k = 2;
+                                                        return u;
+                                                    };
+                                                }
+                                            };
+                                        }
+                                    }
+                                    """,
+                            """
+                                    import java.util.function.Function;
+                                    import java.util.function.Supplier;
+                                    class T {
+                                        final int field = 0;
+                                        final Function<String, Boolean> lambda = (String t) -> {
+                                            int j = 1;
+                                            return true;
+                                        };
+                                        public void test(String s) {
+                                            int n = 0;
+                                            new Supplier<>() {
+                                                final int innerField = 0;
+                                                public String get() {
+                                                    return s;
+                                                }
+                                                private void set(Boolean u) {
+                                                    Function<String, Boolean> innerLambda = (String x) -> {
+                                                        int k = 2;
+                                                        return u;
+                                                    };
+                                                }
+                                            };
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

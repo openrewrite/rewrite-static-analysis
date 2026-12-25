@@ -34,24 +34,24 @@ class RemoveJavaDocAuthorTagTest implements RewriteTest {
     @Test
     void preserveDocsBeforeTag() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              /**
-               * Java doc text.
-               *
-               * @author fname.lname, fname.lname
-               */
-              class Test {}
-              """,
-            """
-              /**
-               * Java doc text.
-               *
-               */
-              class Test {}
-              """
-          )
+                //language=java
+                java(
+                        """
+                                /**
+                                 * Java doc text.
+                                 *
+                                 * @author fname.lname, fname.lname
+                                 */
+                                class Test {}
+                                """,
+                        """
+                                /**
+                                 * Java doc text.
+                                 *
+                                 */
+                                class Test {}
+                                """
+                )
         );
     }
 
@@ -59,17 +59,17 @@ class RemoveJavaDocAuthorTagTest implements RewriteTest {
     @Test
     void tagOnFirstLine() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              /** @author foo.bar
-               */
-              class Test {}
-              """,
-            """
-              class Test {}
-              """
-          )
+                //language=java
+                java(
+                        """
+                                /** @author foo.bar
+                                 */
+                                class Test {}
+                                """,
+                        """
+                                class Test {}
+                                """
+                )
         );
     }
 
@@ -77,18 +77,18 @@ class RemoveJavaDocAuthorTagTest implements RewriteTest {
     @Test
     void tagOnSecondLine() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              /**
-               * @author foo.bar
-               */
-              class Test {}
-              """,
-            """
-              class Test {}
-              """
-          )
+                //language=java
+                java(
+                        """
+                                /**
+                                 * @author foo.bar
+                                 */
+                                class Test {}
+                                """,
+                        """
+                                class Test {}
+                                """
+                )
         );
     }
 
@@ -96,20 +96,20 @@ class RemoveJavaDocAuthorTagTest implements RewriteTest {
     @Test
     void tagOnSecondLineSourroundedByEmptyLines() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              /**
-               *
-               * @author foo.bar
-               *
-               */
-              class Test {}
-              """,
-            """
-              class Test {}
-              """
-          )
+                //language=java
+                java(
+                        """
+                                /**
+                                 *
+                                 * @author foo.bar
+                                 *
+                                 */
+                                class Test {}
+                                """,
+                        """
+                                class Test {}
+                                """
+                )
         );
     }
 }

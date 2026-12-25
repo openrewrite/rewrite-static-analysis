@@ -40,21 +40,21 @@ class NeedBracesClassLoaderTest {
         String formatterName = AutoFormatVisitor.class.getName();
         Path source = directory.resolve("AutoFormatVisitor.java");
         Files.writeString(source, """
-          package org.openrewrite.java.format;
-          public class AutoFormatVisitor extends org.openrewrite.java.JavaIsoVisitor<Object> {
-              public AutoFormatVisitor(org.openrewrite.Tree stopAfter, org.openrewrite.style.NamedStyles... styles) {
-                  System.setProperty("%s", "true");
-              }
-              public org.openrewrite.java.tree.J visit(org.openrewrite.Tree tree, Object p, org.openrewrite.Cursor cursor) {
-                  return (org.openrewrite.java.tree.J) super.visit(tree, p, cursor);
-              }
-          }
-          """.formatted(property));
+                package org.openrewrite.java.format;
+                public class AutoFormatVisitor extends org.openrewrite.java.JavaIsoVisitor<Object> {
+                    public AutoFormatVisitor(org.openrewrite.Tree stopAfter, org.openrewrite.style.NamedStyles... styles) {
+                        System.setProperty("%s", "true");
+                    }
+                    public org.openrewrite.java.tree.J visit(org.openrewrite.Tree tree, Object p, org.openrewrite.Cursor cursor) {
+                        return (org.openrewrite.java.tree.J) super.visit(tree, p, cursor);
+                    }
+                }
+                """.formatted(property));
         String classpath = Path.of(JavaVisitor.class.getProtectionDomain().getCodeSource().getLocation().toURI()) +
-          File.pathSeparator + Path.of(TreeVisitor.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+                File.pathSeparator + Path.of(TreeVisitor.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         ByteArrayOutputStream errors = new ByteArrayOutputStream();
         int compiled = ToolProvider.getSystemJavaCompiler().run(null, null, errors,
-          "-proc:none", "-classpath", classpath, "-d", directory.toString(), source.toString());
+                "-proc:none", "-classpath", classpath, "-d", directory.toString(), source.toString());
         assertThat(compiled).withFailMessage(errors.toString()).isZero();
 
         ClassLoader isolated = new ClassLoader(NeedBraces.class.getClassLoader()) {
@@ -62,7 +62,7 @@ class NeedBracesClassLoaderTest {
             protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
                 synchronized (getClassLoadingLock(name)) {
                     if (!name.equals(formatterName) && !name.equals(NeedBraces.class.getName()) &&
-                        !name.startsWith(NeedBraces.class.getName() + "$")) {
+                            !name.startsWith(NeedBraces.class.getName() + "$")) {
                         return super.loadClass(name, resolve);
                     }
                     Class<?> loaded = findLoadedClass(name);
@@ -93,8 +93,8 @@ class NeedBracesClassLoaderTest {
             Recipe recipe = (Recipe) isolated.loadClass(NeedBraces.class.getName()).getConstructor().newInstance();
             InMemoryExecutionContext ctx = new InMemoryExecutionContext();
             var cu = JavaParser.fromJavaVersion().build()
-              .parse(ctx, "class A { void f(boolean flag) { if (flag) System.out.println(flag); } }")
-              .findFirst().orElseThrow();
+                    .parse(ctx, "class A { void f(boolean flag) { if (flag) System.out.println(flag); } }")
+                    .findFirst().orElseThrow();
             assertThat(recipe.getVisitor().visit(cu, ctx)).isNotSameAs(cu);
             assertThat(System.getProperty(property)).isEqualTo("true");
         } finally {

@@ -53,7 +53,7 @@ public class ReplaceOptionalIsPresentWithIfPresent extends Recipe {
             boolean updated = after != before;
             _if = after;
             if (!(_if.getIfCondition().getTree() instanceof J.MethodInvocation) ||
-                !OPTIONAL_IS_PRESENT.matches((J.MethodInvocation) _if.getIfCondition().getTree())) {
+                    !OPTIONAL_IS_PRESENT.matches((J.MethodInvocation) _if.getIfCondition().getTree())) {
                 return _if;
             }
 

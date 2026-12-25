@@ -30,141 +30,141 @@ class RemoveUnusedPrivateMethodsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new RemoveUnusedPrivateMethods())
-          .parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-params"));
+                .parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-params"));
     }
 
     @DocumentExample
     @Test
     void removeUnusedPrivateMethods() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private void unused() {
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private void unused() {
+                                    }
 
-                  public void dontRemove() {
-                      dontRemove2();
-                  }
+                                    public void dontRemove() {
+                                        dontRemove2();
+                                    }
 
-                  private void dontRemove2() {
-                  }
-              }
-              """,
-            """
-              class Test {
+                                    private void dontRemove2() {
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
 
-                  public void dontRemove() {
-                      dontRemove2();
-                  }
+                                    public void dontRemove() {
+                                        dontRemove2();
+                                    }
 
-                  private void dontRemove2() {
-                  }
-              }
-              """
-          )
+                                    private void dontRemove2() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeOnlyTheImportsOfTheRemovedMethod() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.util.Map;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
+                                import java.util.Map;
 
-              class Test {
-                  private Map<String, String> unused() {
-                      return null;
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    private Map<String, String> unused() {
+                                        return null;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-              }
-              """
-          )
+                                class Test {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeUnusedPrivateMethodsChainedUsage() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  private void unused() {
-                      unused2();
-                  }
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    private void unused() {
+                                        unused2();
+                                    }
 
-                  private void unused2() {
-                  }
+                                    private void unused2() {
+                                    }
 
-                  public void dontRemove() {
-                      dontRemove2();
-                  }
+                                    public void dontRemove() {
+                                        dontRemove2();
+                                    }
 
-                  private void dontRemove2() {
-                  }
-              }
-              """,
-            """
-              class Test {
+                                    private void dontRemove2() {
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
 
-                  public void dontRemove() {
-                      dontRemove2();
-                  }
+                                    public void dontRemove() {
+                                        dontRemove2();
+                                    }
 
-                  private void dontRemove2() {
-                  }
-              }
-              """
-          )
+                                    private void dontRemove2() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeMethodsOnNestedClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.stream.Stream;
+                //language=java
+                java(
+                        """
+                                import java.util.stream.Stream;
 
-              class Test {
-                  void test(String input) {
-                  }
-                  private Stream<Object> unused() {
-                      return null;
-                  }
+                                class Test {
+                                    void test(String input) {
+                                    }
+                                    private Stream<Object> unused() {
+                                        return null;
+                                    }
 
-                  class InnerTest {
-                      void test(String input) {
-                      }
-                      private Stream<Object> unused() {
-                          return null;
-                      }
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(String input) {
-                  }
+                                    class InnerTest {
+                                        void test(String input) {
+                                        }
+                                        private Stream<Object> unused() {
+                                            return null;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(String input) {
+                                    }
 
-                  class InnerTest {
-                      void test(String input) {
-                      }
-                  }
-              }
-              """
-          )
+                                    class InnerTest {
+                                        void test(String input) {
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -174,40 +174,40 @@ class RemoveUnusedPrivateMethodsTest implements RewriteTest {
         @Test
         void doNotRemoveCustomizedSerialization() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      private void writeObject(java.io.ObjectOutputStream out) {}
-                      private Object writeReplace() {}
-                      private void readObject(java.io.ObjectInputStream in) {}
-                      private void readObjectNoData() {}
-                      private Object readResolve() {}
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        private void writeObject(java.io.ObjectOutputStream out) {}
+                                        private Object writeReplace() {}
+                                        private void readObject(java.io.ObjectInputStream in) {}
+                                        private void readObjectNoData() {}
+                                        private Object readResolve() {}
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveMethodsWithAnnotations() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.junit.jupiter.params.provider.MethodSource;
-                  import java.util.stream.Stream;
+                    //language=java
+                    java(
+                            """
+                                    import org.junit.jupiter.params.provider.MethodSource;
+                                    import java.util.stream.Stream;
 
-                  class Test {
-                      @MethodSource("sourceExample")
-                      void test(String input) {
-                      }
-                      private Stream<Object> sourceExample() {
-                          return null;
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        @MethodSource("sourceExample")
+                                        void test(String input) {
+                                        }
+                                        private Stream<Object> sourceExample() {
+                                            return null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -215,25 +215,25 @@ class RemoveUnusedPrivateMethodsTest implements RewriteTest {
         @Test
         void privateMethodCalledWithRawCollectionArguments() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Collection;
-                  import java.util.Map;
-                  import java.util.Set;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Collection;
+                                    import java.util.Map;
+                                    import java.util.Set;
 
-                  class Main {
-                      Main(Map templates) {
-                          compileTemplates(templates.keySet(), templates.values());
-                      }
+                                    class Main {
+                                        Main(Map templates) {
+                                            compileTemplates(templates.keySet(), templates.values());
+                                        }
 
-                      private Set<String> compileTemplates(
-                              final Set<String> compiledParam, final Collection<String> toCheck) {
-                          return compiledParam;
-                      }
-                  }
-                  """
-              )
+                                        private Set<String> compileTemplates(
+                                                final Set<String> compiledParam, final Collection<String> toCheck) {
+                                            return compiledParam;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -241,25 +241,25 @@ class RemoveUnusedPrivateMethodsTest implements RewriteTest {
         @Test
         void privateMethodCalledWithParameterizedMapArguments() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Collection;
-                  import java.util.Map;
-                  import java.util.Set;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Collection;
+                                    import java.util.Map;
+                                    import java.util.Set;
 
-                  class Main {
-                      Main(Map<String, String> templates) {
-                          compileTemplates(templates.keySet(), templates.values());
-                      }
+                                    class Main {
+                                        Main(Map<String, String> templates) {
+                                            compileTemplates(templates.keySet(), templates.values());
+                                        }
 
-                      private Set<String> compileTemplates(
-                              final Set<String> compiledParam, final Collection<String> toCheck) {
-                          return compiledParam;
-                      }
-                  }
-                  """
-              )
+                                        private Set<String> compileTemplates(
+                                                final Set<String> compiledParam, final Collection<String> toCheck) {
+                                            return compiledParam;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -267,22 +267,22 @@ class RemoveUnusedPrivateMethodsTest implements RewriteTest {
         @Test
         void privateMethodWithBoundedGenericTypes() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public class TestClass {
-                      void method() {
-                          checkMethodInUse("String", "String");
-                      }
+                    //language=java
+                    java(
+                            """
+                                    public class TestClass {
+                                        void method() {
+                                            checkMethodInUse("String", "String");
+                                        }
 
-                      private static void checkMethodInUse(String arg0, String arg1) {
-                      }
+                                        private static void checkMethodInUse(String arg0, String arg1) {
+                                        }
 
-                      private static <T> void checkMethodInUse(String arg0, T arg1) {
-                      }
-                  }
-                  """
-              )
+                                        private static <T> void checkMethodInUse(String arg0, T arg1) {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -290,24 +290,24 @@ class RemoveUnusedPrivateMethodsTest implements RewriteTest {
         @Test
         void doNotRemoveMethodsWithUnusedSuppressWarningsOnClass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.stream.Stream;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.stream.Stream;
 
-                  @SuppressWarnings("unused")
-                  class Test {
-                      void test(String input) {
-                      }
-                      private Stream<Object> unused() {
-                          return null;
-                      }
-                      private Stream<Object> anotherUnused() {
-                          return null;
-                      }
-                  }
-                  """
-              )
+                                    @SuppressWarnings("unused")
+                                    class Test {
+                                        void test(String input) {
+                                        }
+                                        private Stream<Object> unused() {
+                                            return null;
+                                        }
+                                        private Stream<Object> anotherUnused() {
+                                            return null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -315,29 +315,29 @@ class RemoveUnusedPrivateMethodsTest implements RewriteTest {
         @Test
         void doNotRemoveMethodsWithUnusedSuppressWarningsOnClassNestedClass() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.stream.Stream;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.stream.Stream;
 
-                  @SuppressWarnings("unused")
-                  class Test {
-                      void test(String input) {
-                      }
-                      private Stream<Object> unused() {
-                          return null;
-                      }
+                                    @SuppressWarnings("unused")
+                                    class Test {
+                                        void test(String input) {
+                                        }
+                                        private Stream<Object> unused() {
+                                            return null;
+                                        }
 
-                      class InnerTest {
-                          void test(String input) {
-                          }
-                          private Stream<Object> unused() {
-                              return null;
-                          }
-                      }
-                  }
-                  """
-              )
+                                        class InnerTest {
+                                            void test(String input) {
+                                            }
+                                            private Stream<Object> unused() {
+                                                return null;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

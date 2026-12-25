@@ -70,58 +70,58 @@ public class UnnecessaryCloseInTryWithResources extends Recipe {
                         new UsesMethod<>(CLOSEABLE_CLOSE_METHOD_MATCHER)
                 ),
                 new JavaIsoVisitor<ExecutionContext>() {
-            @Override
-            public J.Try visitTry(J.Try aTry, ExecutionContext ctx) {
-                J.Try tr = super.visitTry(aTry, ctx);
-                if (tr.getResources() == null || tr.getResources().isEmpty()) {
-                    return tr;
-                }
-
-                // Resources close in reverse order of declaration, so dropping any but the last would reorder closes
-                J lastResource = tr.getResources().get(tr.getResources().size() - 1).getVariableDeclarations();
-                J.Identifier lastResourceName;
-                if (lastResource instanceof J.VariableDeclarations) {
-                    lastResourceName = ((J.VariableDeclarations) lastResource).getVariables().get(0).getName();
-                } else if (lastResource instanceof J.Identifier) {
-                    lastResourceName = (J.Identifier) lastResource;
-                } else {
-                    return tr;
-                }
-
-                J.Block body = tr.getBody();
-                if (!body.getEnd().getComments().isEmpty()) {
-                    return tr;
-                }
-
-                // Anything after an explicit close can observe the closed resource, so only trailing closes are redundant
-                List<Statement> statements = body.getStatements();
-                int keep = statements.size();
-                while (keep > 0 && statements.get(keep - 1) instanceof J.MethodInvocation) {
-                    J.MethodInvocation mi = (J.MethodInvocation) statements.get(keep - 1);
-                    if (!CLOSEABLE_CLOSE_METHOD_MATCHER.matches(mi) ||
-                            !(mi.getSelect() instanceof J.Identifier) ||
-                            !SemanticallyEqual.areEqual(lastResourceName, mi.getSelect()) ||
-                            containsComment(mi)) {
-                        break;
-                    }
-                    keep--;
-                }
-
-                int firstRemoved = keep;
-                return tr.withBody(body.withStatements(ListUtils.map(statements, (i, statement) -> i < firstRemoved ? statement : null)));
-            }
-
-            private boolean containsComment(J tree) {
-                return new JavaIsoVisitor<AtomicBoolean>() {
                     @Override
-                    public Space visitSpace(Space space, Space.Location loc, AtomicBoolean found) {
-                        if (!space.getComments().isEmpty()) {
-                            found.set(true);
+                    public J.Try visitTry(J.Try aTry, ExecutionContext ctx) {
+                        J.Try tr = super.visitTry(aTry, ctx);
+                        if (tr.getResources() == null || tr.getResources().isEmpty()) {
+                            return tr;
                         }
-                        return space;
+
+                        // Resources close in reverse order of declaration, so dropping any but the last would reorder closes
+                        J lastResource = tr.getResources().get(tr.getResources().size() - 1).getVariableDeclarations();
+                        J.Identifier lastResourceName;
+                        if (lastResource instanceof J.VariableDeclarations) {
+                            lastResourceName = ((J.VariableDeclarations) lastResource).getVariables().get(0).getName();
+                        } else if (lastResource instanceof J.Identifier) {
+                            lastResourceName = (J.Identifier) lastResource;
+                        } else {
+                            return tr;
+                        }
+
+                        J.Block body = tr.getBody();
+                        if (!body.getEnd().getComments().isEmpty()) {
+                            return tr;
+                        }
+
+                        // Anything after an explicit close can observe the closed resource, so only trailing closes are redundant
+                        List<Statement> statements = body.getStatements();
+                        int keep = statements.size();
+                        while (keep > 0 && statements.get(keep - 1) instanceof J.MethodInvocation) {
+                            J.MethodInvocation mi = (J.MethodInvocation) statements.get(keep - 1);
+                            if (!CLOSEABLE_CLOSE_METHOD_MATCHER.matches(mi) ||
+                                    !(mi.getSelect() instanceof J.Identifier) ||
+                                    !SemanticallyEqual.areEqual(lastResourceName, mi.getSelect()) ||
+                                    containsComment(mi)) {
+                                break;
+                            }
+                            keep--;
+                        }
+
+                        int firstRemoved = keep;
+                        return tr.withBody(body.withStatements(ListUtils.map(statements, (i, statement) -> i < firstRemoved ? statement : null)));
                     }
-                }.reduce(tree, new AtomicBoolean()).get();
-            }
-        });
+
+                    private boolean containsComment(J tree) {
+                        return new JavaIsoVisitor<AtomicBoolean>() {
+                            @Override
+                            public Space visitSpace(Space space, Space.Location loc, AtomicBoolean found) {
+                                if (!space.getComments().isEmpty()) {
+                                    found.set(true);
+                                }
+                                return space;
+                            }
+                        }.reduce(tree, new AtomicBoolean()).get();
+                    }
+                });
     }
 }

@@ -37,7 +37,7 @@ final class Reachability {
 
     private static boolean completesNormally(@Nullable Statement statement, @Nullable String label) {
         if (statement instanceof J.Return || statement instanceof J.Throw || statement instanceof J.Break ||
-            statement instanceof J.Continue || statement instanceof J.Yield) {
+                statement instanceof J.Continue || statement instanceof J.Yield) {
             return false;
         } else if (statement instanceof J.Block) {
             for (Statement s : ((J.Block) statement).getStatements()) {
@@ -60,9 +60,9 @@ final class Reachability {
             J.DoWhileLoop loop = (J.DoWhileLoop) statement;
             Statement body = loop.getBody();
             return exits(body, null, J.Break.class, false) ||
-                   !isTrue(loop.getWhileCondition().getTree()) &&
-                   (completesNormally(body) || exits(body, null, J.Continue.class, false) ||
-                    label != null && exits(body, label, J.Continue.class, false));
+                    !isTrue(loop.getWhileCondition().getTree()) &&
+                            (completesNormally(body) || exits(body, null, J.Continue.class, false) ||
+                                    label != null && exits(body, label, J.Continue.class, false));
         } else if (statement instanceof J.ForLoop) {
             J.ForLoop loop = (J.ForLoop) statement;
             Expression condition = loop.getControl().getCondition();
@@ -71,7 +71,7 @@ final class Reachability {
             J.Try try_ = (J.Try) statement;
             return (completesNormally(try_.getBody()) ||
                     try_.getCatches().stream().anyMatch(c -> completesNormally(c.getBody()))) &&
-                   (try_.getFinally() == null || completesNormally(try_.getFinally()));
+                    (try_.getFinally() == null || completesNormally(try_.getFinally()));
         } else if (statement instanceof J.Synchronized) {
             return completesNormally(((J.Synchronized) statement).getBody());
         } else if (statement instanceof J.Switch) {
@@ -92,7 +92,7 @@ final class Reachability {
             if (case_.getType() == J.Case.Type.Rule) {
                 J body = case_.getBody();
                 if (!(body instanceof Statement) || completesNormally((Statement) body) ||
-                    exits((Statement) body, null, J.Break.class, false)) {
+                        exits((Statement) body, null, J.Break.class, false)) {
                     return true;
                 }
             } else if (case_.getStatements().stream().anyMatch(s -> exits(s, null, J.Break.class, false))) {
@@ -105,7 +105,7 @@ final class Reachability {
         J.Case last = (J.Case) cases.get(cases.size() - 1);
         List<Statement> statements = last.getStatements();
         return last.getType() == J.Case.Type.Statement &&
-               (statements.isEmpty() || completesNormally(statements.get(statements.size() - 1)));
+                (statements.isEmpty() || completesNormally(statements.get(statements.size() - 1)));
     }
 
     /**
@@ -116,13 +116,13 @@ final class Reachability {
      * requires.
      */
     static boolean exits(Statement statement, @Nullable String label, Class<? extends Statement> jump,
-                         boolean countDiscarded) {
+            boolean countDiscarded) {
         return new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public @Nullable J preVisit(J tree, AtomicBoolean found) {
                 if (found.get() || label == null && (tree instanceof Loop ||
-                                      jump == J.Break.class && (tree instanceof J.Switch || tree instanceof J.SwitchExpression)) ||
-                    tree instanceof J.Lambda || tree instanceof J.ClassDeclaration || tree instanceof J.NewClass) {
+                        jump == J.Break.class && (tree instanceof J.Switch || tree instanceof J.SwitchExpression)) ||
+                        tree instanceof J.Lambda || tree instanceof J.ClassDeclaration || tree instanceof J.NewClass) {
                     stopAfterPreVisit();
                 }
                 return tree;

@@ -33,25 +33,25 @@ class NewStringBuilderBufferWithCharArgumentTest implements RewriteTest {
     @Test
     void charIsConstructorArg() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  StringBuffer buffer = new StringBuffer('a');
-                  StringBuilder builder = new StringBuilder('a');
-                  char notALiteral = 'c';
-                  StringBuffer buffer2 = new StringBuffer(notALiteral);
-              }
-              """,
-            """
-              class A {
-                  StringBuffer buffer = new StringBuffer("a");
-                  StringBuilder builder = new StringBuilder("a");
-                  char notALiteral = 'c';
-                  StringBuffer buffer2 = new StringBuffer(String.valueOf(notALiteral));
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    StringBuffer buffer = new StringBuffer('a');
+                                    StringBuilder builder = new StringBuilder('a');
+                                    char notALiteral = 'c';
+                                    StringBuffer buffer2 = new StringBuffer(notALiteral);
+                                }
+                                """,
+                        """
+                                class A {
+                                    StringBuffer buffer = new StringBuffer("a");
+                                    StringBuilder builder = new StringBuilder("a");
+                                    char notALiteral = 'c';
+                                    StringBuffer buffer2 = new StringBuffer(String.valueOf(notALiteral));
+                                }
+                                """
+                )
         );
     }
 
@@ -59,36 +59,36 @@ class NewStringBuilderBufferWithCharArgumentTest implements RewriteTest {
     @Test
     void quoteCharacters() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  StringBuilder doubleQuote = new StringBuilder('"');
-                  StringBuilder singleQuote = new StringBuilder('\\'');
-              }
-              """,
-            """
-              class A {
-                  StringBuilder doubleQuote = new StringBuilder("\\"");
-                  StringBuilder singleQuote = new StringBuilder("\\'");
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    StringBuilder doubleQuote = new StringBuilder('"');
+                                    StringBuilder singleQuote = new StringBuilder('\\'');
+                                }
+                                """,
+                        """
+                                class A {
+                                    StringBuilder doubleQuote = new StringBuilder("\\"");
+                                    StringBuilder singleQuote = new StringBuilder("\\'");
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void validStringArg() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  StringBuffer buffer = new StringBuffer("a");
-                  StringBuilder builder = new StringBuilder("a");
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    StringBuffer buffer = new StringBuffer("a");
+                                    StringBuilder builder = new StringBuilder("a");
+                                }
+                                """
+                )
         );
     }
 }

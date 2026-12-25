@@ -46,9 +46,9 @@ public class SimplifyForLoopBoundaryComparison extends Recipe {
                 binary = super.visitBinary(binary, ctx);
 
                 if (binary.getOperator() != J.Binary.Type.LessThanOrEqual ||
-                    !isIntegralType(binary.getLeft().getType()) ||
-                    !isIntegralType(binary.getRight().getType()) ||
-                    getCursor().firstEnclosing(J.ForLoop.Control.class) == null) {
+                        !isIntegralType(binary.getLeft().getType()) ||
+                        !isIntegralType(binary.getRight().getType()) ||
+                        getCursor().firstEnclosing(J.ForLoop.Control.class) == null) {
                     return binary;
                 }
 
@@ -183,8 +183,8 @@ public class SimplifyForLoopBoundaryComparison extends Recipe {
             private boolean isIntegralType(@Nullable JavaType type) {
                 JavaType.Primitive p = TypeUtils.asPrimitive(type);
                 return p == JavaType.Primitive.Int || p == JavaType.Primitive.Long ||
-                       p == JavaType.Primitive.Short || p == JavaType.Primitive.Byte ||
-                       p == JavaType.Primitive.Char;
+                        p == JavaType.Primitive.Short || p == JavaType.Primitive.Byte ||
+                        p == JavaType.Primitive.Char;
             }
         });
     }

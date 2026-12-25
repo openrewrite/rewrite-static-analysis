@@ -42,224 +42,224 @@ class UsePortableNewlinesTest implements RewriteTest {
     @Test
     void replaceNewlineInPrintfWithPrintStream() {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(String name) {
-                      System.out.printf("Hello %s\\n", name);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(String name) {
-                      System.out.printf("Hello %s%n", name);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                    void test(String name) {
+                                        System.out.printf("Hello %s\\n", name);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(String name) {
+                                        System.out.printf("Hello %s%n", name);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceNewlineInPrintfWithPrintWriter() {
         rewriteRun(
-          java(
-            """
-              import java.io.PrintWriter;
+                java(
+                        """
+                                import java.io.PrintWriter;
 
-              class Test {
-                  void test(PrintWriter pw, String name) {
-                      pw.printf("Hello %s\\n", name);
-                  }
-              }
-              """,
-            """
-              import java.io.PrintWriter;
+                                class Test {
+                                    void test(PrintWriter pw, String name) {
+                                        pw.printf("Hello %s\\n", name);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.PrintWriter;
 
-              class Test {
-                  void test(PrintWriter pw, String name) {
-                      pw.printf("Hello %s%n", name);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(PrintWriter pw, String name) {
+                                        pw.printf("Hello %s%n", name);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceMultipleNewlines() {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  void test() {
-                      String message = String.format("Line 1\\nLine 2\\nLine 3\\n");
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      String message = String.format("Line 1%nLine 2%nLine 3%n");
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        String message = String.format("Line 1\\nLine 2\\nLine 3\\n");
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        String message = String.format("Line 1%nLine 2%nLine 3%n");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceNewlineInFormattedMethod() {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(String name) {
-                      String message = "Hello %s\\n".formatted(name);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(String name) {
-                      String message = "Hello %s%n".formatted(name);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                    void test(String name) {
+                                        String message = "Hello %s\\n".formatted(name);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(String name) {
+                                        String message = "Hello %s%n".formatted(name);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceNewlineInFormatterFormat() {
         rewriteRun(
-          java(
-            """
-              import java.util.Formatter;
+                java(
+                        """
+                                import java.util.Formatter;
 
-              class Test {
-                  void test(String name) {
-                      Formatter formatter = new Formatter();
-                      formatter.format("Hello %s\\n", name);
-                  }
-              }
-              """,
-            """
-              import java.util.Formatter;
+                                class Test {
+                                    void test(String name) {
+                                        Formatter formatter = new Formatter();
+                                        formatter.format("Hello %s\\n", name);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Formatter;
 
-              class Test {
-                  void test(String name) {
-                      Formatter formatter = new Formatter();
-                      formatter.format("Hello %s%n", name);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(String name) {
+                                        Formatter formatter = new Formatter();
+                                        formatter.format("Hello %s%n", name);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceNewlineInConsolePrintf() {
         rewriteRun(
-          java(
-            """
-              import java.io.Console;
+                java(
+                        """
+                                import java.io.Console;
 
-              class Test {
-                  void test(Console console, String name) {
-                      console.printf("Hello %s\\n", name);
-                  }
-              }
-              """,
-            """
-              import java.io.Console;
+                                class Test {
+                                    void test(Console console, String name) {
+                                        console.printf("Hello %s\\n", name);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.Console;
 
-              class Test {
-                  void test(Console console, String name) {
-                      console.printf("Hello %s%n", name);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(Console console, String name) {
+                                        console.printf("Hello %s%n", name);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handleEscapedQuotes() {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  void test() {
-                      String message = String.format("Say \\"Hello\\"\\n");
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      String message = String.format("Say \\"Hello\\"%n");
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        String message = String.format("Say \\"Hello\\"\\n");
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        String message = String.format("Say \\"Hello\\"%n");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotReplaceOtherNewlinesInTextBlocks() {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  void test(String name) {
-                      String message = String.format(\"""
-                          Hello %s,\\n
-                          Welcome to our application
-                          Have a nice day!
-                          \""", name);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(String name) {
-                      String message = String.format(\"""
-                          Hello %s,%n
-                          Welcome to our application
-                          Have a nice day!
-                          \""", name);
-                  }
-              }
-              """,
-            spec -> spec.afterRecipe(cu -> assertThat(formatStringValue(cu))
-              .isEqualTo("Hello %s,%n\nWelcome to our application\nHave a nice day!\n"))
-          )
+                java(
+                        """
+                                class Test {
+                                    void test(String name) {
+                                        String message = String.format(\"""
+                                            Hello %s,\\n
+                                            Welcome to our application
+                                            Have a nice day!
+                                            \""", name);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(String name) {
+                                        String message = String.format(\"""
+                                            Hello %s,%n
+                                            Welcome to our application
+                                            Have a nice day!
+                                            \""", name);
+                                    }
+                                }
+                                """,
+                        spec -> spec.afterRecipe(cu -> assertThat(formatStringValue(cu))
+                                .isEqualTo("Hello %s,%n\nWelcome to our application\nHave a nice day!\n"))
+                )
         );
     }
 
     @Test
     void replaceOnlyNewlineEscapesNotPrecededByEscapedBackslash() {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  void test() {
-                      String a = String.format("\\\\\\newpage %n");
-                      String b = String.format("aaa\\\\naaa\\\\\\\\naaa\\\\\\\\\\na");
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      String a = String.format("\\\\%newpage %n");
-                      String b = String.format("aaa\\\\naaa\\\\\\\\naaa\\\\\\\\%na");
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        String a = String.format("\\\\\\newpage %n");
+                                        String b = String.format("aaa\\\\naaa\\\\\\\\naaa\\\\\\\\\\na");
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        String a = String.format("\\\\%newpage %n");
+                                        String b = String.format("aaa\\\\naaa\\\\\\\\naaa\\\\\\\\%na");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -269,95 +269,95 @@ class UsePortableNewlinesTest implements RewriteTest {
         @Test
         void doNotChangeWhenAlreadyUsingPortableNewline() {
             rewriteRun(
-              java(
-                """
-                  class Test {
-                      void test(String arg) {
-                          String formatString = "hello %s%n";
-                          System.out.print(String.format(formatString, arg));
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Test {
+                                        void test(String arg) {
+                                            String formatString = "hello %s%n";
+                                            System.out.print(String.format(formatString, arg));
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeNonFormatMethods() {
             rewriteRun(
-              java(
-                """
-                  class Test {
-                      void test() {
-                          String message = "Hello\\n";
-                          System.out.println(message);
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Test {
+                                        void test() {
+                                            String message = "Hello\\n";
+                                            System.out.println(message);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenNotLiteral() {
             rewriteRun(
-              java(
-                """
-                  class Test {
-                      void test(String format, String arg) {
-                          System.out.print(String.format(format, arg));
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Test {
+                                        void test(String format, String arg) {
+                                            System.out.print(String.format(format, arg));
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotReplaceWhenNotLiteral() {
             rewriteRun(
-              java(
-                """
-                  class Test {
-                      void test(String arg) {
-                          String formatString = "hello %s\\n";
-                          System.out.print(String.format(formatString, arg));
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Test {
+                                        void test(String arg) {
+                                            String formatString = "hello %s\\n";
+                                            System.out.print(String.format(formatString, arg));
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeEscapedBackslashFollowedByN() {
             rewriteRun(
-              java(
-                """
-                  class Test {
-                      void test() {
-                          String path = String.format("C:\\\\new %s", 1);
-                          String page = String.format("\\\\newpage %n");
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Test {
+                                        void test() {
+                                            String path = String.format("C:\\\\new %s", 1);
+                                            String page = String.format("\\\\newpage %n");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeExplicitCrLf() {
             rewriteRun(
-              java(
-                """
-                  class Test {
-                      void test() {
-                          String header = String.format("HTTP/1.1 %d OK\\r\\nContent-Length: %d\\r\\n", 200, 0);
-                          String mixed = String.format("a\\r\\nb\\n");
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Test {
+                                        void test() {
+                                            String header = String.format("HTTP/1.1 %d OK\\r\\nContent-Length: %d\\r\\n", 200, 0);
+                                            String mixed = String.format("a\\r\\nb\\n");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

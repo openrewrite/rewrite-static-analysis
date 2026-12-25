@@ -49,9 +49,9 @@ public class FinalizeMethodArguments extends Recipe {
                 J.MethodDeclaration declarations = super.visitMethodDeclaration(methodDeclaration, ctx);
 
                 if (isWrongKind(methodDeclaration) ||
-                    isEmpty(declarations.getParameters()) ||
-                    hasFinalModifiers(declarations.getParameters()) ||
-                    isAbstractMethod(methodDeclaration)) {
+                        isEmpty(declarations.getParameters()) ||
+                        hasFinalModifiers(declarations.getParameters()) ||
+                        isAbstractMethod(methodDeclaration)) {
                     return declarations;
                 }
 
@@ -114,8 +114,8 @@ public class FinalizeMethodArguments extends Recipe {
             if (p instanceof J.VariableDeclarations) {
                 final List<J.Modifier> modifiers = ((J.VariableDeclarations) p).getModifiers();
                 return !modifiers.isEmpty() &&
-                       modifiers.stream()
-                               .allMatch(m -> m.getType() == J.Modifier.Type.Final);
+                        modifiers.stream()
+                                .allMatch(m -> m.getType() == J.Modifier.Type.Final);
             }
             return false;
         });

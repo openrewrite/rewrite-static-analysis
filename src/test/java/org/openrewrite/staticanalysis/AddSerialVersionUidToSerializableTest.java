@@ -36,53 +36,53 @@ class AddSerialVersionUidToSerializableTest implements RewriteTest {
     @Test
     void addSerialVersionUID() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                public class Example implements Serializable {
+                                    private String fred;
+                                    private int numberOfFreds;
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  private static final long serialVersionUID = 1;
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """
-          )
+                                public class Example implements Serializable {
+                                    private static final long serialVersionUID = 1;
+                                    private String fred;
+                                    private int numberOfFreds;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void addCustomSerialVersionUID() {
         rewriteRun(
-          spec -> spec.recipe(new AddSerialVersionUidToSerializable("1L")),
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                spec -> spec.recipe(new AddSerialVersionUidToSerializable("1L")),
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                public class Example implements Serializable {
+                                    private String fred;
+                                    private int numberOfFreds;
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  private static final long serialVersionUID = 1L;
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """
-          )
+                                public class Example implements Serializable {
+                                    private static final long serialVersionUID = 1L;
+                                    private String fred;
+                                    private int numberOfFreds;
+                                }
+                                """
+                )
         );
     }
 
@@ -90,166 +90,166 @@ class AddSerialVersionUidToSerializableTest implements RewriteTest {
     @Test
     void addSerialVersionUIDToGenericSerializableClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              public class Example<T> implements Serializable {
-              }
+                                public class Example<T> implements Serializable {
+                                }
 
-              class NotSerializable<T> {
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                class NotSerializable<T> {
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              public class Example<T> implements Serializable {
-                  private static final long serialVersionUID = 1;
-              }
+                                public class Example<T> implements Serializable {
+                                    private static final long serialVersionUID = 1;
+                                }
 
-              class NotSerializable<T> {
-              }
-              """
-          )
+                                class NotSerializable<T> {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fixSerialVersionUIDModifiers() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  private final long serialVersionUID = 1;
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                public class Example implements Serializable {
+                                    private final long serialVersionUID = 1;
+                                    private String fred;
+                                    private int numberOfFreds;
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  private static final long serialVersionUID = 1;
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """
-          )
+                                public class Example implements Serializable {
+                                    private static final long serialVersionUID = 1;
+                                    private String fred;
+                                    private int numberOfFreds;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fixSerialVersionUIDNoModifiers() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  long serialVersionUID = 1;
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                public class Example implements Serializable {
+                                    long serialVersionUID = 1;
+                                    private String fred;
+                                    private int numberOfFreds;
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  private static final long serialVersionUID = 1;
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """
-          )
+                                public class Example implements Serializable {
+                                    private static final long serialVersionUID = 1;
+                                    private String fred;
+                                    private int numberOfFreds;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fixSerialVersionUIDNoModifiersWrongType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  Long serialVersionUID = 1L;
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                public class Example implements Serializable {
+                                    Long serialVersionUID = 1L;
+                                    private String fred;
+                                    private int numberOfFreds;
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  private static final long serialVersionUID = 1L;
-                  private String fred;
-                  private int numberOfFreds;
-              }
-              """
-          )
+                                public class Example implements Serializable {
+                                    private static final long serialVersionUID = 1L;
+                                    private String fred;
+                                    private int numberOfFreds;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodDeclarationsAreNotVisited() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  private String fred;
-                  private int numberOfFreds;
-                  void doSomething() {
-                      int serialVersionUID = 1;
-                  }
-              }
-              """,
-            """
-              import java.io.Serializable;
+                                public class Example implements Serializable {
+                                    private String fred;
+                                    private int numberOfFreds;
+                                    void doSomething() {
+                                        int serialVersionUID = 1;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
 
-              public class Example implements Serializable {
-                  private static final long serialVersionUID = 1;
-                  private String fred;
-                  private int numberOfFreds;
-                  void doSomething() {
-                      int serialVersionUID = 1;
-                  }
-              }
-              """
-          )
+                                public class Example implements Serializable {
+                                    private static final long serialVersionUID = 1;
+                                    private String fred;
+                                    private int numberOfFreds;
+                                    void doSomething() {
+                                        int serialVersionUID = 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void serializableInnerClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.Serializable;
-              public class Outer implements Serializable {
-                  public static class Inner implements Serializable {
-                  }
-              }
-              """,
-            """
-              import java.io.Serializable;
-              public class Outer implements Serializable {
-                  private static final long serialVersionUID = 1;
-                  public static class Inner implements Serializable {
-                      private static final long serialVersionUID = 1;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import java.io.Serializable;
+                                public class Outer implements Serializable {
+                                    public static class Inner implements Serializable {
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.Serializable;
+                                public class Outer implements Serializable {
+                                    private static final long serialVersionUID = 1;
+                                    public static class Inner implements Serializable {
+                                        private static final long serialVersionUID = 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -259,97 +259,97 @@ class AddSerialVersionUidToSerializableTest implements RewriteTest {
         @Test
         void doNothingNotSerializable() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public class Example {
-                      private String fred;
-                      private int numberOfFreds;
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    public class Example {
+                                        private String fred;
+                                        private int numberOfFreds;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void uidAlreadyPresent() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.Serializable;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.Serializable;
 
-                  public class Example implements Serializable {
-                      private static final long serialVersionUID = 1;
-                      private String fred;
-                      private int numberOfFreds;
-                  }
-                  """
-              )
+                                    public class Example implements Serializable {
+                                        private static final long serialVersionUID = 1;
+                                        private String fred;
+                                        private int numberOfFreds;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void customUidKeepsUidAlreadyPresent() {
             rewriteRun(
-              spec -> spec.recipe(new AddSerialVersionUidToSerializable("1L")),
-              //language=java
-              java(
-                """
-                  import java.io.Serializable;
+                    spec -> spec.recipe(new AddSerialVersionUidToSerializable("1L")),
+                    //language=java
+                    java(
+                            """
+                                    import java.io.Serializable;
 
-                  public class Example implements Serializable {
-                      private static final long serialVersionUID = 1;
-                      private String fred;
-                      private int numberOfFreds;
-                  }
-                  """
-              )
+                                    public class Example implements Serializable {
+                                        private static final long serialVersionUID = 1;
+                                        private String fred;
+                                        private int numberOfFreds;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotAlterAnInterface() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.Serializable;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.Serializable;
 
-                  public interface Example extends Serializable {
-                  }
-                  """
-              )
+                                    public interface Example extends Serializable {
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotAlterAnException() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.Serializable;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.Serializable;
 
-                  public class MyException extends Exception implements Serializable {
-                  }
-                  """
-              )
+                                    public class MyException extends Exception implements Serializable {
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotAlterARuntimeException() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.Serializable;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.Serializable;
 
-                  public class MyException extends RuntimeException implements Serializable {
-                  }
-                  """
-              )
+                                    public class MyException extends RuntimeException implements Serializable {
+                                    }
+                                    """
+                    )
             );
         }
     }

@@ -34,150 +34,150 @@ class BufferedWriterCreationTest implements RewriteTest {
     @Test
     void bufferedReaderCreation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.BufferedWriter;
-              import java.io.FileWriter;
-              import java.io.File;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.BufferedWriter;
+                                import java.io.FileWriter;
+                                import java.io.File;
+                                import java.io.IOException;
 
-              public class BufferedWriterCreationTest {
-                  public void createBufferedWriter(File f) throws IOException {
-                      try (BufferedWriter writer = new BufferedWriter(new FileWriter(f))) {
+                                public class BufferedWriterCreationTest {
+                                    public void createBufferedWriter(File f) throws IOException {
+                                        try (BufferedWriter writer = new BufferedWriter(new FileWriter(f))) {
 
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.BufferedWriter;
-              import java.io.File;
-              import java.io.IOException;
-              import java.nio.file.Files;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.BufferedWriter;
+                                import java.io.File;
+                                import java.io.IOException;
+                                import java.nio.file.Files;
 
-              public class BufferedWriterCreationTest {
-                  public void createBufferedWriter(File f) throws IOException {
-                      try (BufferedWriter writer = Files.newBufferedWriter(f.toPath())) {
+                                public class BufferedWriterCreationTest {
+                                    public void createBufferedWriter(File f) throws IOException {
+                                        try (BufferedWriter writer = Files.newBufferedWriter(f.toPath())) {
 
-                      }
-                  }
-              }
-              """
-          )
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void bufferedReaderCreationAppend() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.BufferedWriter;
-              import java.io.FileWriter;
-              import java.io.File;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.BufferedWriter;
+                                import java.io.FileWriter;
+                                import java.io.File;
+                                import java.io.IOException;
 
-              public class BufferedWriterCreationTest {
-                  public void createBufferedWriter(File f) throws IOException {
-                      try (BufferedWriter writer = new BufferedWriter(new FileWriter(f, true))) {
+                                public class BufferedWriterCreationTest {
+                                    public void createBufferedWriter(File f) throws IOException {
+                                        try (BufferedWriter writer = new BufferedWriter(new FileWriter(f, true))) {
 
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.BufferedWriter;
-              import java.io.File;
-              import java.io.IOException;
-              import java.nio.file.Files;
-              import java.nio.file.StandardOpenOption;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.BufferedWriter;
+                                import java.io.File;
+                                import java.io.IOException;
+                                import java.nio.file.Files;
+                                import java.nio.file.StandardOpenOption;
 
-              public class BufferedWriterCreationTest {
-                  public void createBufferedWriter(File f) throws IOException {
-                      try (BufferedWriter writer = Files.newBufferedWriter(f.toPath(), StandardOpenOption.APPEND)) {
+                                public class BufferedWriterCreationTest {
+                                    public void createBufferedWriter(File f) throws IOException {
+                                        try (BufferedWriter writer = Files.newBufferedWriter(f.toPath(), StandardOpenOption.APPEND)) {
 
-                      }
-                  }
-              }
-              """
-          )
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void bufferedReaderStringCreation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.BufferedWriter;
-              import java.io.FileWriter;
-              import java.io.File;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.BufferedWriter;
+                                import java.io.FileWriter;
+                                import java.io.File;
+                                import java.io.IOException;
 
-              public class BufferedWriterCreationTest {
-                  public void createBufferedWriter(String f) throws IOException {
-                      try (BufferedWriter writer = new BufferedWriter(new FileWriter(f))) {
+                                public class BufferedWriterCreationTest {
+                                    public void createBufferedWriter(String f) throws IOException {
+                                        try (BufferedWriter writer = new BufferedWriter(new FileWriter(f))) {
 
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.BufferedWriter;
-              import java.io.File;
-              import java.io.IOException;
-              import java.nio.file.Files;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.BufferedWriter;
+                                import java.io.File;
+                                import java.io.IOException;
+                                import java.nio.file.Files;
 
-              public class BufferedWriterCreationTest {
-                  public void createBufferedWriter(String f) throws IOException {
-                      try (BufferedWriter writer = Files.newBufferedWriter(new File(f).toPath())) {
+                                public class BufferedWriterCreationTest {
+                                    public void createBufferedWriter(String f) throws IOException {
+                                        try (BufferedWriter writer = Files.newBufferedWriter(new File(f).toPath())) {
 
-                      }
-                  }
-              }
-              """
-          )
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void bufferedReaderStringCreationAppend() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.BufferedWriter;
-              import java.io.FileWriter;
-              import java.io.File;
-              import java.io.IOException;
+                //language=java
+                java(
+                        """
+                                import java.io.BufferedWriter;
+                                import java.io.FileWriter;
+                                import java.io.File;
+                                import java.io.IOException;
 
-              public class BufferedWriterCreationTest {
-                  public void createBufferedWriter(String f) throws IOException {
-                      try (BufferedWriter writer = new BufferedWriter(new FileWriter(f, false))) {
+                                public class BufferedWriterCreationTest {
+                                    public void createBufferedWriter(String f) throws IOException {
+                                        try (BufferedWriter writer = new BufferedWriter(new FileWriter(f, false))) {
 
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.BufferedWriter;
-              import java.io.File;
-              import java.io.IOException;
-              import java.nio.file.Files;
-              import java.nio.file.StandardOpenOption;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.BufferedWriter;
+                                import java.io.File;
+                                import java.io.IOException;
+                                import java.nio.file.Files;
+                                import java.nio.file.StandardOpenOption;
 
-              public class BufferedWriterCreationTest {
-                  public void createBufferedWriter(String f) throws IOException {
-                      try (BufferedWriter writer = Files.newBufferedWriter(new File(f).toPath(), StandardOpenOption.CREATE)) {
+                                public class BufferedWriterCreationTest {
+                                    public void createBufferedWriter(String f) throws IOException {
+                                        try (BufferedWriter writer = Files.newBufferedWriter(new File(f).toPath(), StandardOpenOption.CREATE)) {
 
-                      }
-                  }
-              }
-              """
-          )
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -33,161 +33,161 @@ class SimplifyCompoundStatementTest implements RewriteTest {
     @Test
     void removeCompoundAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      boolean b = true;
-                      b &= true;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      boolean b = true;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        boolean b = true;
+                                        b &= true;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        boolean b = true;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fixCompoundAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      boolean b = true;
-                      b &= false;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      boolean b = true;
-                      b = false;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        boolean b = true;
+                                        b &= false;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        boolean b = true;
+                                        b = false;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeCompoundOr() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      boolean b = true;
-                      b |= false;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      boolean b = true;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        boolean b = true;
+                                        b |= false;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        boolean b = true;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fixCompoundOr() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      boolean b = true;
-                      b |= true;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      boolean b = true;
-                      b = true;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        boolean b = true;
+                                        b |= true;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        boolean b = true;
+                                        b = true;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeCompoundOrComplex() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      boolean b = true;
-                      b |= false && true && true;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      boolean b = true;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        boolean b = true;
+                                        b |= false && true && true;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        boolean b = true;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceSoleBodyStatementWithEmptyBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(boolean b, boolean d) {
-                      if (d) b &= true; else b |= false;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(boolean b, boolean d) {
-                      if (d) {} else {}
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(boolean b, boolean d) {
+                                        if (d) b &= true; else b |= false;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(boolean b, boolean d) {
+                                        if (d) {} else {}
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotRemoveCompoundInExpressionPosition() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(boolean b) {
-                      return b &= true;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean test(boolean b) {
+                                        return b &= true;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

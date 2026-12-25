@@ -152,13 +152,13 @@ public class UnnecessaryThrows extends Recipe {
                             return type != null && unusedThrows.contains(type) ? null : t;
                         }));
                         m = m.withThrows(ListUtils.map(m.getThrows(), t -> {
-                                    JavaType.FullyQualified type = TypeUtils.asFullyQualified(t.getType());
-                                    if (type != null && unusedThrows.contains(type)) {
-                                        maybeRemoveImport(type);
-                                        return null;
-                                    }
-                                    return t;
-                                }))
+                            JavaType.FullyQualified type = TypeUtils.asFullyQualified(t.getType());
+                            if (type != null && unusedThrows.contains(type)) {
+                                maybeRemoveImport(type);
+                                return null;
+                            }
+                            return t;
+                        }))
                                 .withMethodType(replacementMethodType)
                                 .withName(m.getName().withType(replacementMethodType));
 
@@ -171,7 +171,7 @@ public class UnnecessaryThrows extends Recipe {
                             @Override
                             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation invocation, ExecutionContext ctx) {
                                 if (originalMethodMatcher.matches(invocation)) {
-                                    invocation =  invocation.withMethodType(replacementMethodType)
+                                    invocation = invocation.withMethodType(replacementMethodType)
                                             .withName(invocation.getName().withType(replacementMethodType));
                                 }
                                 return super.visitMethodInvocation(invocation, ctx);

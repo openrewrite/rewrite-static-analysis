@@ -58,81 +58,81 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
     @Test
     void rspec1940() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              public class Test {
-                  int i;
-                  int a;
-                  void test() {
-                      if ( !(a == 2)) {
-                      }
-                      boolean b = !(i < 10);
-                  }
-              }
-              """,
-            """
-              public class Test {
-                  int i;
-                  int a;
-                  void test() {
-                      if ( a != 2) {
-                      }
-                      boolean b = i >= 10;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                public class Test {
+                                    int i;
+                                    int a;
+                                    void test() {
+                                        if ( !(a == 2)) {
+                                        }
+                                        boolean b = !(i < 10);
+                                    }
+                                }
+                                """,
+                        """
+                                public class Test {
+                                    int i;
+                                    int a;
+                                    void test() {
+                                        if ( a != 2) {
+                                        }
+                                        boolean b = i >= 10;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doubleNegation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              public class Test {
-                  boolean test(boolean b) {
-                      return !(!b);
-                  }
-              }
-              """,
-            """
-              public class Test {
-                  boolean test(boolean b) {
-                      return b;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                public class Test {
+                                    boolean test(boolean b) {
+                                        return !(!b);
+                                    }
+                                }
+                                """,
+                        """
+                                public class Test {
+                                    boolean test(boolean b) {
+                                        return b;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void scalaInvertedEquals() {
         rewriteRun(
-          //language=scala
-          scala(
-            """
-              class A {
-                def foo(a: Int, b: Int): Boolean = !(a == b)
-              }
-              """,
-            """
-              class A {
-                def foo(a: Int, b: Int): Boolean = a != b
-              }
-              """
-          )
+                //language=scala
+                scala(
+                        """
+                                class A {
+                                  def foo(a: Int, b: Int): Boolean = !(a == b)
+                                }
+                                """,
+                        """
+                                class A {
+                                  def foo(a: Int, b: Int): Boolean = a != b
+                                }
+                                """
+                )
         );
     }
 
     static Stream<Arguments> floatingRelationalComparisons() {
         return Stream.of("double", "float", "Double", "Float")
-          .flatMap(type -> Stream.of("<", ">", "<=", ">=")
-            .flatMap(operator -> Stream.of(false, true)
-              .map(reversed -> Arguments.of(type, operator, reversed))));
+                .flatMap(type -> Stream.of("<", ">", "<=", ">=")
+                        .flatMap(operator -> Stream.of(false, true)
+                                .map(reversed -> Arguments.of(type, operator, reversed))));
     }
 
     @MethodSource("floatingRelationalComparisons")
@@ -140,80 +140,80 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
     void preserveFloatingRelationalComparison(String type, String operator, boolean reversed) {
         String comparison = reversed ? "0 " + operator + " value" : "value " + operator + " 0";
         rewriteRun(
-          spec -> spec.cycles(3).expectedCyclesThatMakeChanges(0),
-          java(
-            """
-              class Test {
-                  boolean test(%s value) {
-                      return !(%s);
-                  }
-              }
-              """.formatted(type, comparison)
-          )
+                spec -> spec.cycles(3).expectedCyclesThatMakeChanges(0),
+                java(
+                        """
+                                class Test {
+                                    boolean test(%s value) {
+                                        return !(%s);
+                                    }
+                                }
+                                """.formatted(type, comparison)
+                )
         );
     }
 
     @CsvSource({
-      "int, <, >=",
-      "long, >, <=",
-      "char, <=, >",
-      "byte, >=, <",
-      "short, <, >=",
-      "Integer, <, >=",
-      "Long, >, <=",
-      "Character, <=, >",
-      "Byte, >=, <",
-      "Short, <, >="
+            "int, <, >=",
+            "long, >, <=",
+            "char, <=, >",
+            "byte, >=, <",
+            "short, <, >=",
+            "Integer, <, >=",
+            "Long, >, <=",
+            "Character, <=, >",
+            "Byte, >=, <",
+            "Short, <, >="
     })
     @ParameterizedTest
     void continueInvertingIntegralComparisons(String type, String beforeOperator, String afterOperator) {
         rewriteRun(
-          spec -> spec.cycles(3).expectedCyclesThatMakeChanges(1),
-          java(
-            """
-              class Test {
-                  boolean test(%s value) {
-                      return !(value %s 0);
-                  }
-              }
-              """.formatted(type, beforeOperator),
-            """
-              class Test {
-                  boolean test(%s value) {
-                      return value %s 0;
-                  }
-              }
-              """.formatted(type, afterOperator)
-          )
+                spec -> spec.cycles(3).expectedCyclesThatMakeChanges(1),
+                java(
+                        """
+                                class Test {
+                                    boolean test(%s value) {
+                                        return !(value %s 0);
+                                    }
+                                }
+                                """.formatted(type, beforeOperator),
+                        """
+                                class Test {
+                                    boolean test(%s value) {
+                                        return value %s 0;
+                                    }
+                                }
+                                """.formatted(type, afterOperator)
+                )
         );
     }
 
     @CsvSource({
-      "double, ==, !=",
-      "float, !=, ==",
-      "Double, ==, !=",
-      "Float, !=, =="
+            "double, ==, !=",
+            "float, !=, ==",
+            "Double, ==, !=",
+            "Float, !=, =="
     })
     @ParameterizedTest
     void continueInvertingFloatingEquality(String type, String beforeOperator, String afterOperator) {
         rewriteRun(
-          spec -> spec.cycles(3).expectedCyclesThatMakeChanges(1),
-          java(
-            """
-              class Test {
-                  boolean test(%s value) {
-                      return !(value %s 0);
-                  }
-              }
-              """.formatted(type, beforeOperator),
-            """
-              class Test {
-                  boolean test(%s value) {
-                      return value %s 0;
-                  }
-              }
-              """.formatted(type, afterOperator)
-          )
+                spec -> spec.cycles(3).expectedCyclesThatMakeChanges(1),
+                java(
+                        """
+                                class Test {
+                                    boolean test(%s value) {
+                                        return !(value %s 0);
+                                    }
+                                }
+                                """.formatted(type, beforeOperator),
+                        """
+                                class Test {
+                                    boolean test(%s value) {
+                                        return value %s 0;
+                                    }
+                                }
+                                """.formatted(type, afterOperator)
+                )
         );
     }
 
@@ -221,22 +221,22 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
     @ValueSource(strings = {"Double", "Float"})
     void preserveGenericFloatingBounds(String type) {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  <T extends %s> boolean test(T value) {
-                      return !(value > 0);
-                  }
-              }
-              """.formatted(type)
-          )
+                java(
+                        """
+                                class Test {
+                                    <T extends %s> boolean test(T value) {
+                                        return !(value > 0);
+                                    }
+                                }
+                                """.formatted(type)
+                )
         );
     }
 
     static Stream<Arguments> missingOperandTypes() {
         return Stream.of(false, true)
-          .flatMap(right -> Stream.<JavaType>of(null, JavaType.Unknown.getInstance())
-            .map(type -> Arguments.of(type, right)));
+                .flatMap(right -> Stream.<JavaType>of(null, JavaType.Unknown.getInstance())
+                        .map(type -> Arguments.of(type, right)));
     }
 
     @MethodSource("missingOperandTypes")
@@ -246,19 +246,19 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
             throw new AssertionError(t);
         });
         var parsed = (J.CompilationUnit) JavaParser.fromJavaVersion().build().parse(ctx,
-          "class Test { boolean test(int left, int right) { return !(left > right); } }")
-          .findFirst().orElseThrow();
+                "class Test { boolean test(int left, int right) { return !(left > right); } }")
+                .findFirst().orElseThrow();
         // Deliberately remove only operand attribution in this visitor contract test.
         // The RewriteTest cases above retain their normal type validation.
         var unattributed = (J.CompilationUnit) new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public J.Binary visitBinary(J.Binary binary, ExecutionContext executionContext) {
                 return right ? binary.withRight(binary.getRight().withType(missingType)) :
-                  binary.withLeft(binary.getLeft().withType(missingType));
+                        binary.withLeft(binary.getLeft().withType(missingType));
             }
         }.visit(parsed, ctx);
         var result = (J.CompilationUnit) new BooleanChecksNotInverted()
-          .getVisitor().visit(unattributed, ctx);
+                .getVisitor().visit(unattributed, ctx);
         assertThat(result).isNotNull();
         assertThat(result.printAll()).isEqualTo(unattributed.printAll());
     }
@@ -266,22 +266,22 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
     @Test
     void nestedComparisonNegation() {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  boolean test(String foo, String bar) {
-                      return !!(foo == bar);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean test(String foo, String bar) {
-                      return foo == bar;
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                    boolean test(String foo, String bar) {
+                                        return !!(foo == bar);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean test(String foo, String bar) {
+                                        return foo == bar;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -289,72 +289,76 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
     @ValueSource(strings = {"", " : 'foobar'"})
     void groovyAssertNestedComparisonNegation(String message) {
         rewriteRun(
-          groovy(
-            "assert !!('very long foo' == 'very long bar')" + message,
-            spec -> spec.afterRecipe(cu -> {
-                var shell = new GroovyShell();
-                assertThatThrownBy(() -> shell.evaluate(cu.printAll()))
-                  .isInstanceOf(AssertionError.class);
-            })
-          )
+                groovy(
+                        "assert !!('very long foo' == 'very long bar')" + message,
+                        spec -> spec.afterRecipe(cu -> {
+                            var shell = new GroovyShell();
+                            assertThatThrownBy(() -> shell.evaluate(cu.printAll()))
+                                    .isInstanceOf(AssertionError.class);
+                        })
+                )
         );
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", " : 'foobar'"})
     void emittedGroovyAssertionStillFails(String message) {
-        ExecutionContext ctx = new InMemoryExecutionContext(t -> { throw new AssertionError(t); });
+        ExecutionContext ctx = new InMemoryExecutionContext(t -> {
+            throw new AssertionError(t);
+        });
         String before = "def foo = 'very long foo'; def bar = 'very long bar'; assert !!(foo == bar)" + message;
         SourceFile parsed = GroovyParser.builder().build()
-          .parse(ctx, before).findFirst().orElseThrow();
+                .parse(ctx, before).findFirst().orElseThrow();
         var after = (SourceFile) new BooleanChecksNotInverted()
-          .getVisitor().visit(parsed, ctx);
+                .getVisitor().visit(parsed, ctx);
         assertThat(after).isNotNull();
         assertThatThrownBy(() -> new GroovyShell().evaluate(before))
-          .isInstanceOf(AssertionError.class);
+                .isInstanceOf(AssertionError.class);
         assertThatThrownBy(() -> new GroovyShell().evaluate(after.printAll()))
-          .as("Emitted assertion: %s", after.printAll()).isInstanceOf(AssertionError.class);
+                .as("Emitted assertion: %s", after.printAll()).isInstanceOf(AssertionError.class);
     }
 
     @Test
     void retainGroupingWhenRemovingDoubleNegation() {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  boolean test(boolean a, boolean b, boolean c) {
-                      return !(!(a || b)) && c;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean test(boolean a, boolean b, boolean c) {
-                      return (a || b) && c;
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class Test {
+                                    boolean test(boolean a, boolean b, boolean c) {
+                                        return !(!(a || b)) && c;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean test(boolean a, boolean b, boolean c) {
+                                        return (a || b) && c;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-      "def foo = 'foo'; def bar = 'foo'; return !!(foo == bar)",
-      "def foo = 'foo'; def bar = 'bar'; return !!(foo == bar)",
-      "def foo = null; def bar = null; return !!(foo == bar)",
-      "def foo = null; def bar = 'bar'; return !!(foo == bar)",
-      "def value = null; return !(!value)",
-      "def value = 'foo'; return !(!value)",
-      "def count = 0; def next = { count++; count % 2 == 1 }; def result = !(next() == next()); return [result, count]",
-      "def count = 0; def next = { count++; true }; def result = !(!(next() || next())); return [result, count]"
+            "def foo = 'foo'; def bar = 'foo'; return !!(foo == bar)",
+            "def foo = 'foo'; def bar = 'bar'; return !!(foo == bar)",
+            "def foo = null; def bar = null; return !!(foo == bar)",
+            "def foo = null; def bar = 'bar'; return !!(foo == bar)",
+            "def value = null; return !(!value)",
+            "def value = 'foo'; return !(!value)",
+            "def count = 0; def next = { count++; count % 2 == 1 }; def result = !(next() == next()); return [result, count]",
+            "def count = 0; def next = { count++; true }; def result = !(!(next() || next())); return [result, count]"
     })
     void preserveGroovyEvaluationAndNullSemantics(String before) {
-        ExecutionContext ctx = new InMemoryExecutionContext(t -> { throw new AssertionError(t); });
+        ExecutionContext ctx = new InMemoryExecutionContext(t -> {
+            throw new AssertionError(t);
+        });
         SourceFile parsed = GroovyParser.builder().build()
-          .parse(ctx, before).findFirst().orElseThrow();
+                .parse(ctx, before).findFirst().orElseThrow();
         var after = (SourceFile) new BooleanChecksNotInverted()
-          .getVisitor().visit(parsed, ctx);
+                .getVisitor().visit(parsed, ctx);
         assertThat(after).isNotNull();
         Object expected = new GroovyShell().evaluate(before);
         Object actual = new GroovyShell().evaluate(after.printAll());
@@ -368,56 +372,56 @@ class BooleanChecksNotInvertedTest implements RewriteTest {
         @Test
         void doNotChangePythonChainedComparison() {
             rewriteRun(
-              //language=python
-              python(
-                """
-                  def test(value):
-                      if not (1 <= value <= 6):
-                          pass
-                  """
-              )
+                    //language=python
+                    python(
+                            """
+                                    def test(value):
+                                        if not (1 <= value <= 6):
+                                            pass
+                                    """
+                    )
             );
         }
 
         @Test
         void preserveEffectfulFloatingOperand() {
             rewriteRun(
-              java(
-                """
-                  class Test {
-                      int calls;
-                      double next() {
-                          calls++;
-                          return Double.NaN;
-                      }
-                      boolean test() {
-                          return !(next() > 0);
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Test {
+                                        int calls;
+                                        double next() {
+                                            calls++;
+                                            return Double.NaN;
+                                        }
+                                        boolean test() {
+                                            return !(next() > 0);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doubleNegationRetainsBoxedBooleanUnboxing() {
             rewriteRun(
-              java(
-                """
-                  class Test {
-                      Object test(Boolean value) {
-                          return !(!value);
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class Test {
+                                        Object test(Boolean value) {
+                                            return !(!value);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void groovyDoubleNegationRetainsTruthCoercion() {
             rewriteRun(
-              groovy("def value = 'foo'; assert !(!value) instanceof Boolean")
+                    groovy("def value = 'foo'; assert !(!value) instanceof Boolean")
             );
         }
     }

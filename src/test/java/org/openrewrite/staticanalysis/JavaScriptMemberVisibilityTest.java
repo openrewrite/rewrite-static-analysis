@@ -37,16 +37,16 @@ class JavaScriptMemberVisibilityTest {
     void preservePublicMethodWithInferredReturnType() {
         InMemoryExecutionContext ctx = new InMemoryExecutionContext();
         J.CompilationUnit javaSource = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(ctx, "abstract class Example { public boolean isSupported() { return true; } }")
-          .findFirst().orElseThrow();
+                .parse(ctx, "abstract class Example { public boolean isSupported() { return true; } }")
+                .findFirst().orElseThrow();
         J.ClassDeclaration clazz = javaSource.getClasses().getFirst();
         J.MethodDeclaration method = (J.MethodDeclaration) clazz.getBody().getStatements().getFirst();
         // JS methods with inferred return types have no explicit return-type expression.
         method = method.withReturnTypeExpression(null);
         clazz = clazz.withBody(clazz.getBody().withStatements(singletonList(method)));
         JS.CompilationUnit source = new JS.CompilationUnit(randomId(), Space.EMPTY, Markers.EMPTY,
-          Path.of("example.ts"), null, "UTF-8", false, null, emptyList(),
-          singletonList(JRightPadded.build(clazz)), Space.format("\n"));
+                Path.of("example.ts"), null, "UTF-8", false, null, emptyList(),
+                singletonList(JRightPadded.build(clazz)), Space.format("\n"));
         assertThat(new AbstractClassPublicConstructor().getVisitor().visit(source, ctx)).isSameAs(source);
     }
 }

@@ -51,38 +51,38 @@ class CatchClauseOnlyRethrowsCsharpTest implements RewriteTest {
     @Test
     void verifyCsharpImplicitThrow() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void foo() throws IllegalAccessException {
-                      try {
-                          throw new IllegalAccessException();
-                      } catch (Exception e) {
-                          throw e; // `e` is removed below
-                      }
-                  }
-              }
-              """,
-            """
-              class A {
-                  void foo() throws IllegalAccessException {
-                      throw new IllegalAccessException();
-                  }
-              }
-              """,
-            // C# can rethrow the caught exception implicitly and so the `e` Identifier is removed by the inline visitor below
-            spec -> spec.mapBeforeRecipe(cu -> new JavaIsoVisitor<ExecutionContext>() {
-                  @Override
-                  public J.Throw visitThrow(J.Throw thrown, ExecutionContext ctx) {
-                      if (thrown.getException() instanceof J.Identifier) {
-                          return thrown.withException(new J.Empty(Tree.randomId(), Space.EMPTY, Markers.EMPTY));
-                      }
-                      return thrown;
-                  }
-              }.visitCompilationUnit(cu, new InMemoryExecutionContext())
-            )
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void foo() throws IllegalAccessException {
+                                        try {
+                                            throw new IllegalAccessException();
+                                        } catch (Exception e) {
+                                            throw e; // `e` is removed below
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void foo() throws IllegalAccessException {
+                                        throw new IllegalAccessException();
+                                    }
+                                }
+                                """,
+                        // C# can rethrow the caught exception implicitly and so the `e` Identifier is removed by the inline visitor below
+                        spec -> spec.mapBeforeRecipe(cu -> new JavaIsoVisitor<ExecutionContext>() {
+                                    @Override
+                                    public J.Throw visitThrow(J.Throw thrown, ExecutionContext ctx) {
+                                        if (thrown.getException() instanceof J.Identifier) {
+                                            return thrown.withException(new J.Empty(Tree.randomId(), Space.EMPTY, Markers.EMPTY));
+                                        }
+                                        return thrown;
+                                    }
+                                }.visitCompilationUnit(cu, new InMemoryExecutionContext())
+                        )
+                )
         );
     }
 }

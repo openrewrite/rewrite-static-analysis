@@ -75,7 +75,7 @@ public class ForLoopIncrementInUpdate extends Recipe {
                     if (lastStatement instanceof J.Unary && !hasContinueTargeting(body)) {
                         J.Unary unary = (J.Unary) lastStatement;
                         if (unary.getExpression() instanceof J.Identifier &&
-                            !isModifiedElsewhere(body, unary, ((J.Identifier) unary.getExpression()).getSimpleName())) {
+                                !isModifiedElsewhere(body, unary, ((J.Identifier) unary.getExpression()).getSimpleName())) {
                             String unaryTarget = ((J.Identifier) unary.getExpression()).getSimpleName();
                             for (J.VariableDeclarations.NamedVariable initVar : initVars.getVariables()) {
                                 if (initVar.getSimpleName().equals(unaryTarget)) {

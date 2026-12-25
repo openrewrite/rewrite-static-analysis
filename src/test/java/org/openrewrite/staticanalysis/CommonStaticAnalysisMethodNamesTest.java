@@ -44,36 +44,36 @@ class CommonStaticAnalysisMethodNamesTest implements RewriteTest {
 
     // Reactive Streams TCK rule 2.3 identifies the initiating call by its stack-frame name.
     private static final String STACK_CONTRACT = """
-      public class StackContract {
-          public boolean detectsForbiddenCall() {
-              return new Object() {
-                  boolean required_spec203_call() {
-                      for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
-                          if ("required_spec203_call".equals(frame.getMethodName())) {
-                              return true;
-                          }
-                      }
-                      return false;
-                  }
-                  boolean run() {
-                      return required_spec203_call();
-                  }
-              }.run();
-          }
-      }
-      """;
+            public class StackContract {
+                public boolean detectsForbiddenCall() {
+                    return new Object() {
+                        boolean required_spec203_call() {
+                            for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
+                                if ("required_spec203_call".equals(frame.getMethodName())) {
+                                    return true;
+                                }
+                            }
+                            return false;
+                        }
+                        boolean run() {
+                            return required_spec203_call();
+                        }
+                    }.run();
+                }
+            }
+            """;
 
     @DocumentExample
     @Test
     void explicitMethodNameRefactoringRemainsAvailable() {
         rewriteRun(
-          spec -> spec.recipe(new MethodNameCasing(false, false)),
-          srcMainJava(java(
-            STACK_CONTRACT,
-            STACK_CONTRACT.replace("boolean required_spec203_call()", "boolean requiredSpec203Call()")
-              .replace("return required_spec203_call();", "return requiredSpec203Call();"),
-            spec -> spec.afterRecipe(cu -> assertThat(evaluate(cu.printAll())).isFalse())
-          ))
+                spec -> spec.recipe(new MethodNameCasing(false, false)),
+                srcMainJava(java(
+                        STACK_CONTRACT,
+                        STACK_CONTRACT.replace("boolean required_spec203_call()", "boolean requiredSpec203Call()")
+                                .replace("return required_spec203_call();", "return requiredSpec203Call();"),
+                        spec -> spec.afterRecipe(cu -> assertThat(evaluate(cu.printAll())).isFalse())
+                ))
         );
     }
 
@@ -81,8 +81,8 @@ class CommonStaticAnalysisMethodNamesTest implements RewriteTest {
     void preserveStackTraceMethodNameContract() throws Exception {
         assertThat(evaluate(STACK_CONTRACT)).isTrue();
         rewriteRun(
-          srcMainJava(java(STACK_CONTRACT,
-            spec -> spec.afterRecipe(cu -> assertThat(evaluate(cu.printAll())).isTrue())))
+                srcMainJava(java(STACK_CONTRACT,
+                        spec -> spec.afterRecipe(cu -> assertThat(evaluate(cu.printAll())).isTrue())))
         );
     }
 
@@ -90,7 +90,7 @@ class CommonStaticAnalysisMethodNamesTest implements RewriteTest {
         Path file = classes.resolve("StackContract.java");
         Files.write(file, source.getBytes(StandardCharsets.UTF_8));
         assertThat(ToolProvider.getSystemJavaCompiler().run(null, null, null,
-          "-d", classes.toString(), file.toString())).isZero();
+                "-d", classes.toString(), file.toString())).isZero();
         try (var loader = new URLClassLoader(new URL[]{classes.toUri().toURL()}, null)) {
             var type = loader.loadClass("StackContract");
             return (boolean) type.getMethod("detectsForbiddenCall").invoke(type.getConstructor().newInstance());

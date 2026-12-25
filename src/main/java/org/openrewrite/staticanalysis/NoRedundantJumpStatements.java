@@ -78,7 +78,7 @@ public class NoRedundantJumpStatements extends Recipe {
 
                     if (enclosing instanceof Loop) {
                         if (thenIsOnlyContinue &&
-                            i.getElsePart() != null && !(i.getElsePart().getBody() instanceof J.If)) {
+                                i.getElsePart() != null && !(i.getElsePart().getBody() instanceof J.If)) {
                             Loop loop = (Loop) enclosing;
                             if (loop.getBody() instanceof J.Block) {
                                 J.Block loopBlock = (J.Block) loop.getBody();

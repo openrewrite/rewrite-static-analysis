@@ -167,7 +167,7 @@ public class RemoveUnusedPrivateFields extends Recipe {
 
                         @Override
                         public J.Identifier visitIdentifier(J.Identifier identifier,
-                                                            Map<J.VariableDeclarations.NamedVariable, List<J.Identifier>> identifiers) {
+                                Map<J.VariableDeclarations.NamedVariable, List<J.Identifier>> identifiers) {
                             if (identifier.getFieldType() != null) {
                                 J.VariableDeclarations.NamedVariable match = null;
 

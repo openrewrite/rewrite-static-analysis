@@ -77,9 +77,9 @@ public class NoEqualityInForCondition extends Recipe {
             private boolean isNumericalType(J.Binary condition) {
                 JavaType type = condition.getRight().getType();
                 return type == JavaType.Primitive.Short ||
-                       type == JavaType.Primitive.Byte ||
-                       type == JavaType.Primitive.Int ||
-                       type == JavaType.Primitive.Long;
+                        type == JavaType.Primitive.Byte ||
+                        type == JavaType.Primitive.Int ||
+                        type == JavaType.Primitive.Long;
             }
         };
         return Preconditions.check(

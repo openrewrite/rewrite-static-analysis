@@ -34,25 +34,25 @@ class RemoveRedundantTypeCastConditionalTest implements RewriteTest {
     @Test
     void removeWideningCastInOrdinaryInitializer() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  Number widen(Integer integer) {
-                      Number number = (Number) integer;
-                      return number;
-                  }
-              }
-              """,
-            """
-              class A {
-                  Number widen(Integer integer) {
-                      Number number = integer;
-                      return number;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    Number widen(Integer integer) {
+                                        Number number = (Number) integer;
+                                        return number;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    Number widen(Integer integer) {
+                                        Number number = integer;
+                                        return number;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -63,78 +63,78 @@ class RemoveRedundantTypeCastConditionalTest implements RewriteTest {
         @Test
         void retainNumberCastInConditionalInitializer() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      Number choose(boolean flag, Integer value, Double fallback) {
-                          Number selected = flag ? (Number) value : fallback;
-                          return selected;
-                      }
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        Number choose(boolean flag, Integer value, Double fallback) {
+                                            Number selected = flag ? (Number) value : fallback;
+                                            return selected;
+                                        }
 
-                      Number[] examples() {
-                          return new Number[] {
-                              choose(true, 7, 3.5),
-                              choose(false, 7, 3.5),
-                              choose(true, null, 3.5)
-                          };
-                      }
-                  }
-                  """
-              )
+                                        Number[] examples() {
+                                            return new Number[] {
+                                                choose(true, 7, 3.5),
+                                                choose(false, 7, 3.5),
+                                                choose(true, null, 3.5)
+                                            };
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keepCastsThatMakeConditionalAReferenceConditional() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      Object delta(boolean isFloat) {
-                          Object o = isFloat ? (Object) 0.0f : (Object) 0.0d;
-                          return o;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        Object delta(boolean isFloat) {
+                                            Object o = isFloat ? (Object) 0.0f : (Object) 0.0d;
+                                            return o;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keepCastsInConditionalPassedAsArgument() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      static class Literal {
-                          Literal(Object value) {}
-                      }
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        static class Literal {
+                                            Literal(Object value) {}
+                                        }
 
-                      Literal delta(boolean isFloat) {
-                          return new Literal(isFloat ? (Object) 0.0f : (Object) 0.0d);
-                      }
-                  }
-                  """
-              )
+                                        Literal delta(boolean isFloat) {
+                                            return new Literal(isFloat ? (Object) 0.0f : (Object) 0.0d);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void keepWideningCastThatSetsTheConditionalType() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      double ratio(boolean exact, int count, float approximation) {
-                          return exact ? (double) count : approximation;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        double ratio(boolean exact, int count, float approximation) {
+                                            return exact ? (double) count : approximation;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

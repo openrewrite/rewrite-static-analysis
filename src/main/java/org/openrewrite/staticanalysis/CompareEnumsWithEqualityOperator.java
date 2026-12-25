@@ -52,12 +52,12 @@ public class CompareEnumsWithEqualityOperator extends Recipe {
             public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
                 if (enumEquals.matches(m) && m.getSelect() != null && !isSuperReceiver(m.getSelect()) &&
-                    !StatementRemoval.needsStatementExpression(getCursor())) {
+                        !StatementRemoval.needsStatementExpression(getCursor())) {
                     JavaType receiverType = m.getSelect().getType();
                     JavaType argumentType = m.getArguments().get(0).getType();
                     if (argumentType != JavaType.Primitive.Null &&
-                        !TypeUtils.isAssignableTo(receiverType, argumentType) &&
-                        !TypeUtils.isAssignableTo(argumentType, receiverType)) {
+                            !TypeUtils.isAssignableTo(receiverType, argumentType) &&
+                            !TypeUtils.isAssignableTo(argumentType, receiverType)) {
                         return m;
                     }
                     Cursor parent = getCursor().getParentTreeCursor();
@@ -102,6 +102,6 @@ public class CompareEnumsWithEqualityOperator extends Recipe {
 
     private static boolean isSuperReceiver(Expression receiver) {
         return receiver instanceof J.Identifier && "super".equals(((J.Identifier) receiver).getSimpleName()) ||
-               receiver instanceof J.FieldAccess && "super".equals(((J.FieldAccess) receiver).getSimpleName());
+                receiver instanceof J.FieldAccess && "super".equals(((J.FieldAccess) receiver).getSimpleName());
     }
 }

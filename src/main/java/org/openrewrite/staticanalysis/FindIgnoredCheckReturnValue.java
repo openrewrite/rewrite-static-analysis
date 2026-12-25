@@ -223,7 +223,7 @@ public class FindIgnoredCheckReturnValue extends ScanningRecipe<Set<String>> {
                 }
                 J.MethodDeclaration enclosing = getCursor().firstEnclosing(J.MethodDeclaration.class);
                 return enclosing != null && enclosing.isConstructor() && enclosing.getMethodType() != null &&
-                       TypeUtils.isAssignableTo("org.assertj.core.api.AbstractAssert", enclosing.getMethodType().getDeclaringType());
+                        TypeUtils.isAssignableTo("org.assertj.core.api.AbstractAssert", enclosing.getMethodType().getDeclaringType());
             }
 
             private boolean isExpectedToThrow(J.Block block, Cursor blockCursor) {

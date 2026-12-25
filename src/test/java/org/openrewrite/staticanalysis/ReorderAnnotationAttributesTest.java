@@ -33,206 +33,206 @@ class ReorderAnnotationAttributesTest implements RewriteTest {
     @Test
     void reordersAnnotationAttributes() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              @interface MyAnnotation {
-                  String name();
-                  int value();
-                  boolean enabled();
-              }
+                //language=java
+                java(
+                        """
+                                @interface MyAnnotation {
+                                    String name();
+                                    int value();
+                                    boolean enabled();
+                                }
 
-              @MyAnnotation(value = 123, name = "test", enabled = true)
-              class A {
-              }
-              """,
-            """
-              @interface MyAnnotation {
-                  String name();
-                  int value();
-                  boolean enabled();
-              }
+                                @MyAnnotation(value = 123, name = "test", enabled = true)
+                                class A {
+                                }
+                                """,
+                        """
+                                @interface MyAnnotation {
+                                    String name();
+                                    int value();
+                                    boolean enabled();
+                                }
 
-              @MyAnnotation(enabled = true, name = "test", value = 123)
-              class A {
-              }
-              """
-          )
+                                @MyAnnotation(enabled = true, name = "test", value = 123)
+                                class A {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void argumentsOnNewLine() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              @interface MyAnnotation {
-                  String name();
-                  int value();
-                  boolean enabled();
-              }
+                //language=java
+                java(
+                        """
+                                @interface MyAnnotation {
+                                    String name();
+                                    int value();
+                                    boolean enabled();
+                                }
 
-              @MyAnnotation(
-                  value = 123,
-                  name = "test",
-                  enabled = true)
-              class A {
-              }
-              """,
-            """
-              @interface MyAnnotation {
-                  String name();
-                  int value();
-                  boolean enabled();
-              }
+                                @MyAnnotation(
+                                    value = 123,
+                                    name = "test",
+                                    enabled = true)
+                                class A {
+                                }
+                                """,
+                        """
+                                @interface MyAnnotation {
+                                    String name();
+                                    int value();
+                                    boolean enabled();
+                                }
 
-              @MyAnnotation(
-                  enabled = true,
-                  name = "test",
-                  value = 123)
-              class A {
-              }
-              """
-          )
+                                @MyAnnotation(
+                                    enabled = true,
+                                    name = "test",
+                                    value = 123)
+                                class A {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void reordersMethodAnnotationAttributes() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              @interface MyAnnotation {
-                  String name();
-                  String description();
-              }
+                //language=java
+                java(
+                        """
+                                @interface MyAnnotation {
+                                    String name();
+                                    String description();
+                                }
 
-              class A {
-                  @MyAnnotation(name = "test", description = "A test method")
-                  void test() {
-                  }
-              }
-              """,
-            """
-              @interface MyAnnotation {
-                  String name();
-                  String description();
-              }
+                                class A {
+                                    @MyAnnotation(name = "test", description = "A test method")
+                                    void test() {
+                                    }
+                                }
+                                """,
+                        """
+                                @interface MyAnnotation {
+                                    String name();
+                                    String description();
+                                }
 
-              class A {
-                  @MyAnnotation(description = "A test method", name = "test")
-                  void test() {
-                  }
-              }
-              """
-          )
+                                class A {
+                                    @MyAnnotation(description = "A test method", name = "test")
+                                    void test() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void reordersFieldAnnotationAttributes() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              @interface Column {
-                  String name();
-                  boolean nullable();
-                  int length();
-              }
+                //language=java
+                java(
+                        """
+                                @interface Column {
+                                    String name();
+                                    boolean nullable();
+                                    int length();
+                                }
 
-              class A {
-                  @Column(nullable = false, name = "user_id", length = 255)
-                  String userId;
-              }
-              """,
-            """
-              @interface Column {
-                  String name();
-                  boolean nullable();
-                  int length();
-              }
+                                class A {
+                                    @Column(nullable = false, name = "user_id", length = 255)
+                                    String userId;
+                                }
+                                """,
+                        """
+                                @interface Column {
+                                    String name();
+                                    boolean nullable();
+                                    int length();
+                                }
 
-              class A {
-                  @Column(length = 255, name = "user_id", nullable = false)
-                  String userId;
-              }
-              """
-          )
+                                class A {
+                                    @Column(length = 255, name = "user_id", nullable = false)
+                                    String userId;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void reordersWithArrayValues() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              @interface MyAnnotation {
-                  String[] values();
-                  String name();
-              }
+                //language=java
+                java(
+                        """
+                                @interface MyAnnotation {
+                                    String[] values();
+                                    String name();
+                                }
 
-              @MyAnnotation(values = {"a", "b", "c"}, name = "test")
-              class A {
-              }
-              """,
-            """
-              @interface MyAnnotation {
-                  String[] values();
-                  String name();
-              }
+                                @MyAnnotation(values = {"a", "b", "c"}, name = "test")
+                                class A {
+                                }
+                                """,
+                        """
+                                @interface MyAnnotation {
+                                    String[] values();
+                                    String name();
+                                }
 
-              @MyAnnotation(name = "test", values = {"a", "b", "c"})
-              class A {
-              }
-              """
-          )
+                                @MyAnnotation(name = "test", values = {"a", "b", "c"})
+                                class A {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void commentsAssociatedWithValues() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              @interface MyAnnotation {
-                  String name();
-                  int value();
-                  boolean enabled();
-              }
+                //language=java
+                java(
+                        """
+                                @interface MyAnnotation {
+                                    String name();
+                                    int value();
+                                    boolean enabled();
+                                }
 
-              @MyAnnotation(
-                  // Value
-                  value = 123,
-                  // Name
-                  name = "test",
-                  // Enabled
-                  enabled = true)
-              class A {
-              }
-              """,
-            """
-              @interface MyAnnotation {
-                  String name();
-                  int value();
-                  boolean enabled();
-              }
+                                @MyAnnotation(
+                                    // Value
+                                    value = 123,
+                                    // Name
+                                    name = "test",
+                                    // Enabled
+                                    enabled = true)
+                                class A {
+                                }
+                                """,
+                        """
+                                @interface MyAnnotation {
+                                    String name();
+                                    int value();
+                                    boolean enabled();
+                                }
 
-              @MyAnnotation(
-                  // Enabled
-                  enabled = true,
-                  // Name
-                  name = "test",
-                  // Value
-                  value = 123)
-              class A {
-              }
-              """
-          )
+                                @MyAnnotation(
+                                    // Enabled
+                                    enabled = true,
+                                    // Name
+                                    name = "test",
+                                    // Value
+                                    value = 123)
+                                class A {
+                                }
+                                """
+                )
         );
     }
 
@@ -241,86 +241,86 @@ class ReorderAnnotationAttributesTest implements RewriteTest {
         @Test
         void alreadySorted() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  @interface MyAnnotation {
-                      String name();
-                      int value();
-                      boolean enabled();
-                  }
+                    //language=java
+                    java(
+                            """
+                                    @interface MyAnnotation {
+                                        String name();
+                                        int value();
+                                        boolean enabled();
+                                    }
 
-                  @MyAnnotation(enabled = true, name = "test", value = 123)
-                  class A {
-                  }
-                  """
-              )
+                                    @MyAnnotation(enabled = true, name = "test", value = 123)
+                                    class A {
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void singleAttribute() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  @interface MyAnnotation {
-                      String value();
-                  }
+                    //language=java
+                    java(
+                            """
+                                    @interface MyAnnotation {
+                                        String value();
+                                    }
 
-                  @MyAnnotation(value = "test")
-                  class A {
-                  }
-                  """
-              )
+                                    @MyAnnotation(value = "test")
+                                    class A {
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void onlyPositionalArgument() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  @SuppressWarnings("unchecked")
-                  class A {
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    @SuppressWarnings("unchecked")
+                                    class A {
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void preservesPositionalArgumentsAtBeginning() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  @interface MyAnnotation {
-                      String value();
-                      String name();
-                      boolean enabled();
-                  }
+                    //language=java
+                    java(
+                            """
+                                    @interface MyAnnotation {
+                                        String value();
+                                        String name();
+                                        boolean enabled();
+                                    }
 
-                  @MyAnnotation("default")
-                  class A {
-                  }
-                  """
-              )
+                                    @MyAnnotation("default")
+                                    class A {
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noArguments() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  @Deprecated
-                  class A {
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    @Deprecated
+                                    class A {
+                                    }
+                                    """
+                    )
             );
         }
     }

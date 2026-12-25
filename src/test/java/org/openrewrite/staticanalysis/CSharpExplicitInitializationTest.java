@@ -54,16 +54,16 @@ class CSharpExplicitInitializationTest {
 
     private static Cs.CompilationUnit source(String field, boolean constant, InMemoryExecutionContext ctx) {
         J.CompilationUnit cu = (J.CompilationUnit) JavaParser.fromJavaVersion().build()
-          .parse(ctx, "class Example { " + field + " }").findFirst().orElseThrow();
+                .parse(ctx, "class Example { " + field + " }").findFirst().orElseThrow();
         J.ClassDeclaration clazz = cu.getClasses().getFirst();
         if (constant) {
             J.VariableDeclarations declaration = (J.VariableDeclarations) clazz.getBody().getStatements().getFirst();
             declaration = declaration.withModifiers(singletonList(new J.Modifier(randomId(), Space.EMPTY,
-              Markers.EMPTY, "const", J.Modifier.Type.LanguageExtension, emptyList())));
+                    Markers.EMPTY, "const", J.Modifier.Type.LanguageExtension, emptyList())));
             clazz = clazz.withBody(clazz.getBody().withStatements(singletonList(declaration)));
         }
         return new Cs.CompilationUnit(cu.getId(), cu.getPrefix(), cu.getMarkers(), cu.getSourcePath(),
-          cu.getFileAttributes(), cu.getCharset().name(), cu.isCharsetBomMarked(), cu.getChecksum(),
-          emptyList(), emptyList(), emptyList(), singletonList(JRightPadded.build((Statement) clazz)), cu.getEof());
+                cu.getFileAttributes(), cu.getCharset().name(), cu.isCharsetBomMarked(), cu.getChecksum(),
+                emptyList(), emptyList(), emptyList(), singletonList(JRightPadded.build((Statement) clazz)), cu.getEof());
     }
 }

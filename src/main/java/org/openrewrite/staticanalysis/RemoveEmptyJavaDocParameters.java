@@ -201,8 +201,8 @@ public class RemoveEmptyJavaDocParameters extends Recipe {
                 public boolean isEmptyErroneous(Javadoc.Erroneous erroneous) {
                     // Empty throws result in an Erroneous type.
                     return erroneous.getText().size() == 1 &&
-                           erroneous.getText().get(0) instanceof Javadoc.Text &&
-                           "@throws".equals(((Javadoc.Text) erroneous.getText().get(0)).getText());
+                            erroneous.getText().get(0) instanceof Javadoc.Text &&
+                            "@throws".equals(((Javadoc.Text) erroneous.getText().get(0)).getText());
                 }
             }
         };

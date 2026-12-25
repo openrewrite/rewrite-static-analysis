@@ -383,11 +383,12 @@ public class ReferentialEqualityToObjectEquals extends Recipe {
         private boolean isBoxedTypeComparison(J.Binary binary) {
             if (binary.getLeft() != null && binary.getLeft().getType() != null &&
                     binary.getRight() != null && binary.getRight().getType() != null) {
-                return  isBoxed(binary.getRight().getType()) &&
+                return isBoxed(binary.getRight().getType()) &&
                         isBoxed(binary.getLeft().getType());
             }
             return false;
         }
+
         private boolean isBoxed(JavaType type) {
             return type instanceof JavaType.Primitive ||
                     TypeUtils.isOfClassType(type, "java.lang.Byte") ||

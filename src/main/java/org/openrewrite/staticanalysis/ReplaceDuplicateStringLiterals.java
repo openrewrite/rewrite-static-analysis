@@ -49,11 +49,11 @@ public class ReplaceDuplicateStringLiterals extends Recipe {
     String displayName = "Replace duplicate `String` literals";
 
     String description = "Replaces `String` literals with a length of 5 or greater repeated a minimum of 3 times. " +
-               "Qualified `String` literals include final Strings, method invocations, and new class invocations. " +
-               "Adds a new `private static final String` or uses an existing equivalent class field. " +
-               "A new variable name will be generated based on the literal value if an existing field does not exist. " +
-               "The generated name will append a numeric value to the variable name if a name already exists in the compilation unit. " +
-               "Centralizing repeated string values into constants makes refactoring safer and reduces the risk of inconsistent updates.";
+            "Qualified `String` literals include final Strings, method invocations, and new class invocations. " +
+            "Adds a new `private static final String` or uses an existing equivalent class field. " +
+            "A new variable name will be generated based on the literal value if an existing field does not exist. " +
+            "The generated name will append a numeric value to the variable name if a name already exists in the compilation unit. " +
+            "Centralizing repeated string values into constants makes refactoring safer and reduces the risk of inconsistent updates.";
 
     Set<String> tags = singleton("RSPEC-S1192");
 
@@ -159,7 +159,7 @@ public class ReplaceDuplicateStringLiterals extends Recipe {
                 for (int i = 0; i < valueOfLiteral.length(); i++) {
                     char c = valueOfLiteral.charAt(i);
                     if (i > 0 && (Character.isUpperCase(c) && prevIsLower || !prevIsCharacter) &&
-                        newName.length() > 0 && newName.charAt(newName.length() - 1) != '_') {
+                            newName.length() > 0 && newName.charAt(newName.length() - 1) != '_') {
                         newName.append('_');
                     }
                     prevIsCharacter = Character.isLetterOrDigit(c);
@@ -172,7 +172,7 @@ public class ReplaceDuplicateStringLiterals extends Recipe {
                     }
                 }
                 String newNameString = newName.toString();
-                while (newNameString.length() > maxVariableLength){
+                while (newNameString.length() > maxVariableLength) {
                     int indexOf = newNameString.lastIndexOf("_");
                     newNameString = newNameString.substring(0, indexOf > -1 ? indexOf : maxVariableLength);
                 }
@@ -217,8 +217,8 @@ public class ReplaceDuplicateStringLiterals extends Recipe {
                         result.existingFieldValueToFieldName.put(v.getSimpleName(), value);
                     }
                     if (parentScope.getValue() instanceof J.ClassDeclaration &&
-                        privateStaticFinalVariable && v.getInitializer() instanceof J.Literal &&
-                        ((J.Literal) v.getInitializer()).getValue() instanceof String) {
+                            privateStaticFinalVariable && v.getInitializer() instanceof J.Literal &&
+                            ((J.Literal) v.getInitializer()).getValue() instanceof String) {
                         String value = (String) (((J.Literal) v.getInitializer()).getValue());
                         result.fieldValueToFieldName.putIfAbsent(value, v.getSimpleName());
                     }
@@ -228,14 +228,14 @@ public class ReplaceDuplicateStringLiterals extends Recipe {
                 @Override
                 public J.Literal visitLiteral(J.Literal literal, Integer integer) {
                     if (JavaType.Primitive.String == literal.getType() &&
-                        literal.getValue() instanceof String &&
-                        ((String) literal.getValue()).length() >= 5) {
+                            literal.getValue() instanceof String &&
+                            ((String) literal.getValue()).length() >= 5) {
 
                         Cursor parent = getCursor().dropParentUntil(is -> is instanceof J.ClassDeclaration ||
-                                                                          is instanceof J.Annotation ||
-                                                                          is instanceof J.VariableDeclarations.NamedVariable ||
-                                                                          is instanceof J.NewClass ||
-                                                                          is instanceof J.MethodInvocation);
+                                is instanceof J.Annotation ||
+                                is instanceof J.VariableDeclarations.NamedVariable ||
+                                is instanceof J.NewClass ||
+                                is instanceof J.MethodInvocation);
                         // EnumValue can accept constructor arguments, including string literals
                         // But the static field can't be placed before them, so these literals are ineligible for replacement
                         if (parent.getValue() instanceof J.NewClass && parent.firstEnclosing(J.EnumValueSet.class) != null) {
@@ -243,8 +243,8 @@ public class ReplaceDuplicateStringLiterals extends Recipe {
                         }
 
                         if ((parent.getValue() instanceof J.VariableDeclarations.NamedVariable && !isPrivateStaticFinalVariable(parent.getValue())) ||
-                             parent.getValue() instanceof J.NewClass ||
-                             parent.getValue() instanceof J.MethodInvocation) {
+                                parent.getValue() instanceof J.NewClass ||
+                                parent.getValue() instanceof J.MethodInvocation) {
 
                             result.duplicateLiterals.computeIfAbsent((String) literal.getValue(), k -> new ArrayList<>(1)).add(literal);
                         }

@@ -35,144 +35,144 @@ class MemberNameCaseInsensitiveDuplicatesTest implements RewriteTest {
     @Test
     void fieldInChildDiffersFromFieldInParentByCase() {
         rewriteRun(
-            //language=java
-            java(
-                """
-                class Parent {
-                    int name;
-                }
-                """
-            ),
-            //language=java
-            java(
-                """
-                class Child extends Parent {
-                    int Name;
-                }
-                """,
-                """
-                class Child extends Parent {
-                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Name;
-                }
-                """
-            )
+                //language=java
+                java(
+                        """
+                                class Parent {
+                                    int name;
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class Child extends Parent {
+                                    int Name;
+                                }
+                                """,
+                        """
+                                class Child extends Parent {
+                                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Name;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fieldVsFieldInSameClass() {
         rewriteRun(
-            //language=java
-            java(
-                """
-                class A {
-                    int count;
-                    int Count;
-                }
-                """,
-                """
-                class A {
-                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/count;
-                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Count;
-                }
-                """
-            )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    int count;
+                                    int Count;
+                                }
+                                """,
+                        """
+                                class A {
+                                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/count;
+                                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Count;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodVsMethodInSameClass() {
         rewriteRun(
-            //language=java
-            java(
-                """
-                class A {
-                    void doSomething() {}
-                    void doSOMETHING() {}
-                }
-                """,
-                """
-                class A {
-                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/doSomething() {}
-                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/doSOMETHING() {}
-                }
-                """
-            )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void doSomething() {}
+                                    void doSOMETHING() {}
+                                }
+                                """,
+                        """
+                                class A {
+                                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/doSomething() {}
+                                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/doSOMETHING() {}
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void fieldInClassVsMethodInParent() {
         rewriteRun(
-            //language=java
-            java(
-                """
-                class Parent {
-                    void process() {}
-                }
-                """
-            ),
-            //language=java
-            java(
-                """
-                class Child extends Parent {
-                    int Process;
-                }
-                """,
-                """
-                class Child extends Parent {
-                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Process;
-                }
-                """
-            )
+                //language=java
+                java(
+                        """
+                                class Parent {
+                                    void process() {}
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class Child extends Parent {
+                                    int Process;
+                                }
+                                """,
+                        """
+                                class Child extends Parent {
+                                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Process;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodInClassVsMethodInInterface() {
         rewriteRun(
-            //language=java
-            java(
-                """
-                interface MyInterface {
-                    void run();
-                }
-                """
-            ),
-            //language=java
-            java(
-                """
-                class A implements MyInterface {
-                    public void run() {}
-                    void Run() {}
-                }
-                """,
-                """
-                class A implements MyInterface {
-                    public void run() {}
-                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Run() {}
-                }
-                """
-            )
+                //language=java
+                java(
+                        """
+                                interface MyInterface {
+                                    void run();
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class A implements MyInterface {
+                                    public void run() {}
+                                    void Run() {}
+                                }
+                                """,
+                        """
+                                class A implements MyInterface {
+                                    public void run() {}
+                                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Run() {}
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodConflictsWithObjectMethod() {
         rewriteRun(
-            //language=java
-            java(
-                """
-                class A {
-                    void tostring() {}
-                }
-                """,
-                """
-                class A {
-                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/tostring() {}
-                }
-                """
-            )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void tostring() {}
+                                }
+                                """,
+                        """
+                                class A {
+                                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/tostring() {}
+                                }
+                                """
+                )
         );
     }
 
@@ -182,83 +182,83 @@ class MemberNameCaseInsensitiveDuplicatesTest implements RewriteTest {
         @Test
         void doNotChangeWhenParentMemberIsPrivate() {
             rewriteRun(
-                //language=java
-                java(
-                    """
-                    class Parent {
-                        private int secret;
-                    }
-                    """
-                ),
-                //language=java
-                java(
-                    """
-                    class Child extends Parent {
-                        int Secret;
-                    }
-                    """
-                )
+                    //language=java
+                    java(
+                            """
+                                    class Parent {
+                                        private int secret;
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    class Child extends Parent {
+                                        int Secret;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeCompletelyDifferentNames() {
             rewriteRun(
-                //language=java
-                java(
-                    """
-                    class A {
-                        int foo;
-                        int bar;
-                        void baz() {}
-                    }
-                    """
-                )
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        int foo;
+                                        int bar;
+                                        void baz() {}
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeIdenticalNames() {
             rewriteRun(
-                //language=java
-                java(
-                    """
-                    class Parent {
-                        int name;
-                    }
-                    """
-                ),
-                //language=java
-                java(
-                    """
-                    class Child extends Parent {
-                        int name;
-                    }
-                    """
-                )
+                    //language=java
+                    java(
+                            """
+                                    class Parent {
+                                        int name;
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    class Child extends Parent {
+                                        int name;
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeOverriddenMethod() {
             rewriteRun(
-                //language=java
-                java(
-                    """
-                    class Parent {
-                        void process() {}
-                    }
-                    """
-                ),
-                //language=java
-                java(
-                    """
-                    class Child extends Parent {
-                        @Override
-                        void process() {}
-                    }
-                    """
-                )
+                    //language=java
+                    java(
+                            """
+                                    class Parent {
+                                        void process() {}
+                                    }
+                                    """
+                    ),
+                    //language=java
+                    java(
+                            """
+                                    class Child extends Parent {
+                                        @Override
+                                        void process() {}
+                                    }
+                                    """
+                    )
             );
         }
     }

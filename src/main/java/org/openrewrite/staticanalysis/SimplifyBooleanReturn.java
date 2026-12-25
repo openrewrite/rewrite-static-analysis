@@ -76,9 +76,9 @@ public class SimplifyBooleanReturn extends Recipe {
                 Cursor parent = getCursor().getParentTreeCursor();
 
                 if (parent.getValue() instanceof J.Block &&
-                    parent.getParentOrThrow().getValue() instanceof J.MethodDeclaration &&
-                    thenHasOnlyReturnStatement(iff) &&
-                    elseWithOnlyReturn(i)) {
+                        parent.getParentOrThrow().getValue() instanceof J.MethodDeclaration &&
+                        thenHasOnlyReturnStatement(iff) &&
+                        elseWithOnlyReturn(i)) {
                     List<Statement> followingStatements = followingStatements();
                     Optional<Expression> singleFollowingStatement = Optional.ofNullable(followingStatements.isEmpty() ? null : followingStatements.get(0))
                             .flatMap(stat -> Optional.ofNullable(stat instanceof J.Return ? (J.Return) stat : null))
@@ -114,8 +114,8 @@ public class SimplifyBooleanReturn extends Recipe {
                         } else if (J.Literal.isLiteralValue(return_.getExpression(), false)) {
                             // Removing a negation of Boolean would also remove its unboxing.
                             if (ifCondition instanceof J.Unary &&
-                                ((J.Unary) ifCondition).getOperator() == J.Unary.Type.Not &&
-                                ((J.Unary) ifCondition).getExpression().getType() != JavaType.Primitive.Boolean) {
+                                    ((J.Unary) ifCondition).getOperator() == J.Unary.Type.Not &&
+                                    ((J.Unary) ifCondition).getExpression().getType() != JavaType.Primitive.Boolean) {
                                 return i;
                             }
                             boolean returnThenPart = false;
@@ -219,7 +219,7 @@ public class SimplifyBooleanReturn extends Recipe {
                     return true;
                 }
                 return else_.getBody() instanceof J.Block &&
-                       !((J.Block) else_.getBody()).getStatements().get(0).getComments().isEmpty();
+                        !((J.Block) else_.getBody()).getStatements().get(0).getComments().isEmpty();
             }
         };
     }

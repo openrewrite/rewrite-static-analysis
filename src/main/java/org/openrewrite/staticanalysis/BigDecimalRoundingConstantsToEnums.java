@@ -64,7 +64,7 @@ public class BigDecimalRoundingConstantsToEnums extends Recipe {
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                 if (BIG_DECIMAL_DIVIDE.matches(m) || BIG_DECIMAL_SET_SCALE.matches(m) ||
-                    BIG_DECIMAL_DIVIDE_WITH_SCALE.matches(m)) {
+                        BIG_DECIMAL_DIVIDE_WITH_SCALE.matches(m)) {
                     Expression rounding = m.getArguments().get(m.getArguments().size() - 1);
                     String roundingModeEnum = getTemplateText(rounding);
                     if (roundingModeEnum != null) {

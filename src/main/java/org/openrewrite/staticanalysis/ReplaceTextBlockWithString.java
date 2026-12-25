@@ -54,9 +54,9 @@ public class ReplaceTextBlockWithString extends Recipe {
             @Override
             public @Nullable J visitLiteral(J.Literal literal, ExecutionContext ctx) {
                 if (literal.getType() == Primitive.String &&
-                    literal.getValue() != null &&
-                    literal.getValueSource() != null &&
-                    literal.getValueSource().startsWith("\"\"\"")) {
+                        literal.getValue() != null &&
+                        literal.getValueSource() != null &&
+                        literal.getValueSource().startsWith("\"\"\"")) {
                     String[] lines = ((String) literal.getValue()).split("\n", -1);
                     boolean lastLineIsEmpty = lines[lines.length - 1].isEmpty();
                     int n = lastLineIsEmpty && lines.length == 1 ? 1 : lines.length - 1;

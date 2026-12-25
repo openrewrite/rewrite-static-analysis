@@ -178,7 +178,7 @@ public class NeedBraces extends Recipe {
             @Override
             public J.If visitIf(J.If iff, ExecutionContext ctx) {
                 if (getCursor().firstEnclosing(G.CompilationUnit.class) != null &&
-                    iff.getPrefix().getWhitespace().chars().anyMatch(c -> !Character.isWhitespace(c))) {
+                        iff.getPrefix().getWhitespace().chars().anyMatch(c -> !Character.isWhitespace(c))) {
                     // Older serialized Groovy models store labels in the if prefix instead of J.Label.
                     // Formatting that malformed whitespace can delete source tokens. Preserve this subtree;
                     // freshly parsed labels have their own node and can still receive braces normally.

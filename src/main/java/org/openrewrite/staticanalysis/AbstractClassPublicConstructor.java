@@ -64,9 +64,9 @@ public class AbstractClassPublicConstructor extends Recipe {
                 if (cd.hasModifier(Abstract) && !PublicApi.isExternallyVisible(cd)) {
                     return cd.withBody(cd.getBody().withStatements(ListUtils.map(cd.getBody().getStatements(), st -> {
                         if (st instanceof J.MethodDeclaration && ((J.MethodDeclaration) st).isConstructor() &&
-                            (((J.MethodDeclaration) st).getMethodType() != null ?
-                             ((J.MethodDeclaration) st).getMethodType().isConstructor() :
-                             ((J.MethodDeclaration) st).getSimpleName().equals(cd.getSimpleName()))) {
+                                (((J.MethodDeclaration) st).getMethodType() != null ?
+                                        ((J.MethodDeclaration) st).getMethodType().isConstructor() :
+                                        ((J.MethodDeclaration) st).getSimpleName().equals(cd.getSimpleName()))) {
                             return ((J.MethodDeclaration) st).withModifiers(ListUtils.map(((J.MethodDeclaration) st).getModifiers(),
                                     mod -> mod.getType() == Public ? mod.withType(Protected) : mod));
                         }

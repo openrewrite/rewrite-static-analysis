@@ -50,7 +50,7 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
     @Override
     public @Nullable J visit(@Nullable Tree tree, P p) {
         if (emptyBlockStyle == null && tree instanceof SourceFile) {
-            emptyBlockStyle = Style.from(EmptyBlockStyle.class, (SourceFile)tree, Checkstyle::emptyBlock);
+            emptyBlockStyle = Style.from(EmptyBlockStyle.class, (SourceFile) tree, Checkstyle::emptyBlock);
         }
         return super.visit(tree, p);
     }
@@ -98,19 +98,19 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
         J.Try t = super.visitTry(tryable, p);
 
         if (Boolean.TRUE.equals(emptyBlockStyle.getLiteralTry()) &&
-            isEmptyBlock(t.getBody()) &&
-            isEmptyResources(t.getResources())) {
+                isEmptyBlock(t.getBody()) &&
+                isEmptyResources(t.getResources())) {
             J.Block finallyBlock = t.getFinally();
             if (finallyBlock == null || finallyBlock.getStatements().isEmpty()) {
                 replaceStatement(t, emptyList());
             } else if (!finallyBlock.getEnd().getComments().isEmpty() ||
-                       finallyBlock.getStatements().stream().anyMatch(EmptyBlockVisitor::declaresNames)) {
+                    finallyBlock.getStatements().stream().anyMatch(EmptyBlockVisitor::declaresNames)) {
                 replaceStatement(t, singletonList(finallyBlock));
             } else {
                 replaceStatement(t, ListUtils.map(finallyBlock.getStatements(), s -> ShiftFormat.indent(s, getCursor(), -1)));
             }
         } else if (Boolean.TRUE.equals(emptyBlockStyle.getLiteralFinally()) && t.getFinally() != null &&
-                   !t.getCatches().isEmpty() && isEmptyBlock(t.getFinally())) {
+                !t.getCatches().isEmpty() && isEmptyBlock(t.getFinally())) {
             t = t.withFinally(null);
         }
 
@@ -122,8 +122,8 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
         J.If i = super.visitIf(iff, p);
 
         if (Boolean.TRUE.equals(emptyBlockStyle.getLiteralElse()) &&
-            i.getElsePart() != null &&
-            isEmptyBlock(i.getElsePart().getBody())) {
+                i.getElsePart() != null &&
+                isEmptyBlock(i.getElsePart().getBody())) {
             i = i.withElsePart(null);
         }
 
@@ -133,13 +133,13 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
 
         if (i.getElsePart() == null) {
             if (getCursor().firstEnclosing(K.CompilationUnit.class) != null &&
-                !(i.getIfCondition().getTree() instanceof J.Literal)) {
+                    !(i.getIfCondition().getTree() instanceof J.Literal)) {
                 // Kotlin property reads can invoke getters, and !! can throw. Neither is
                 // represented by Java expression side effects, so retain their evaluation.
                 return i;
             }
             if (getCursor().firstEnclosing(SourceFile.class) instanceof J.CompilationUnit &&
-                containsBoxedBoolean(i.getIfCondition().getTree())) {
+                    containsBoxedBoolean(i.getIfCondition().getTree())) {
                 // Extracting calls/assignments does not preserve implicit Boolean unboxing.
                 return i;
             }
@@ -155,7 +155,7 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
         }
         J.Binary binary = (J.Binary) cond.getTree();
         if (binary.getOperator() != J.Binary.Type.Equal && binary.getOperator() != J.Binary.Type.NotEqual &&
-            (mayBeNaN(binary.getLeft()) || mayBeNaN(binary.getRight()))) {
+                (mayBeNaN(binary.getLeft()) || mayBeNaN(binary.getRight()))) {
             // `!(d > 0)` holds for NaN, but `d <= 0` does not
             return i;
         }
@@ -221,7 +221,7 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
             @Override
             public J preVisit(J tree, AtomicBoolean found) {
                 if (tree instanceof Expression &&
-                    TypeUtils.isAssignableTo("java.lang.Boolean", ((Expression) tree).getType())) {
+                        TypeUtils.isAssignableTo("java.lang.Boolean", ((Expression) tree).getType())) {
                     found.set(true);
                     stopAfterPreVisit();
                 }
@@ -255,21 +255,21 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
     // can introduce after an `if`, would clash with or shadow names in the enclosing block
     private static boolean declaresNames(Statement statement) {
         return statement instanceof J.VariableDeclarations || statement instanceof J.ClassDeclaration ||
-               new JavaIsoVisitor<AtomicBoolean>() {
-                   @Override
-                   public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, AtomicBoolean found) {
-                       found.compareAndSet(false, instanceOf.getPattern() != null);
-                       return super.visitInstanceOf(instanceOf, found);
-                   }
-               }.reduce(statement, new AtomicBoolean()).get();
+                new JavaIsoVisitor<AtomicBoolean>() {
+                    @Override
+                    public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, AtomicBoolean found) {
+                        found.compareAndSet(false, instanceOf.getPattern() != null);
+                        return super.visitInstanceOf(instanceOf, found);
+                    }
+                }.reduce(statement, new AtomicBoolean()).get();
     }
 
     // `getSideEffects()` misses side effects inside ternaries, array accesses and the like,
     // and would make those on the right of `&&` and `||` unconditional
     private static boolean sideEffectsExtractable(Expression e) {
         if (!SideEffects.mayHaveSideEffects(e) ||
-            e instanceof J.MethodInvocation || e instanceof J.NewClass ||
-            e instanceof J.Assignment || e instanceof J.AssignmentOperation) {
+                e instanceof J.MethodInvocation || e instanceof J.NewClass ||
+                e instanceof J.Assignment || e instanceof J.AssignmentOperation) {
             return true;
         }
         if (e instanceof J.Unary) {
@@ -302,8 +302,8 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
     private static boolean mayBeNaN(Expression e) {
         JavaType type = e.getType();
         return type == null || type instanceof JavaType.Unknown ||
-               type == JavaType.Primitive.Double || type == JavaType.Primitive.Float ||
-               TypeUtils.isOfClassType(type, "java.lang.Double") || TypeUtils.isOfClassType(type, "java.lang.Float");
+                type == JavaType.Primitive.Double || type == JavaType.Primitive.Float ||
+                TypeUtils.isOfClassType(type, "java.lang.Double") || TypeUtils.isOfClassType(type, "java.lang.Float");
     }
 
     private boolean isEmptyBlock(Statement blockNode) {

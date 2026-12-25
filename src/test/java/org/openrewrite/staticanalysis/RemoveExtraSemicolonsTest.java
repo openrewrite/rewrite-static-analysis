@@ -45,55 +45,55 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
     @Test
     void emptyBlockStatements() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      ;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        ;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void repeatedSemicolon() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      int a = 1;;
-                      int b = 2;
-                      int c = 3;;;
-                      int d = 4;
-                      int e = 5; ;
-                      int f = 6;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      int a = 1;
-                      int b = 2;
-                      int c = 3;
-                      int d = 4;
-                      int e = 5;
-                      int f = 6;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        int a = 1;;
+                                        int b = 2;
+                                        int c = 3;;;
+                                        int d = 4;
+                                        int e = 5; ;
+                                        int f = 6;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        int a = 1;
+                                        int b = 2;
+                                        int c = 3;
+                                        int d = 4;
+                                        int e = 5;
+                                        int f = 6;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -101,60 +101,60 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
     @Test
     void enumSemicolons() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              public enum FRUITS {
-                  BANANA,
-                  APPLE;
-              }
-              """,
-            """
-              public enum FRUITS {
-                  BANANA,
-                  APPLE
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                public enum FRUITS {
+                                    BANANA,
+                                    APPLE;
+                                }
+                                """,
+                        """
+                                public enum FRUITS {
+                                    BANANA,
+                                    APPLE
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void tryWithResources() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
-              class Test {
-                  void test() throws IOException {
-                      try (ByteArrayInputStream b = new ByteArrayInputStream(new byte[10]);
-                            Reader r = new InputStreamReader(b);) {
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
-              class Test {
-                  void test() throws IOException {
-                      try (ByteArrayInputStream b = new ByteArrayInputStream(new byte[10]);
-                            Reader r = new InputStreamReader(b)) {
-                      }
-                  }
-              }
-              """,
-            spec -> spec.afterRecipe(cu -> new JavaIsoVisitor<>() {
-                @Override
-                public J.Try visitTry(J.Try t, Object o) {
-                    List<J.Try.Resource> resources = t.getResources();
-                    assertThat(resources).isNotNull();
-                    assertThat(resources.getFirst().isTerminatedWithSemicolon()).isTrue();
-                    assertThat(resources.get(1).isTerminatedWithSemicolon()).isFalse();
-                    return t;
-                }
-            }.visit(cu, 0))
-          )
+                //language=java
+                java(
+                        """
+                                import java.io.*;
+                                class Test {
+                                    void test() throws IOException {
+                                        try (ByteArrayInputStream b = new ByteArrayInputStream(new byte[10]);
+                                              Reader r = new InputStreamReader(b);) {
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
+                                class Test {
+                                    void test() throws IOException {
+                                        try (ByteArrayInputStream b = new ByteArrayInputStream(new byte[10]);
+                                              Reader r = new InputStreamReader(b)) {
+                                        }
+                                    }
+                                }
+                                """,
+                        spec -> spec.afterRecipe(cu -> new JavaIsoVisitor<>() {
+                            @Override
+                            public J.Try visitTry(J.Try t, Object o) {
+                                List<J.Try.Resource> resources = t.getResources();
+                                assertThat(resources).isNotNull();
+                                assertThat(resources.getFirst().isTerminatedWithSemicolon()).isTrue();
+                                assertThat(resources.get(1).isTerminatedWithSemicolon()).isFalse();
+                                return t;
+                            }
+                        }.visit(cu, 0))
+                )
         );
     }
 
@@ -162,25 +162,25 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
     @Test
     void semicolonBeforeStatement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      int a = 1;
-                      ;int b = 2;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      int a = 1;
-                      int b = 2;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        int a = 1;
+                                        ;int b = 2;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        int a = 1;
+                                        int b = 2;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -188,49 +188,49 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
     @Test
     void manySemicolonBeforeStatement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int test() {
-                      int a = 1; //first we set a to 1
-                      ;a = 2;/*then we set a to 2 */
-                      a = 3;//then we set a to 3
-                      ;a = 4;;;;;//then we set a to 4
-                      ;a = 5;//then we set a to 5
-                      a = 6;;//then we set a to 6
-                      if (a == 6) { //if a is 6
-                        ;a = 7;;//then if a is 6 we set a to 7
-                      }
-                      ;;
-                      ;//next we set a to 8
-                      ;a = 8;
-                      ;
-                      return a;
-                      //we are done!
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int test() {
-                      int a = 1; //first we set a to 1
-                      a = 2;/*then we set a to 2 */
-                      a = 3;//then we set a to 3
-                      a = 4;//then we set a to 4
-                      a = 5;//then we set a to 5
-                      a = 6;//then we set a to 6
-                      if (a == 6) { //if a is 6
-                        a = 7;//then if a is 6 we set a to 7
-                      }
-                      //next we set a to 8
-                      a = 8;
-                      return a;
-                      //we are done!
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int test() {
+                                        int a = 1; //first we set a to 1
+                                        ;a = 2;/*then we set a to 2 */
+                                        a = 3;//then we set a to 3
+                                        ;a = 4;;;;;//then we set a to 4
+                                        ;a = 5;//then we set a to 5
+                                        a = 6;;//then we set a to 6
+                                        if (a == 6) { //if a is 6
+                                          ;a = 7;;//then if a is 6 we set a to 7
+                                        }
+                                        ;;
+                                        ;//next we set a to 8
+                                        ;a = 8;
+                                        ;
+                                        return a;
+                                        //we are done!
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int test() {
+                                        int a = 1; //first we set a to 1
+                                        a = 2;/*then we set a to 2 */
+                                        a = 3;//then we set a to 3
+                                        a = 4;//then we set a to 4
+                                        a = 5;//then we set a to 5
+                                        a = 6;//then we set a to 6
+                                        if (a == 6) { //if a is 6
+                                          a = 7;//then if a is 6 we set a to 7
+                                        }
+                                        //next we set a to 8
+                                        a = 8;
+                                        return a;
+                                        //we are done!
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -239,21 +239,21 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
     void importSemicolonAfterPackage() {
         //language=java
         rewriteRun(
-          spec -> spec
-            .typeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(true))
-            .recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().allowNonWhitespaceInWhitespace(false)).build()),
-          java(
-            """
-              package p;;
-              import java.util.List;
-              class AfterPackage { }
-              """,
-            """
-              package p;
-              import java.util.List;
-              class AfterPackage { }
-              """
-          )
+                spec -> spec
+                        .typeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(true))
+                        .recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().allowNonWhitespaceInWhitespace(false)).build()),
+                java(
+                        """
+                                package p;;
+                                import java.util.List;
+                                class AfterPackage { }
+                                """,
+                        """
+                                package p;
+                                import java.util.List;
+                                class AfterPackage { }
+                                """
+                )
         );
     }
 
@@ -262,21 +262,21 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
     void importSemicolonBetweenImports() {
         //language=java
         rewriteRun(
-          spec -> spec
-            .typeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(true))
-            .recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().allowNonWhitespaceInWhitespace(false)).build()),
-          java(
-            """
-              import java.util.List;
-              ;import java.util.Set;
-              class BetweenImport { }
-              """,
-            """
-              import java.util.List;
-              import java.util.Set;
-              class BetweenImport { }
-              """
-          )
+                spec -> spec
+                        .typeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(true))
+                        .recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().allowNonWhitespaceInWhitespace(false)).build()),
+                java(
+                        """
+                                import java.util.List;
+                                ;import java.util.Set;
+                                class BetweenImport { }
+                                """,
+                        """
+                                import java.util.List;
+                                import java.util.Set;
+                                class BetweenImport { }
+                                """
+                )
         );
     }
 
@@ -285,19 +285,19 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
     void importSemicolonAfterImports() {
         //language=java
         rewriteRun(
-          spec -> spec
-            .typeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(true))
-            .recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().allowNonWhitespaceInWhitespace(false)).build()),
-          java(
-            """
-              import java.util.List;
-              ;class BetweenImport { }
-              """,
-            """
-              import java.util.List;
-              class BetweenImport { }
-              """
-          )
+                spec -> spec
+                        .typeValidationOptions(TypeValidation.all().allowNonWhitespaceInWhitespace(true))
+                        .recipeQualityValidation(RecipeQualityValidation.builder().types(TypeValidation.all().allowNonWhitespaceInWhitespace(false)).build()),
+                java(
+                        """
+                                import java.util.List;
+                                ;class BetweenImport { }
+                                """,
+                        """
+                                import java.util.List;
+                                class BetweenImport { }
+                                """
+                )
         );
     }
 
@@ -308,17 +308,17 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
         @Test
         void enumSemicolonsWithOtherStatements() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  public enum FRUITS {
-                      BANANA,
-                      APPLE;
+                    //language=java
+                    java(
+                            """
+                                    public enum FRUITS {
+                                        BANANA,
+                                        APPLE;
 
-                      void hiFruit() {}
-                  }
-                  """
-              )
+                                        void hiFruit() {}
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -326,30 +326,30 @@ class RemoveExtraSemicolonsTest implements RewriteTest {
         @Test
         void noValuesJustSemicolon() {
             rewriteRun(
-              java(
-                """
-                 public enum A {
-                     ;
-                     public static final String X = "receipt-id";
-                 }
-                 """
-              )
+                    java(
+                            """
+                                    public enum A {
+                                        ;
+                                        public static final String X = "receipt-id";
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeTypeScriptEnumTrailingComma() {
             rewriteRun(
-              //language=typescript
-              typescript(
-                """
-                  export enum ConnectionStatus {
-                      CONNECTING = 'connecting',
-                      CONNECTED = 'connected',
-                      NOT_CONNECTED = 'not_connected',
-                  }
-                  """
-              )
+                    //language=typescript
+                    typescript(
+                            """
+                                    export enum ConnectionStatus {
+                                        CONNECTING = 'connecting',
+                                        CONNECTED = 'connected',
+                                        NOT_CONNECTED = 'not_connected',
+                                    }
+                                    """
+                    )
             );
         }
     }

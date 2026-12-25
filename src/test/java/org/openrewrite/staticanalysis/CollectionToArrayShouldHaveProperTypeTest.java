@@ -35,286 +35,286 @@ class CollectionToArrayShouldHaveProperTypeTest implements RewriteTest {
     @Test
     void basicCase() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void test(List<String> list) {
-                      String[] array = (String[]) list.toArray();
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    void test(List<String> list) {
+                                        String[] array = (String[]) list.toArray();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void test(List<String> list) {
-                      String[] array = list.toArray(new String[0]);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(List<String> list) {
+                                        String[] array = list.toArray(new String[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withFullyQualifiedType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  void test(java.util.List<String> list) {
-                      String[] array = (String[]) list.toArray();
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test(java.util.List<String> list) {
-                      String[] array = list.toArray(new String[0]);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test(java.util.List<String> list) {
+                                        String[] array = (String[]) list.toArray();
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test(java.util.List<String> list) {
+                                        String[] array = list.toArray(new String[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withCustomType() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package com.example;
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              public class MyClass {
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              package com.example;
+                                public class MyClass {
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                package com.example;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class Test {
-                  void test(List<MyClass> list) {
-                      MyClass[] array = (MyClass[]) list.toArray();
-                  }
-              }
-              """,
-            """
-              package com.example;
+                                class Test {
+                                    void test(List<MyClass> list) {
+                                        MyClass[] array = (MyClass[]) list.toArray();
+                                    }
+                                }
+                                """,
+                        """
+                                package com.example;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class Test {
-                  void test(List<MyClass> list) {
-                      MyClass[] array = list.toArray(new MyClass[0]);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(List<MyClass> list) {
+                                        MyClass[] array = list.toArray(new MyClass[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withImportNeeded() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
-              import java.time.LocalDate;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
+                                import java.time.LocalDate;
 
-              class Test {
-                  void test(List<LocalDate> list) {
-                      LocalDate[] array = (LocalDate[]) list.toArray();
-                  }
-              }
-              """,
-            """
-              import java.util.List;
-              import java.time.LocalDate;
+                                class Test {
+                                    void test(List<LocalDate> list) {
+                                        LocalDate[] array = (LocalDate[]) list.toArray();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
+                                import java.time.LocalDate;
 
-              class Test {
-                  void test(List<LocalDate> list) {
-                      LocalDate[] array = list.toArray(new LocalDate[0]);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(List<LocalDate> list) {
+                                        LocalDate[] array = list.toArray(new LocalDate[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void withFullyQualifiedTypeNeedsImport() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void test(List<java.time.LocalDate> list) {
-                      java.time.LocalDate[] array = (java.time.LocalDate[]) list.toArray();
-                  }
-              }
-              """,
-            """
-              import java.time.LocalDate;
-              import java.util.List;
+                                class Test {
+                                    void test(List<java.time.LocalDate> list) {
+                                        java.time.LocalDate[] array = (java.time.LocalDate[]) list.toArray();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.LocalDate;
+                                import java.util.List;
 
-              class Test {
-                  void test(List<LocalDate> list) {
-                      LocalDate[] array = list.toArray(new LocalDate[0]);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(List<LocalDate> list) {
+                                        LocalDate[] array = list.toArray(new LocalDate[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preservesMethodChaining() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void test(List<String> list) {
-                      int length = ((String[]) list.toArray()).length;
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    void test(List<String> list) {
+                                        int length = ((String[]) list.toArray()).length;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void test(List<String> list) {
-                      int length = (list.toArray(new String[0])).length;
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(List<String> list) {
+                                        int length = (list.toArray(new String[0])).length;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void worksWithSets() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Set;
+                //language=java
+                java(
+                        """
+                                import java.util.Set;
 
-              class Test {
-                  void test(Set<String> set) {
-                      String[] array = (String[]) set.toArray();
-                  }
-              }
-              """,
-            """
-              import java.util.Set;
+                                class Test {
+                                    void test(Set<String> set) {
+                                        String[] array = (String[]) set.toArray();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Set;
 
-              class Test {
-                  void test(Set<String> set) {
-                      String[] array = set.toArray(new String[0]);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(Set<String> set) {
+                                        String[] array = set.toArray(new String[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void worksWithArrayLists() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.ArrayList;
+                //language=java
+                java(
+                        """
+                                import java.util.ArrayList;
 
-              class Test {
-                  void test(ArrayList<String> list) {
-                      String[] array = (String[]) list.toArray();
-                  }
-              }
-              """,
-            """
-              import java.util.ArrayList;
+                                class Test {
+                                    void test(ArrayList<String> list) {
+                                        String[] array = (String[]) list.toArray();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.ArrayList;
 
-              class Test {
-                  void test(ArrayList<String> list) {
-                      String[] array = list.toArray(new String[0]);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test(ArrayList<String> list) {
+                                        String[] array = list.toArray(new String[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void inMethodParameter() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void process(String[] array) {}
+                                class Test {
+                                    void process(String[] array) {}
 
-                  void test(List<String> list) {
-                      process((String[]) list.toArray());
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                    void test(List<String> list) {
+                                        process((String[]) list.toArray());
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  void process(String[] array) {}
+                                class Test {
+                                    void process(String[] array) {}
 
-                  void test(List<String> list) {
-                      process(list.toArray(new String[0]));
-                  }
-              }
-              """
-          )
+                                    void test(List<String> list) {
+                                        process(list.toArray(new String[0]));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void inReturnStatement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.List;
+                //language=java
+                java(
+                        """
+                                import java.util.List;
 
-              class Test {
-                  String[] test(List<String> list) {
-                      return (String[]) list.toArray();
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class Test {
+                                    String[] test(List<String> list) {
+                                        return (String[]) list.toArray();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class Test {
-                  String[] test(List<String> list) {
-                      return list.toArray(new String[0]);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    String[] test(List<String> list) {
+                                        return list.toArray(new String[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -322,27 +322,27 @@ class CollectionToArrayShouldHaveProperTypeTest implements RewriteTest {
     @Test
     void implicitThis() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.ArrayList;
+                //language=java
+                java(
+                        """
+                                import java.util.ArrayList;
 
-              class TestList extends ArrayList<String> {
-                  void test() {
-                      String[] array = (String[]) toArray();
-                  }
-              }
-              """,
-            """
-              import java.util.ArrayList;
+                                class TestList extends ArrayList<String> {
+                                    void test() {
+                                        String[] array = (String[]) toArray();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.ArrayList;
 
-              class TestList extends ArrayList<String> {
-                  void test() {
-                      String[] array = toArray(new String[0]);
-                  }
-              }
-              """
-          )
+                                class TestList extends ArrayList<String> {
+                                    void test() {
+                                        String[] array = toArray(new String[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -350,27 +350,27 @@ class CollectionToArrayShouldHaveProperTypeTest implements RewriteTest {
     @Test
     void explicitThis() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.ArrayList;
+                //language=java
+                java(
+                        """
+                                import java.util.ArrayList;
 
-              class TestList extends ArrayList<String> {
-                  void test() {
-                      String[] array = (String[]) this.toArray();
-                  }
-              }
-              """,
-            """
-              import java.util.ArrayList;
+                                class TestList extends ArrayList<String> {
+                                    void test() {
+                                        String[] array = (String[]) this.toArray();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.ArrayList;
 
-              class TestList extends ArrayList<String> {
-                  void test() {
-                      String[] array = this.toArray(new String[0]);
-                  }
-              }
-              """
-          )
+                                class TestList extends ArrayList<String> {
+                                    void test() {
+                                        String[] array = this.toArray(new String[0]);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -380,59 +380,59 @@ class CollectionToArrayShouldHaveProperTypeTest implements RewriteTest {
         @Test
         void doesNotChangeToArrayWithArguments() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.List;
 
-                  class Test {
-                      void test(List<String> list) {
-                          String[] array = list.toArray(new String[0]);
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void test(List<String> list) {
+                                            String[] array = list.toArray(new String[0]);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotChangeNonCollectionToArray() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      void test() {
-                          MyObject obj = new MyObject();
-                          String[] array = (String[]) obj.toArray();
-                      }
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        void test() {
+                                            MyObject obj = new MyObject();
+                                            String[] array = (String[]) obj.toArray();
+                                        }
 
-                      class MyObject {
-                          Object[] toArray() {
-                              return new Object[0];
-                          }
-                      }
-                  }
-                  """
-              )
+                                        class MyObject {
+                                            Object[] toArray() {
+                                                return new Object[0];
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doesNotChangeCastToNonArrayType() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.List;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.List;
 
-                  class Test {
-                      void test(List<String> list) {
-                          Object obj = (Object) list.toArray();
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void test(List<String> list) {
+                                            Object obj = (Object) list.toArray();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

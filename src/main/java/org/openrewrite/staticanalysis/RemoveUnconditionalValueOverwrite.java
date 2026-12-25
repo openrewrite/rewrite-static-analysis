@@ -79,8 +79,8 @@ public class RemoveUnconditionalValueOverwrite extends Recipe {
                     }
 
                     if (SemanticallyEqual.areEqual(key, nextKey) &&
-                        SemanticallyEqual.areEqual(receiver, nextReceiver) &&
-                        !discardsSideEffects(stmt)) {
+                            SemanticallyEqual.areEqual(receiver, nextReceiver) &&
+                            !discardsSideEffects(stmt)) {
                         return null;
                     }
                     return stmt;
@@ -95,7 +95,7 @@ public class RemoveUnconditionalValueOverwrite extends Recipe {
                 if (stmt instanceof J.Assignment) {
                     J.Assignment assignment = (J.Assignment) stmt;
                     return mayHaveSideEffects(assignment.getVariable()) ||
-                           mayHaveSideEffects(assignment.getAssignment());
+                            mayHaveSideEffects(assignment.getAssignment());
                 }
                 J.MethodInvocation method = (J.MethodInvocation) stmt;
                 if (mayHaveSideEffects(method.getSelect())) {
@@ -119,7 +119,7 @@ public class RemoveUnconditionalValueOverwrite extends Recipe {
                 }
                 J.MethodInvocation method = (J.MethodInvocation) stmt;
                 if ((MAP_PUT.matches(method) || JS_MAP_SET.matches(method)) &&
-                    method.getArguments().size() >= 2) {
+                        method.getArguments().size() >= 2) {
                     return method.getArguments().get(0);
                 }
                 return null;
@@ -135,7 +135,7 @@ public class RemoveUnconditionalValueOverwrite extends Recipe {
                 }
                 J.MethodInvocation method = (J.MethodInvocation) stmt;
                 if ((MAP_PUT.matches(method) || JS_MAP_SET.matches(method)) &&
-                    method.getSelect() != null) {
+                        method.getSelect() != null) {
                     return method.getSelect();
                 }
                 return null;

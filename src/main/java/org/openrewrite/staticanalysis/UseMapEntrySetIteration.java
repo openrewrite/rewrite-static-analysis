@@ -128,16 +128,16 @@ public class UseMapEntrySetIteration extends Recipe {
                     }
 
                     private J.ForEachLoop convert(J.ForEachLoop loop, Expression map, JavaType.Variable loopVar,
-                                                  String keyText, String valueText,
-                                                  @Nullable TypeTree keyAsWritten, @Nullable TypeTree valueAsWritten) {
+                            String keyText, String valueText,
+                            @Nullable TypeTree keyAsWritten, @Nullable TypeTree valueAsWritten) {
                         String entryName = entryVariableName(loop);
                         // The generated body doubles as a source of correctly typed `getKey()`/`getValue()` calls.
                         J.ForEachLoop generated = JavaTemplate.builder(
-                                        "for (Map.Entry<" + keyText + ", " + valueText + "> " + entryName +
-                                                " : #{any(java.util.Map)}.entrySet()) {" +
-                                                entryName + ".getKey();" +
-                                                entryName + ".getValue();" +
-                                                "}")
+                                "for (Map.Entry<" + keyText + ", " + valueText + "> " + entryName +
+                                        " : #{any(java.util.Map)}.entrySet()) {" +
+                                        entryName + ".getKey();" +
+                                        entryName + ".getValue();" +
+                                        "}")
                                 .imports("java.util.Map")
                                 .contextSensitive()
                                 .build()
@@ -208,7 +208,7 @@ public class UseMapEntrySetIteration extends Recipe {
      * already had, which keeps their (correct) types while printing the name the rest of the file uses.
      */
     private static J.ForEachLoop useTypeNamesFromSource(J.ForEachLoop loop, @Nullable TypeTree key,
-                                                        @Nullable TypeTree value) {
+            @Nullable TypeTree value) {
         J.VariableDeclarations entry = (J.VariableDeclarations) loop.getControl().getVariable();
         if ((key == null && value == null) || !(entry.getTypeExpression() instanceof J.ParameterizedType)) {
             return loop;
@@ -315,7 +315,8 @@ public class UseMapEntrySetIteration extends Recipe {
 
         final List<J.MethodInvocation> getCalls = new ArrayList<>();
 
-        @Nullable TypeTree valueTypeExpression;
+        @Nullable
+        TypeTree valueTypeExpression;
 
         boolean getWithOtherKey;
         boolean mapModified;
@@ -329,7 +330,8 @@ public class UseMapEntrySetIteration extends Recipe {
             this.loopVar = loopVar;
         }
 
-        @Nullable String blocker() {
+        @Nullable
+        String blocker() {
             if (!isStableReference(map)) {
                 return "the map expression may have side effects";
             }

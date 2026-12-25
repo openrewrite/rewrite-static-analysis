@@ -36,44 +36,44 @@ class RemoveUnneededAssertionTest implements RewriteTest {
     @Test
     void assertTrue() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public void m() {
-                      System.out.println("Hello");
-                      assert true;
-                      System.out.println("World");
-                  }
-              }
-              """,
-            """
-              public class A {
-                  public void m() {
-                      System.out.println("Hello");
-                      System.out.println("World");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                public class A {
+                                    public void m() {
+                                        System.out.println("Hello");
+                                        assert true;
+                                        System.out.println("World");
+                                    }
+                                }
+                                """,
+                        """
+                                public class A {
+                                    public void m() {
+                                        System.out.println("Hello");
+                                        System.out.println("World");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void assertFalse() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              public class A {
-                  public void m() {
-                      System.out.println("Hello");
-                      assert false;
-                      System.out.println("World");
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                public class A {
+                                    public void m() {
+                                        System.out.println("Hello");
+                                        assert false;
+                                        System.out.println("World");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -82,96 +82,96 @@ class RemoveUnneededAssertionTest implements RewriteTest {
         @Test
         void assertTrueWithTrueArgument() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
-              //language=java
-              java(
-                """
-                  import static org.junit.jupiter.api.Assertions.assertTrue;
-                  public class A {
-                      public void m() {
-                          assertTrue(true);
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.junit.jupiter.api.Assertions.assertTrue;
+                                    public class A {
+                                        public void m() {
+                                            assertTrue(true);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assertFalseWithFalseArgument() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
-              //language=java
-              java(
-                """
-                  import static org.junit.jupiter.api.Assertions.assertFalse;
-                  public class A {
-                      public void m() {
-                          assertFalse(false);
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.junit.jupiter.api.Assertions.assertFalse;
+                                    public class A {
+                                        public void m() {
+                                            assertFalse(false);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assertTrueWithTrueArgumentAndMessage() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
-              //language=java
-              java(
-                """
-                  import static org.junit.jupiter.api.Assertions.assertTrue;
-                  public class A {
-                      public void m() {
-                          assertTrue(true, "message");
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.junit.jupiter.api.Assertions.assertTrue;
+                                    public class A {
+                                        public void m() {
+                                            assertTrue(true, "message");
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assertFalseWithFalseArgumentAndMessage() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
-              //language=java
-              java(
-                """
-                  import static org.junit.jupiter.api.Assertions.assertFalse;
-                  public class A {
-                      public void m() {
-                          assertFalse(false, "message");
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.junit.jupiter.api.Assertions.assertFalse;
+                                    public class A {
+                                        public void m() {
+                                            assertFalse(false, "message");
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -181,96 +181,96 @@ class RemoveUnneededAssertionTest implements RewriteTest {
         @Test
         void assertTrueWithTrueArgument() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "junit-4")),
-              //language=java
-              java(
-                """
-                  import static org.junit.Assert.assertTrue;
-                  public class A {
-                      public void m() {
-                          assertTrue(true);
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "junit-4")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.junit.Assert.assertTrue;
+                                    public class A {
+                                        public void m() {
+                                            assertTrue(true);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assertFalseWithFalseArgument() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "junit-4")),
-              //language=java
-              java(
-                """
-                  import static org.junit.Assert.assertFalse;
-                  public class A {
-                      public void m() {
-                          assertFalse(false);
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "junit-4")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.junit.Assert.assertFalse;
+                                    public class A {
+                                        public void m() {
+                                            assertFalse(false);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assertTrueWithMessageAndTrueArgument() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "junit-4")),
-              //language=java
-              java(
-                """
-                  import static org.junit.Assert.assertTrue;
-                  public class A {
-                      public void m() {
-                          assertTrue("message", true);
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "junit-4")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.junit.Assert.assertTrue;
+                                    public class A {
+                                        public void m() {
+                                            assertTrue("message", true);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assertTrueWithMessageAndFalseArgument() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "junit-4")),
-              //language=java
-              java(
-                """
-                  import static org.junit.Assert.assertFalse;
-                  public class A {
-                      public void m() {
-                          assertFalse("message", false);
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "junit-4")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.junit.Assert.assertFalse;
+                                    public class A {
+                                        public void m() {
+                                            assertFalse("message", false);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -280,96 +280,96 @@ class RemoveUnneededAssertionTest implements RewriteTest {
         @Test
         void assertTrueWithTrueArgument() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "testng-7")),
-              //language=java
-              java(
-                """
-                  import static org.testng.Assert.assertTrue;
-                  public class A {
-                      public void m() {
-                          assertTrue(true);
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "testng-7")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.testng.Assert.assertTrue;
+                                    public class A {
+                                        public void m() {
+                                            assertTrue(true);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assertFalseWithFalseArgument() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "testng-7")),
-              //language=java
-              java(
-                """
-                  import static org.testng.Assert.assertFalse;
-                  public class A {
-                      public void m() {
-                          assertFalse(false);
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "testng-7")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.testng.Assert.assertFalse;
+                                    public class A {
+                                        public void m() {
+                                            assertFalse(false);
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assertTrueWithTrueArgumentAndMessage() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "testng-7")),
-              //language=java
-              java(
-                """
-                  import static org.testng.Assert.assertTrue;
-                  public class A {
-                      public void m() {
-                          assertTrue(true, "message");
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "testng-7")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.testng.Assert.assertTrue;
+                                    public class A {
+                                        public void m() {
+                                            assertTrue(true, "message");
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void assertFalseWithFalseArgumentAndMessage() {
             rewriteRun(
-              spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "testng-7")),
-              //language=java
-              java(
-                """
-                  import static org.testng.Assert.assertFalse;
-                  public class A {
-                      public void m() {
-                          assertFalse(false, "message");
-                      }
-                  }
-                  """,
-                """
-                  public class A {
-                      public void m() {
-                      }
-                  }
-                  """
-              )
+                    spec -> spec.parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "testng-7")),
+                    //language=java
+                    java(
+                            """
+                                    import static org.testng.Assert.assertFalse;
+                                    public class A {
+                                        public void m() {
+                                            assertFalse(false, "message");
+                                        }
+                                    }
+                                    """,
+                            """
+                                    public class A {
+                                        public void m() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }
@@ -377,25 +377,25 @@ class RemoveUnneededAssertionTest implements RewriteTest {
     @Test
     void replaceSoleBodyStatementWithEmptyBlock() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  void m(boolean d) {
-                      if (d) assert true; else assert d;
-                      label: assert true;
-                  }
-              }
-              """,
-            """
-              class A {
-                  void m(boolean d) {
-                      if (d) {} else assert d;
-                      label: {}
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    void m(boolean d) {
+                                        if (d) assert true; else assert d;
+                                        label: assert true;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void m(boolean d) {
+                                        if (d) {} else assert d;
+                                        label: {}
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

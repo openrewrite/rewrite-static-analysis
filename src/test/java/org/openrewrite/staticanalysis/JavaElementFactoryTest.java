@@ -48,19 +48,19 @@ class JavaElementFactoryTest implements RewriteTest {
         RecipeSpec spec = RecipeSpec.defaults();
         defaults(spec);
         SourceFile sourceFile = spec.getParsers().getFirst().build().parse(
-          //language=java
-          """
-            package foo;
-            import java.util.function.Supplier;
-            class Foo {
-                int foo() {
-                    return 0;
-                }
-                Supplier<Integer> bar() {
-                    return this::foo;
-                }
-            }
-            """
+                //language=java
+                """
+                        package foo;
+                        import java.util.function.Supplier;
+                        class Foo {
+                            int foo() {
+                                return 0;
+                            }
+                            Supplier<Integer> bar() {
+                                return this::foo;
+                            }
+                        }
+                        """
         ).findFirst().get();
         JavaType.Class fooType = typeCache.get("foo.Foo");
         assertThat(fooType).isNotNull();
@@ -87,19 +87,19 @@ class JavaElementFactoryTest implements RewriteTest {
         RecipeSpec spec = RecipeSpec.defaults();
         defaults(spec);
         SourceFile sourceFile = spec.getParsers().getFirst().build().parse(
-          //language=java
-          """
-            package foo;
-            import java.util.stream.Stream;
-            class Foo {
-                int foo() {
-                    return 0;
-                }
-                long bar() {
-                    return Stream.of(new Foo()).map(Foo::foo).count();
-                }
-            }
-            """
+                //language=java
+                """
+                        package foo;
+                        import java.util.stream.Stream;
+                        class Foo {
+                            int foo() {
+                                return 0;
+                            }
+                            long bar() {
+                                return Stream.of(new Foo()).map(Foo::foo).count();
+                            }
+                        }
+                        """
         ).findFirst().get();
         JavaType.Class fooType = typeCache.get("foo.Foo");
         assertThat(fooType).isNotNull();
@@ -126,16 +126,16 @@ class JavaElementFactoryTest implements RewriteTest {
         RecipeSpec spec = RecipeSpec.defaults();
         defaults(spec);
         SourceFile sourceFile = spec.getParsers().getFirst().build().parse(
-          //language=java
-          """
-            package foo;
-            import java.util.stream.Stream;
-            class Foo {
-                long foo() {
-                    return Stream.of(new Foo()).map(java.lang.Object::toString).count();
-                }
-            }
-            """
+                //language=java
+                """
+                        package foo;
+                        import java.util.stream.Stream;
+                        class Foo {
+                            long foo() {
+                                return Stream.of(new Foo()).map(java.lang.Object::toString).count();
+                            }
+                        }
+                        """
         ).findFirst().get();
         JavaType.Class fooType = typeCache.get("foo.Foo");
         assertThat(fooType).isNotNull();

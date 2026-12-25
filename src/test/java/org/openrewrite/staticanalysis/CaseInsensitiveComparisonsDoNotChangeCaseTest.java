@@ -33,62 +33,62 @@ class CaseInsensitiveComparisonsDoNotChangeCaseTest implements RewriteTest {
     @Test
     void argIsToLowerCase() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  boolean isSame(String arg1, String arg2) {
-                      return arg1.equalsIgnoreCase(arg2.toLowerCase());
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean isSame(String arg1, String arg2) {
-                      return arg1.equalsIgnoreCase(arg2);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    boolean isSame(String arg1, String arg2) {
+                                        return arg1.equalsIgnoreCase(arg2.toLowerCase());
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean isSame(String arg1, String arg2) {
+                                        return arg1.equalsIgnoreCase(arg2);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void argIsLiteral() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  boolean isSame(String arg1, String arg2) {
-                      return arg1.equalsIgnoreCase(arg2);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    boolean isSame(String arg1, String arg2) {
+                                        return arg1.equalsIgnoreCase(arg2);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void selectIsToLowerCase() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class A {
-                  boolean isSame(String arg1, String arg2) {
-                      return arg1.toLowerCase().equalsIgnoreCase(arg2);
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean isSame(String arg1, String arg2) {
-                      return arg1.equalsIgnoreCase(arg2);
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class A {
+                                    boolean isSame(String arg1, String arg2) {
+                                        return arg1.toLowerCase().equalsIgnoreCase(arg2);
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean isSame(String arg1, String arg2) {
+                                        return arg1.equalsIgnoreCase(arg2);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

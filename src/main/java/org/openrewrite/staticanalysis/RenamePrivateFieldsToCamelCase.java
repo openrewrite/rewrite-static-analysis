@@ -91,16 +91,16 @@ public class RenamePrivateFieldsToCamelCase extends Recipe {
                 // private fields of top-level classes (nested ones have a `$` in their name), except `static final` constants
                 JavaType.Variable type = variable.getVariableType();
                 if (parentScope.getParent() != null &&
-                    parentScope.getParent().getValue() instanceof J.ClassDeclaration &&
-                    !(parentScope.getValue() instanceof J.ClassDeclaration) &&
-                    type != null &&
-                    type.hasFlags(Flag.Private) &&
-                    !type.hasFlags(Flag.Static, Flag.Final) &&
-                    !((J.ClassDeclaration) parentScope.getParent().getValue()).getType().getFullyQualifiedName().contains("$") &&
-                    !LOWER_CAMEL.matches(variable.getSimpleName())) {
+                        parentScope.getParent().getValue() instanceof J.ClassDeclaration &&
+                        !(parentScope.getValue() instanceof J.ClassDeclaration) &&
+                        type != null &&
+                        type.hasFlags(Flag.Private) &&
+                        !type.hasFlags(Flag.Static, Flag.Final) &&
+                        !((J.ClassDeclaration) parentScope.getParent().getValue()).getType().getFullyQualifiedName().contains("$") &&
+                        !LOWER_CAMEL.matches(variable.getSimpleName())) {
 
                     if (variable.getSimpleName().toUpperCase(Locale.getDefault()).equals(variable.getSimpleName()) &&
-                        type.hasFlags(Flag.Private, Flag.Final) && !type.hasFlags(Flag.Static) && variable.getInitializer() instanceof J.Literal) {
+                            type.hasFlags(Flag.Private, Flag.Final) && !type.hasFlags(Flag.Static) && variable.getInitializer() instanceof J.Literal) {
                         // instead, add a static modifier
                         Set<Flag> flags = new HashSet<>(type.getFlags());
                         flags.add(Flag.Static);

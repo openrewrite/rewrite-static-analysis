@@ -40,161 +40,161 @@ class SimplifyRedundantLogicalExpressionTest implements RewriteTest {
     @Test
     void simplifyLogicalAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(boolean a) {
-                      return a && a;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean test(boolean a) {
-                      return a;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean test(boolean a) {
+                                        return a && a;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean test(boolean a) {
+                                        return a;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLogicalOr() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(boolean a) {
-                      return a || a;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean test(boolean a) {
-                      return a;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean test(boolean a) {
+                                        return a || a;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean test(boolean a) {
+                                        return a;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyBitwiseAnd() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int test(int x) {
-                      return x & x;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int test(int x) {
-                      return x;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int test(int x) {
+                                        return x & x;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int test(int x) {
+                                        return x;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyBitwiseOr() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  int test(int x) {
-                      return x | x;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  int test(int x) {
-                      return x;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    int test(int x) {
+                                        return x | x;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    int test(int x) {
+                                        return x;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyWithParenthesesOnOneSide() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(boolean a) {
-                      return (a) && a;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean test(boolean a) {
-                      return a;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean test(boolean a) {
+                                        return (a) && a;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean test(boolean a) {
+                                        return a;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyWithParenthesesOnRightSide() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(boolean a) {
-                      return a && (a);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean test(boolean a) {
-                      return a;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean test(boolean a) {
+                                        return a && (a);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean test(boolean a) {
+                                        return a;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyWithParenthesesOnBothSides() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(boolean a) {
-                      return (a) && (a);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean test(boolean a) {
-                      return a;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean test(boolean a) {
+                                        return (a) && (a);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean test(boolean a) {
+                                        return a;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -202,23 +202,23 @@ class SimplifyRedundantLogicalExpressionTest implements RewriteTest {
     @Test
     void keepParenthesesNeededForPrecedence() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(boolean x, boolean y, boolean z) {
-                      return (x || y) && (x || y) && z;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean test(boolean x, boolean y, boolean z) {
-                      return (x || y) && z;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean test(boolean x, boolean y, boolean z) {
+                                        return (x || y) && (x || y) && z;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean test(boolean x, boolean y, boolean z) {
+                                        return (x || y) && z;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -226,23 +226,23 @@ class SimplifyRedundantLogicalExpressionTest implements RewriteTest {
     @Test
     void keepParenthesesForTernary() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(boolean a, boolean b, boolean c, boolean z) {
-                      return (a ? b : c) && (a ? b : c) && z;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean test(boolean a, boolean b, boolean c, boolean z) {
-                      return (a ? b : c) && z;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean test(boolean a, boolean b, boolean c, boolean z) {
+                                        return (a ? b : c) && (a ? b : c) && z;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean test(boolean a, boolean b, boolean c, boolean z) {
+                                        return (a ? b : c) && z;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -250,120 +250,120 @@ class SimplifyRedundantLogicalExpressionTest implements RewriteTest {
     @Test
     void unwrapParenthesesWhenNotNeededForPrecedence() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Test {
-                  boolean test(boolean x, boolean y) {
-                      return (x || y) && (x || y);
-                  }
-              }
-              """,
-            """
-              class Test {
-                  boolean test(boolean x, boolean y) {
-                      return x || y;
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    boolean test(boolean x, boolean y) {
+                                        return (x || y) && (x || y);
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    boolean test(boolean x, boolean y) {
+                                        return x || y;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLogicalAndKotlin() {
         rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              fun test(a: Boolean): Boolean {
-                  return a && a
-              }
-              """,
-            """
-              fun test(a: Boolean): Boolean {
-                  return a
-              }
-              """
-          )
+                //language=kotlin
+                kotlin(
+                        """
+                                fun test(a: Boolean): Boolean {
+                                    return a && a
+                                }
+                                """,
+                        """
+                                fun test(a: Boolean): Boolean {
+                                    return a
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLogicalAndGroovy() {
         rewriteRun(
-          //language=groovy
-          groovy(
-            """
-              boolean test(boolean a) {
-                  return a && a
-              }
-              """,
-            """
-              boolean test(boolean a) {
-                  return a
-              }
-              """
-          )
+                //language=groovy
+                groovy(
+                        """
+                                boolean test(boolean a) {
+                                    return a && a
+                                }
+                                """,
+                        """
+                                boolean test(boolean a) {
+                                    return a
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLogicalAndTypeScript() {
         rewriteRun(
-          //language=typescript
-          typescript(
-            """
-              function test(a: boolean) {
-                  return a && a;
-              }
-              """,
-            """
-              function test(a: boolean) {
-                  return a;
-              }
-              """
-          )
+                //language=typescript
+                typescript(
+                        """
+                                function test(a: boolean) {
+                                    return a && a;
+                                }
+                                """,
+                        """
+                                function test(a: boolean) {
+                                    return a;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLogicalAndPython() {
         rewriteRun(
-          //language=python
-          python(
-            """
-              a = True
-              b = a and a
-              """,
-            """
-              a = True
-              b = a
-              """
-          )
+                //language=python
+                python(
+                        """
+                                a = True
+                                b = a and a
+                                """,
+                        """
+                                a = True
+                                b = a
+                                """
+                )
         );
     }
 
     @Test
     void simplifyLogicalAndGo() {
         rewriteRun(
-          //language=go
-          go(
-            """
-              package main
+                //language=go
+                go(
+                        """
+                                package main
 
-              func shouldSend(enabled bool) bool {
-                  return enabled && enabled
-              }
-              """,
-            """
-              package main
+                                func shouldSend(enabled bool) bool {
+                                    return enabled && enabled
+                                }
+                                """,
+                        """
+                                package main
 
-              func shouldSend(enabled bool) bool {
-                  return enabled
-              }
-              """
-          )
+                                func shouldSend(enabled bool) bool {
+                                    return enabled
+                                }
+                                """
+                )
         );
     }
 
@@ -373,66 +373,66 @@ class SimplifyRedundantLogicalExpressionTest implements RewriteTest {
         @Test
         void doNotChangeMethodInvocationsWithHiddenState() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Iterator;
-                  class Test {
-                      boolean test(Iterator<Boolean> it) {
-                          return it.next() && it.next();
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Iterator;
+                                    class Test {
+                                        boolean test(Iterator<Boolean> it) {
+                                            return it.next() && it.next();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeDifferentOperands() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      boolean test(boolean a, boolean b) {
-                          return a && b;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        boolean test(boolean a, boolean b) {
+                                            return a && b;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeArithmeticOperators() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      int test(int x) {
-                          return x + x;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        int test(int x) {
+                                            return x + x;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeComparisonOperators() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      @SuppressWarnings("all")
-                      boolean test(int x) {
-                          return x == x;
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        @SuppressWarnings("all")
+                                        boolean test(int x) {
+                                            return x == x;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

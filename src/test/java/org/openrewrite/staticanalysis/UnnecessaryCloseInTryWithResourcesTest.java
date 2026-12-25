@@ -34,135 +34,135 @@ class UnnecessaryCloseInTryWithResourcesTest implements RewriteTest {
     @Test
     void hasUnnecessaryClose() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.FileWriter;
-              import java.util.Scanner;
+                //language=java
+                java(
+                        """
+                                import java.io.FileWriter;
+                                import java.util.Scanner;
 
-              class A {
-                  public void doSomething() throws java.io.IOException {
-                      try (FileWriter fileWriter = new FileWriter("test"); Scanner scanner = new Scanner("abc")) {
-                          fileWriter.write('c');
-                          scanner.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.FileWriter;
-              import java.util.Scanner;
+                                class A {
+                                    public void doSomething() throws java.io.IOException {
+                                        try (FileWriter fileWriter = new FileWriter("test"); Scanner scanner = new Scanner("abc")) {
+                                            fileWriter.write('c');
+                                            scanner.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.FileWriter;
+                                import java.util.Scanner;
 
-              class A {
-                  public void doSomething() throws java.io.IOException {
-                      try (FileWriter fileWriter = new FileWriter("test"); Scanner scanner = new Scanner("abc")) {
-                          fileWriter.write('c');
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    public void doSomething() throws java.io.IOException {
+                                        try (FileWriter fileWriter = new FileWriter("test"); Scanner scanner = new Scanner("abc")) {
+                                            fileWriter.write('c');
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeCloseOfReferencedResource() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Scanner;
+                //language=java
+                java(
+                        """
+                                import java.util.Scanner;
 
-              class A {
-                  public void doSomething(Scanner scanner) {
-                      try (scanner) {
-                          boolean hasNext = scanner.hasNext();
-                          scanner.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.util.Scanner;
+                                class A {
+                                    public void doSomething(Scanner scanner) {
+                                        try (scanner) {
+                                            boolean hasNext = scanner.hasNext();
+                                            scanner.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Scanner;
 
-              class A {
-                  public void doSomething(Scanner scanner) {
-                      try (scanner) {
-                          boolean hasNext = scanner.hasNext();
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    public void doSomething(Scanner scanner) {
+                                        try (scanner) {
+                                            boolean hasNext = scanner.hasNext();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeRepeatedTrailingClose() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Scanner;
+                //language=java
+                java(
+                        """
+                                import java.util.Scanner;
 
-              class A {
-                  public void doSomething() {
-                      try (Scanner scanner = new Scanner("abc")) {
-                          boolean hasNext = scanner.hasNext();
-                          scanner.close();
-                          scanner.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.util.Scanner;
+                                class A {
+                                    public void doSomething() {
+                                        try (Scanner scanner = new Scanner("abc")) {
+                                            boolean hasNext = scanner.hasNext();
+                                            scanner.close();
+                                            scanner.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Scanner;
 
-              class A {
-                  public void doSomething() {
-                      try (Scanner scanner = new Scanner("abc")) {
-                          boolean hasNext = scanner.hasNext();
-                      }
-                  }
-              }
-              """
-          )
+                                class A {
+                                    public void doSomething() {
+                                        try (Scanner scanner = new Scanner("abc")) {
+                                            boolean hasNext = scanner.hasNext();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void onlyRemoveAutoCloseableClose() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package abc;
-              import java.util.Scanner;
-              class A {
-                  public void doSomething() {
-                      Scanner scannerNotInTry = new Scanner("def");
-                      try (Scanner scanner = new Scanner("abc")) {
-                          boolean hasNext = scanner.hasNext();
-                          scannerNotInTry.close();
-                          scanner.close();
-                      }
-                  }
-              }
-              """,
-            """
-              package abc;
-              import java.util.Scanner;
-              class A {
-                  public void doSomething() {
-                      Scanner scannerNotInTry = new Scanner("def");
-                      try (Scanner scanner = new Scanner("abc")) {
-                          boolean hasNext = scanner.hasNext();
-                          scannerNotInTry.close();
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                package abc;
+                                import java.util.Scanner;
+                                class A {
+                                    public void doSomething() {
+                                        Scanner scannerNotInTry = new Scanner("def");
+                                        try (Scanner scanner = new Scanner("abc")) {
+                                            boolean hasNext = scanner.hasNext();
+                                            scannerNotInTry.close();
+                                            scanner.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                package abc;
+                                import java.util.Scanner;
+                                class A {
+                                    public void doSomething() {
+                                        Scanner scannerNotInTry = new Scanner("def");
+                                        try (Scanner scanner = new Scanner("abc")) {
+                                            boolean hasNext = scanner.hasNext();
+                                            scannerNotInTry.close();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -172,199 +172,200 @@ class UnnecessaryCloseInTryWithResourcesTest implements RewriteTest {
         @Test
         void noChangeRequired() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.FileWriter;
-                  class A {
-                      public void doSomething() {
-                          try (FileWriter fileWriter = new FileWriter("test")){
-                              fileWriter.append('c');
-                              fileWriter.flush();
-                          }
-                      }
-                  }
-                  """
-              )
+                    //language=java
+                    java(
+                            """
+                                    import java.io.FileWriter;
+                                    class A {
+                                        public void doSomething() {
+                                            try (FileWriter fileWriter = new FileWriter("test")){
+                                                fileWriter.append('c');
+                                                fileWriter.flush();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveCloseWhenResourceStateIsObservedAfterwards() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.Closeable;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.Closeable;
 
-                  class Test {
-                      static class Resource implements Closeable {
-                          boolean closed;
+                                    class Test {
+                                        static class Resource implements Closeable {
+                                            boolean closed;
 
-                          @Override
-                          public void close() {
-                              closed = true;
-                          }
-                      }
+                                            @Override
+                                            public void close() {
+                                                closed = true;
+                                            }
+                                        }
 
-                      void declaration() {
-                          try (Resource resource = new Resource()) {
-                              resource.close();
-                              if (!resource.closed) {
-                                  throw new AssertionError();
-                              }
-                          }
-                      }
+                                        void declaration() {
+                                            try (Resource resource = new Resource()) {
+                                                resource.close();
+                                                if (!resource.closed) {
+                                                    throw new AssertionError();
+                                                }
+                                            }
+                                        }
 
-                      void reference(Resource resource) {
-                          try (resource) {
-                              resource.close();
-                              if (!resource.closed) {
-                                  throw new AssertionError();
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                                        void reference(Resource resource) {
+                                            try (resource) {
+                                                resource.close();
+                                                if (!resource.closed) {
+                                                    throw new AssertionError();
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveCloseFollowedByOtherStatements() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Scanner;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Scanner;
 
-                  class A {
-                      public void doSomething() {
-                          try (Scanner scanner = new Scanner("abc")) {
-                              scanner.close();
-                              System.out.println("scanner released early");
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        public void doSomething() {
+                                            try (Scanner scanner = new Scanner("abc")) {
+                                                scanner.close();
+                                                System.out.println("scanner released early");
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveCloseOfResourceThatIsNotClosedFirst() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.FileWriter;
-                  import java.util.Scanner;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.FileWriter;
+                                    import java.util.Scanner;
 
-                  class A {
-                      public void doSomething() {
-                          try (FileWriter fileWriter = new FileWriter("test"); Scanner scanner = new Scanner("abc")) {
-                              fileWriter.write(scanner.next());
-                              fileWriter.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        public void doSomething() {
+                                            try (FileWriter fileWriter = new FileWriter("test"); Scanner scanner = new Scanner("abc")) {
+                                                fileWriter.write(scanner.next());
+                                                fileWriter.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveCloseOfResourceThatIsNotCloseable() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class A {
-                      static class Latch implements AutoCloseable {
-                          int closeCount;
+                    //language=java
+                    java(
+                            """
+                                    class A {
+                                        static class Latch implements AutoCloseable {
+                                            int closeCount;
 
-                          @Override
-                          public void close() {
-                              closeCount++;
-                          }
-                      }
+                                            @Override
+                                            public void close() {
+                                                closeCount++;
+                                            }
+                                        }
 
-                      public void doSomething() {
-                          try (Latch latch = new Latch()) {
-                              latch.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                        public void doSomething() {
+                                            try (Latch latch = new Latch()) {
+                                                latch.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveCloseWithComment() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Scanner;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Scanner;
 
-                  class A {
-                      public void doSomething() {
-                          try (Scanner scanner = new Scanner("abc")) {
-                              boolean hasNext = scanner.hasNext();
-                              // release the scanner before the block exits
-                              scanner.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        public void doSomething() {
+                                            try (Scanner scanner = new Scanner("abc")) {
+                                                boolean hasNext = scanner.hasNext();
+                                                // release the scanner before the block exits
+                                                scanner.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRemoveCloseWithCommentInsideTheCall() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.Scanner;
+                    //language=java
+                    java(
+                            """
+                                    import java.util.Scanner;
 
-                  class A {
-                      public void doSomething() {
-                          try (Scanner scanner = new Scanner("abc")) {
-                              boolean hasNext = scanner.hasNext();
-                              scanner./* release early */close(/* no arguments */);
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        public void doSomething() {
+                                            try (Scanner scanner = new Scanner("abc")) {
+                                                boolean hasNext = scanner.hasNext();
+                                                scanner./* release early */close(/* no arguments */);
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
+
         @Test
         void preserveCloseBeforeReadAfterCloseAssertion() {
             rewriteRun(
-              java(
-                """
-                  import java.io.BufferedInputStream;
-                  import java.io.ByteArrayInputStream;
-                  import java.io.IOException;
+                    java(
+                            """
+                                    import java.io.BufferedInputStream;
+                                    import java.io.ByteArrayInputStream;
+                                    import java.io.IOException;
 
-                  class ReadAfterClose {
-                      void verifyClosed() throws IOException {
-                          try (BufferedInputStream stream = new BufferedInputStream(new ByteArrayInputStream(new byte[] {1}))) {
-                              stream.close();
-                              try {
-                                  stream.read();
-                                  throw new AssertionError("Read must fail after close");
-                              } catch (IOException expected) {
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class ReadAfterClose {
+                                        void verifyClosed() throws IOException {
+                                            try (BufferedInputStream stream = new BufferedInputStream(new ByteArrayInputStream(new byte[] {1}))) {
+                                                stream.close();
+                                                try {
+                                                    stream.read();
+                                                    throw new AssertionError("Read must fail after close");
+                                                } catch (IOException expected) {
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

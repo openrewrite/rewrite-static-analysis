@@ -88,12 +88,12 @@ public class RemoveRedundantTypeCast extends Recipe {
                 }
 
                 Cursor parent = getCursor().dropParentUntil(is -> is instanceof J.VariableDeclarations ||
-                                                                  is instanceof J.Lambda ||
-                                                                  is instanceof J.Return ||
-                                                                  is instanceof MethodCall ||
-                                                                  is instanceof J.MethodDeclaration ||
-                                                                  is instanceof J.ClassDeclaration ||
-                                                                  is instanceof JavaSourceFile);
+                        is instanceof J.Lambda ||
+                        is instanceof J.Return ||
+                        is instanceof MethodCall ||
+                        is instanceof J.MethodDeclaration ||
+                        is instanceof J.ClassDeclaration ||
+                        is instanceof JavaSourceFile);
 
                 J parentValue = parent.getValue();
 
@@ -180,9 +180,9 @@ public class RemoveRedundantTypeCast extends Recipe {
                     }
                 } else if (parentValue instanceof J.Return && Expression.unwrap(((J.Return) parentValue).getExpression()) == typeCast) {
                     parent = parent.dropParentUntil(is -> is instanceof J.Lambda ||
-                                                          is instanceof J.MethodDeclaration ||
-                                                          is instanceof J.ClassDeclaration ||
-                                                          is instanceof JavaSourceFile);
+                            is instanceof J.MethodDeclaration ||
+                            is instanceof J.ClassDeclaration ||
+                            is instanceof JavaSourceFile);
                     if (parent.getValue() instanceof J.MethodDeclaration && ((J.MethodDeclaration) parent.getValue()).getMethodType() != null) {
                         JavaType.Method methodType = ((J.MethodDeclaration) parent.getValue()).getMethodType();
                         targetType = methodType.getReturnType();
@@ -230,8 +230,8 @@ public class RemoveRedundantTypeCast extends Recipe {
                 }
 
                 if (!(targetType instanceof JavaType.Array) && TypeUtils.isOfClassType(targetType, "java.lang.Object") ||
-                    TypeUtils.isOfType(targetType, expressionType) ||
-                    TypeUtils.isAssignableTo(targetType, expressionType)) {
+                        TypeUtils.isOfType(targetType, expressionType) ||
+                        TypeUtils.isAssignableTo(targetType, expressionType)) {
                     JavaType.FullyQualified fullyQualified = TypeUtils.asFullyQualified(castType);
                     if (fullyQualified != null) {
                         maybeRemoveImport(fullyQualified.getFullyQualifiedName());
@@ -292,7 +292,7 @@ public class RemoveRedundantTypeCast extends Recipe {
             }
 
             private boolean declaresCompetingOverload(JavaType.@Nullable FullyQualified type, JavaType.Method methodType,
-                                                      int index, Set<String> seen) {
+                    int index, Set<String> seen) {
                 if (type == null || !seen.add(type.getFullyQualifiedName())) {
                     return false;
                 }
@@ -376,7 +376,7 @@ public class RemoveRedundantTypeCast extends Recipe {
         int overloads = 0;
         for (JavaType.Method method : declaringType(call, methodType).getMethods()) {
             if (method.getName().equals(methodType.getName()) &&
-                method.getParameterTypes().size() == methodType.getParameterTypes().size()) {
+                    method.getParameterTypes().size() == methodType.getParameterTypes().size()) {
                 overloads++;
             }
         }

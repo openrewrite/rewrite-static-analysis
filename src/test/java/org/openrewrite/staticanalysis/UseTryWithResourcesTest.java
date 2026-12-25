@@ -31,189 +31,189 @@ class UseTryWithResourcesTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new UseTryWithResources())
-            .allSources(s -> s.markers(javaVersion(9)));
+                .allSources(s -> s.markers(javaVersion(9)));
     }
 
     @DocumentExample
     @Test
     void simpleResourceWithDirectClose() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                          int data = in.read();
-                      } finally {
-                          in.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                            int data = in.read();
+                                        } finally {
+                                            in.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      try (InputStream in = new FileInputStream("file.txt")) {
-                          int data = in.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (InputStream in = new FileInputStream("file.txt")) {
+                                            int data = in.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void nullGuardedClose() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                          int data = in.read();
-                      } finally {
-                          if (in != null) {
-                              in.close();
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                            int data = in.read();
+                                        } finally {
+                                            if (in != null) {
+                                                in.close();
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      try (InputStream in = new FileInputStream("file.txt")) {
-                          int data = in.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (InputStream in = new FileInputStream("file.txt")) {
+                                            int data = in.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void tryCatchWrappedClose() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                          int data = in.read();
-                      } finally {
-                          try {
-                              in.close();
-                          } catch (IOException ignored) {
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                            int data = in.read();
+                                        } finally {
+                                            try {
+                                                in.close();
+                                            } catch (IOException ignored) {
+                                            }
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      try (InputStream in = new FileInputStream("file.txt")) {
-                          int data = in.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (InputStream in = new FileInputStream("file.txt")) {
+                                            int data = in.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preservesCatchBlocks() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                          int data = in.read();
-                      } catch (IOException e) {
-                          e.printStackTrace();
-                      } finally {
-                          in.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                            int data = in.read();
+                                        } catch (IOException e) {
+                                            e.printStackTrace();
+                                        } finally {
+                                            in.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      try (InputStream in = new FileInputStream("file.txt")) {
-                          int data = in.read();
-                      } catch (IOException e) {
-                          e.printStackTrace();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (InputStream in = new FileInputStream("file.txt")) {
+                                            int data = in.read();
+                                        } catch (IOException e) {
+                                            e.printStackTrace();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void resourceUsedAfterTryUsesJava9Syntax() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                          int data = in.read();
-                      } finally {
-                          in.close();
-                      }
-                      System.out.println(in);
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                            int data = in.read();
+                                        } finally {
+                                            in.close();
+                                        }
+                                        System.out.println(in);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try (in) {
-                          int data = in.read();
-                      }
-                      System.out.println(in);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try (in) {
+                                            int data = in.read();
+                                        }
+                                        System.out.println(in);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -221,227 +221,227 @@ class UseTryWithResourcesTest implements RewriteTest {
     @Test
     void finallyWithExtraLogicAfterCloseKeepsRemainingStatements() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                          int data = in.read();
-                      } finally {
-                          in.close();
-                          System.out.println("closed");
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                            int data = in.read();
+                                        } finally {
+                                            in.close();
+                                            System.out.println("closed");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try (in) {
-                          int data = in.read();
-                      } finally {
-                          System.out.println("closed");
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try (in) {
+                                            int data = in.read();
+                                        } finally {
+                                            System.out.println("closed");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multipleResourcesWithRemainingFinallyKeepInitializersOutsideTry() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream first = new FileInputStream("first.txt");
-                      InputStream second = new FileInputStream("second.txt");
-                      try {
-                          int data = first.read() + second.read();
-                      } finally {
-                          second.close();
-                          first.close();
-                          System.out.println("closed");
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream first = new FileInputStream("first.txt");
+                                        InputStream second = new FileInputStream("second.txt");
+                                        try {
+                                            int data = first.read() + second.read();
+                                        } finally {
+                                            second.close();
+                                            first.close();
+                                            System.out.println("closed");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream first = new FileInputStream("first.txt");
-                      InputStream second = new FileInputStream("second.txt");
-                      try (first; second) {
-                          int data = first.read() + second.read();
-                      } finally {
-                          System.out.println("closed");
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream first = new FileInputStream("first.txt");
+                                        InputStream second = new FileInputStream("second.txt");
+                                        try (first; second) {
+                                            int data = first.read() + second.read();
+                                        } finally {
+                                            System.out.println("closed");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void laterUnmergeableCloseKeepsEarlierInitializerOutsideTry() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method(InputStream other) throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                          int data = in.read() + other.read();
-                      } finally {
-                          in.close();
-                          other.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method(InputStream other) throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                            int data = in.read() + other.read();
+                                        } finally {
+                                            in.close();
+                                            other.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method(InputStream other) throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try (in) {
-                          int data = in.read() + other.read();
-                      } finally {
-                          other.close();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method(InputStream other) throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try (in) {
+                                            int data = in.read() + other.read();
+                                        } finally {
+                                            other.close();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void addResourceToExistingTryWithResources() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      OutputStream out = new FileOutputStream("out.txt");
-                      try (InputStream in = new FileInputStream("in.txt")) {
-                          out.write(in.read());
-                      } finally {
-                          out.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        OutputStream out = new FileOutputStream("out.txt");
+                                        try (InputStream in = new FileInputStream("in.txt")) {
+                                            out.write(in.read());
+                                        } finally {
+                                            out.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      try (OutputStream out = new FileOutputStream("out.txt"); InputStream in = new FileInputStream("in.txt")) {
-                          out.write(in.read());
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (OutputStream out = new FileOutputStream("out.txt"); InputStream in = new FileInputStream("in.txt")) {
+                                            out.write(in.read());
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void nonConsecutiveWithInterveningStatement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method(String path) throws IOException {
-                      InputStream in = new FileInputStream(path);
-                      int x = 1;
-                      try {
-                          int data = in.read();
-                      } finally {
-                          in.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method(String path) throws IOException {
+                                        InputStream in = new FileInputStream(path);
+                                        int x = 1;
+                                        try {
+                                            int data = in.read();
+                                        } finally {
+                                            in.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method(String path) throws IOException {
-                      InputStream in = new FileInputStream(path);
-                      int x = 1;
-                      try (in) {
-                          int data = in.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method(String path) throws IOException {
+                                        InputStream in = new FileInputStream(path);
+                                        int x = 1;
+                                        try (in) {
+                                            int data = in.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void multipleClosesInFinallyPicksMatchingVariable() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method(String path) throws IOException {
-                      OutputStream out = new FileOutputStream("out.txt");
-                      int x = 1;
-                      InputStream in = new FileInputStream(path);
-                      try {
-                          out.write(in.read());
-                      } finally {
-                          out.close();
-                          in.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method(String path) throws IOException {
+                                        OutputStream out = new FileOutputStream("out.txt");
+                                        int x = 1;
+                                        InputStream in = new FileInputStream(path);
+                                        try {
+                                            out.write(in.read());
+                                        } finally {
+                                            out.close();
+                                            in.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method(String path) throws IOException {
-                      OutputStream out = new FileOutputStream("out.txt");
-                      int x = 1;
-                      try (InputStream in = new FileInputStream(path); out) {
-                          out.write(in.read());
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method(String path) throws IOException {
+                                        OutputStream out = new FileOutputStream("out.txt");
+                                        int x = 1;
+                                        try (InputStream in = new FileInputStream(path); out) {
+                                            out.write(in.read());
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -449,33 +449,33 @@ class UseTryWithResourcesTest implements RewriteTest {
     @Test
     void unusedResourceUsesUnnamedVariableOnJava22() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                      } finally {
-                          in.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                        } finally {
+                                            in.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      try (InputStream _ = new FileInputStream("file.txt")) {
-                      }
-                  }
-              }
-              """,
-            spec -> spec.markers(javaVersion(22))
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (InputStream _ = new FileInputStream("file.txt")) {
+                                        }
+                                    }
+                                }
+                                """,
+                        spec -> spec.markers(javaVersion(22))
+                )
         );
     }
 
@@ -483,33 +483,33 @@ class UseTryWithResourcesTest implements RewriteTest {
     @Test
     void unusedResourceKeepsNameBelowJava22() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                      } finally {
-                          in.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                        } finally {
+                                            in.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      try (InputStream in = new FileInputStream("file.txt")) {
-                      }
-                  }
-              }
-              """,
-            spec -> spec.markers(javaVersion(21))
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (InputStream in = new FileInputStream("file.txt")) {
+                                        }
+                                    }
+                                }
+                                """,
+                        spec -> spec.markers(javaVersion(21))
+                )
         );
     }
 
@@ -517,193 +517,193 @@ class UseTryWithResourcesTest implements RewriteTest {
     @Test
     void resourceUsedInBodyKeepsNameOnJava22() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                          int data = in.read();
-                      } finally {
-                          in.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                            int data = in.read();
+                                        } finally {
+                                            in.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      try (InputStream in = new FileInputStream("file.txt")) {
-                          int data = in.read();
-                      }
-                  }
-              }
-              """,
-            spec -> spec.markers(javaVersion(22))
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (InputStream in = new FileInputStream("file.txt")) {
+                                            int data = in.read();
+                                        }
+                                    }
+                                }
+                                """,
+                        spec -> spec.markers(javaVersion(22))
+                )
         );
     }
 
     @Test
     void resourceReferencedByExistingResourceKeepsNameOnJava22() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method(File f) throws IOException {
-                      Reader r = new FileReader(f);
-                      try (BufferedReader br = new BufferedReader(r)) {
-                          br.readLine();
-                      } finally {
-                          r.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method(File f) throws IOException {
+                                        Reader r = new FileReader(f);
+                                        try (BufferedReader br = new BufferedReader(r)) {
+                                            br.readLine();
+                                        } finally {
+                                            r.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method(File f) throws IOException {
-                      try (Reader r = new FileReader(f); BufferedReader br = new BufferedReader(r)) {
-                          br.readLine();
-                      }
-                  }
-              }
-              """,
-            spec -> spec.markers(javaVersion(22))
-          )
+                                class Test {
+                                    void method(File f) throws IOException {
+                                        try (Reader r = new FileReader(f); BufferedReader br = new BufferedReader(r)) {
+                                            br.readLine();
+                                        }
+                                    }
+                                }
+                                """,
+                        spec -> spec.markers(javaVersion(22))
+                )
         );
     }
 
     @Test
     void prependedResourceKeepsMultiLineResourceLayout() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      OutputStream out = new FileOutputStream("out.txt");
-                      try (
-                              InputStream in = new FileInputStream("in.txt");
-                              Reader r = new InputStreamReader(in)
-                      ) {
-                          out.write(r.read());
-                      } finally {
-                          out.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method() throws IOException {
+                                        OutputStream out = new FileOutputStream("out.txt");
+                                        try (
+                                                InputStream in = new FileInputStream("in.txt");
+                                                Reader r = new InputStreamReader(in)
+                                        ) {
+                                            out.write(r.read());
+                                        } finally {
+                                            out.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method() throws IOException {
-                      try (
-                              OutputStream out = new FileOutputStream("out.txt");
-                              InputStream in = new FileInputStream("in.txt");
-                              Reader r = new InputStreamReader(in)
-                      ) {
-                          out.write(r.read());
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method() throws IOException {
+                                        try (
+                                                OutputStream out = new FileOutputStream("out.txt");
+                                                InputStream in = new FileInputStream("in.txt");
+                                                Reader r = new InputStreamReader(in)
+                                        ) {
+                                            out.write(r.read());
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void nonConsecutiveClosesKeepCloseOrder() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method(String path) throws IOException {
-                      InputStream a = new FileInputStream(path);
-                      InputStream b = new FileInputStream(path);
-                      int x = 1;
-                      try {
-                          int data = a.read() + b.read();
-                      } finally {
-                          a.close();
-                          b.close();
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                class Test {
+                                    void method(String path) throws IOException {
+                                        InputStream a = new FileInputStream(path);
+                                        InputStream b = new FileInputStream(path);
+                                        int x = 1;
+                                        try {
+                                            int data = a.read() + b.read();
+                                        } finally {
+                                            a.close();
+                                            b.close();
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void method(String path) throws IOException {
-                      InputStream a = new FileInputStream(path);
-                      InputStream b = new FileInputStream(path);
-                      int x = 1;
-                      try (b; a) {
-                          int data = a.read() + b.read();
-                      }
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void method(String path) throws IOException {
+                                        InputStream a = new FileInputStream(path);
+                                        InputStream b = new FileInputStream(path);
+                                        int x = 1;
+                                        try (b; a) {
+                                            int data = a.read() + b.read();
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void resourceReferencedLaterInFinallyUsesJava9Syntax() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
+                //language=java
+                java(
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void log(Object o) {}
+                                class Test {
+                                    void log(Object o) {}
 
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                          int data = in.read();
-                      } finally {
-                          in.close();
-                          log(in);
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try {
+                                            int data = in.read();
+                                        } finally {
+                                            in.close();
+                                            log(in);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import java.io.*;
 
-              class Test {
-                  void log(Object o) {}
+                                class Test {
+                                    void log(Object o) {}
 
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try (in) {
-                          int data = in.read();
-                      } finally {
-                          log(in);
-                      }
-                  }
-              }
-              """
-          )
+                                    void method() throws IOException {
+                                        InputStream in = new FileInputStream("file.txt");
+                                        try (in) {
+                                            int data = in.read();
+                                        } finally {
+                                            log(in);
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -713,127 +713,127 @@ class UseTryWithResourcesTest implements RewriteTest {
         @Test
         void doNotChangeResourceReassignedInTry() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      void method() throws IOException {
-                          InputStream in = new FileInputStream("file1.txt");
-                          try {
-                              in = new FileInputStream("file2.txt");
-                              int data = in.read();
-                          } finally {
-                              in.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() throws IOException {
+                                            InputStream in = new FileInputStream("file1.txt");
+                                            try {
+                                                in = new FileInputStream("file2.txt");
+                                                int data = in.read();
+                                            } finally {
+                                                in.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeNonAutoCloseable() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  class Test {
-                      static class CustomResource {
-                          public void close() {}
-                          public void doSomething() {}
-                      }
+                    //language=java
+                    java(
+                            """
+                                    class Test {
+                                        static class CustomResource {
+                                            public void close() {}
+                                            public void doSomething() {}
+                                        }
 
-                      void method() {
-                          CustomResource resource = new CustomResource();
-                          try {
-                              resource.doSomething();
-                          } finally {
-                              resource.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                        void method() {
+                                            CustomResource resource = new CustomResource();
+                                            try {
+                                                resource.doSomething();
+                                            } finally {
+                                                resource.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeAlreadyTryWithResources() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      void method() throws IOException {
-                          try (InputStream in = new FileInputStream("file.txt")) {
-                              int data = in.read();
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() throws IOException {
+                                            try (InputStream in = new FileInputStream("file.txt")) {
+                                                int data = in.read();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeCloseViaHelperMethod() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      static void closeQuietly(InputStream stream) {
-                          try {
-                              if (stream != null) {
-                                  stream.close();
-                              }
-                          } catch (IOException ignored) {}
-                      }
+                                    class Test {
+                                        static void closeQuietly(InputStream stream) {
+                                            try {
+                                                if (stream != null) {
+                                                    stream.close();
+                                                }
+                                            } catch (IOException ignored) {}
+                                        }
 
-                      void method() throws IOException {
-                          InputStream in = new FileInputStream("file.txt");
-                          try {
-                              int data = in.read();
-                          } finally {
-                              closeQuietly(in);
-                          }
-                      }
-                  }
-                  """
-              )
+                                        void method() throws IOException {
+                                            InputStream in = new FileInputStream("file.txt");
+                                            try {
+                                                int data = in.read();
+                                            } finally {
+                                                closeQuietly(in);
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeResourceClosedInCatch() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      void method() throws IOException {
-                          InputStream in = new FileInputStream("file.txt");
-                          try {
-                              int data = in.read();
-                          } catch (IOException e) {
-                              in.close();
-                              throw e;
-                          } finally {
-                              in.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() throws IOException {
+                                            InputStream in = new FileInputStream("file.txt");
+                                            try {
+                                                int data = in.read();
+                                            } catch (IOException e) {
+                                                in.close();
+                                                throw e;
+                                            } finally {
+                                                in.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -841,25 +841,25 @@ class UseTryWithResourcesTest implements RewriteTest {
         @Test
         void doNotChangeResourceReferencedInCatch() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      void method() throws IOException {
-                          InputStream in = new FileInputStream("file.txt");
-                          try {
-                              int data = in.read();
-                          } catch (RuntimeException e) {
-                              in.reset();
-                          } finally {
-                              in.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() throws IOException {
+                                            InputStream in = new FileInputStream("file.txt");
+                                            try {
+                                                int data = in.read();
+                                            } catch (RuntimeException e) {
+                                                in.reset();
+                                            } finally {
+                                                in.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -867,24 +867,24 @@ class UseTryWithResourcesTest implements RewriteTest {
         @Test
         void doNotChangeWhenStatementsBeforeClose() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      void method() throws IOException {
-                          InputStream in = new FileInputStream("file.txt");
-                          try {
-                              int data = in.read();
-                          } finally {
-                              System.out.println("closing");
-                              in.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() throws IOException {
+                                            InputStream in = new FileInputStream("file.txt");
+                                            try {
+                                                int data = in.read();
+                                            } finally {
+                                                System.out.println("closing");
+                                                in.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
@@ -892,178 +892,178 @@ class UseTryWithResourcesTest implements RewriteTest {
         @Test
         void doNotChangeWhenCleanupBeforeClose() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      interface CancellationTokenSource {
-                          void cancel();
-                      }
+                                    class Test {
+                                        interface CancellationTokenSource {
+                                            void cancel();
+                                        }
 
-                      void method(CancellationTokenSource cancellation) throws IOException {
-                          InputStream in = new FileInputStream("file.txt");
-                          try {
-                              int data = in.read();
-                          } finally {
-                              cancellation.cancel();
-                              in.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                        void method(CancellationTokenSource cancellation) throws IOException {
+                                            InputStream in = new FileInputStream("file.txt");
+                                            try {
+                                                int data = in.read();
+                                            } finally {
+                                                cancellation.cancel();
+                                                in.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeQualifiedCloseMethodCall() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      static class Wrapper {
-                          InputStream stream;
-                          Wrapper(InputStream s) { this.stream = s; }
-                          InputStream getStream() { return stream; }
-                      }
+                                    class Test {
+                                        static class Wrapper {
+                                            InputStream stream;
+                                            Wrapper(InputStream s) { this.stream = s; }
+                                            InputStream getStream() { return stream; }
+                                        }
 
-                      void method() throws IOException {
-                          Wrapper wrapper = new Wrapper(new FileInputStream("file.txt"));
-                          try {
-                              int data = wrapper.getStream().read();
-                          } finally {
-                              wrapper.getStream().close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                        void method() throws IOException {
+                                            Wrapper wrapper = new Wrapper(new FileInputStream("file.txt"));
+                                            try {
+                                                int data = wrapper.getStream().read();
+                                            } finally {
+                                                wrapper.getStream().close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeResourceAssignedToField() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      private InputStream fieldStream;
+                                    class Test {
+                                        private InputStream fieldStream;
 
-                      void method() throws IOException {
-                          fieldStream = new FileInputStream("file.txt");
-                          try {
-                              int data = fieldStream.read();
-                          } finally {
-                              fieldStream.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                        void method() throws IOException {
+                                            fieldStream = new FileInputStream("file.txt");
+                                            try {
+                                                int data = fieldStream.read();
+                                            } finally {
+                                                fieldStream.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeNonConsecutiveWhenReassignedBetween() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      void method(String path) throws IOException {
-                          InputStream in = new FileInputStream(path);
-                          in = new FileInputStream("other.txt");
-                          try {
-                              int data = in.read();
-                          } finally {
-                              in.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method(String path) throws IOException {
+                                            InputStream in = new FileInputStream(path);
+                                            in = new FileInputStream("other.txt");
+                                            try {
+                                                int data = in.read();
+                                            } finally {
+                                                in.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeNonConsecutiveNullInitialized() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      void method(String path) throws IOException {
-                          InputStream in = null;
-                          in = new FileInputStream(path);
-                          try {
-                              int data = in.read();
-                          } finally {
-                              in.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method(String path) throws IOException {
+                                            InputStream in = null;
+                                            in = new FileInputStream(path);
+                                            try {
+                                                int data = in.read();
+                                            } finally {
+                                                in.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeWhenParameterClosedFirst() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      void method(InputStream other) throws IOException {
-                          InputStream in = new FileInputStream("file.txt");
-                          try {
-                              int data = in.read() + other.read();
-                          } finally {
-                              other.close();
-                              in.close();
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method(InputStream other) throws IOException {
+                                            InputStream in = new FileInputStream("file.txt");
+                                            try {
+                                                int data = in.read() + other.read();
+                                            } finally {
+                                                other.close();
+                                                in.close();
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeResourceReassignedAfterTry() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.io.*;
+                    //language=java
+                    java(
+                            """
+                                    import java.io.*;
 
-                  class Test {
-                      void method() throws IOException {
-                          OutputStream out = new FileOutputStream("out.txt");
-                          try {
-                              out.write(1);
-                          } finally {
-                              out.close();
-                          }
-                          out = null;
-                      }
-                  }
-                  """
-              )
+                                    class Test {
+                                        void method() throws IOException {
+                                            OutputStream out = new FileOutputStream("out.txt");
+                                            try {
+                                                out.write(1);
+                                            } finally {
+                                                out.close();
+                                            }
+                                            out = null;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

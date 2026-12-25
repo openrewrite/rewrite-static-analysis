@@ -32,49 +32,49 @@ class UseAsBuilderTest implements RewriteTest {
     @Test
     void useAsBuilder() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              class Buildable {
-                  public static Builder builder() {
-                      return new Builder();
-                  }
+                //language=java
+                java(
+                        """
+                                class Buildable {
+                                    public static Builder builder() {
+                                        return new Builder();
+                                    }
 
-                  public static class Builder {
-                      public Builder option(String option) {
-                          return this;
-                      }
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              class Test {
-                  void test() {
-                      int a = 0;
-                      Buildable.Builder builder = Buildable.builder();
-                      String b = "rewrite-java";
-                      int c = 0;
-                      builder = builder.option(b);
-                      int d = 0;
-                  }
-              }
-              """,
-            """
-              class Test {
-                  void test() {
-                      int a = 0;
-                      String b = "rewrite-java";
-                      int c = 0;
-                      Buildable.Builder builder = Buildable.builder()
-                              .option(b);
-                      int d = 0;
-                  }
-              }
-              """
-          )
+                                    public static class Builder {
+                                        public Builder option(String option) {
+                                            return this;
+                                        }
+                                    }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                class Test {
+                                    void test() {
+                                        int a = 0;
+                                        Buildable.Builder builder = Buildable.builder();
+                                        String b = "rewrite-java";
+                                        int c = 0;
+                                        builder = builder.option(b);
+                                        int d = 0;
+                                    }
+                                }
+                                """,
+                        """
+                                class Test {
+                                    void test() {
+                                        int a = 0;
+                                        String b = "rewrite-java";
+                                        int c = 0;
+                                        Buildable.Builder builder = Buildable.builder()
+                                                .option(b);
+                                        int d = 0;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }
