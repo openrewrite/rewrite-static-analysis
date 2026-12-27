@@ -724,6 +724,271 @@ class FallThroughTest implements RewriteTest {
         );
     }
 
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+    @ParameterizedTest
+    @ValueSource(strings = {"break;", "continue;", "return;", "throw new IllegalStateException();"})
+    void addBreakOnlyToNestedSwitchWhenOuterCaseCompletesAbruptly(String last) {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  void n(int[] values, int j) {
+                      for (int i : values) {
+                          switch (i) {
+                              case 0:
+                                  switch (j) {
+                                      case 0:
+                                          System.out.println("zero");
+                                      default:
+                                          System.out.println("other");
+                                  }
+                                  %s
+                              case 1: {
+                                  switch (j) {
+                                      case 0:
+                                          System.out.println("zero");
+                                      default:
+                                          System.out.println("other");
+                                  }
+                                  %s
+                              }
+                              default:
+                                  System.out.println("default");
+                          }
+                      }
+                  }
+              }
+              """.formatted(last, last),
+            """
+              class A {
+                  void n(int[] values, int j) {
+                      for (int i : values) {
+                          switch (i) {
+                              case 0:
+                                  switch (j) {
+                                      case 0:
+                                          System.out.println("zero");
+                                          break;
+                                      default:
+                                          System.out.println("other");
+                                  }
+                                  %s
+                              case 1: {
+                                  switch (j) {
+                                      case 0:
+                                          System.out.println("zero");
+                                          break;
+                                      default:
+                                          System.out.println("other");
+                                  }
+                                  %s
+                              }
+                              default:
+                                  System.out.println("default");
+                          }
+                      }
+                  }
+              }
+              """.formatted(last, last)
+          )
+        );
+    }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+    @Test
+    void addBreakOnlyToNestedSwitchWhenOuterCaseHasFallThroughComment() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void n(int i, int j) {
+                      switch (i) {
+                          case 0:
+                              switch (j) {
+                                  case 0:
+                                      System.out.println("zero");
+                                  default:
+                                      System.out.println("other");
+                              }
+                              // fall through
+                          case 1:
+                              System.out.println("one");
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  void n(int i, int j) {
+                      switch (i) {
+                          case 0:
+                              switch (j) {
+                                  case 0:
+                                      System.out.println("zero");
+                                      break;
+                                  default:
+                                      System.out.println("other");
+                              }
+                              // fall through
+                          case 1:
+                              System.out.println("one");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+    @Test
+    void addBreakOnlyToNestedSwitchInsideArrowCase() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void n(int i, int j) {
+                      switch (i) {
+                          case 0 -> {
+                              switch (j) {
+                                  case 0:
+                                      System.out.println("zero");
+                                  default:
+                                      System.out.println("other");
+                              }
+                          }
+                          default -> System.out.println("default");
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  void n(int i, int j) {
+                      switch (i) {
+                          case 0 -> {
+                              switch (j) {
+                                  case 0:
+                                      System.out.println("zero");
+                                      break;
+                                  default:
+                                      System.out.println("other");
+                              }
+                          }
+                          default -> System.out.println("default");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+    @Test
+    void addBreakToOuterCaseWhenBreakMakesNestedSwitchComplete() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void n(int i, int j) {
+                      switch (i) {
+                          case 0:
+                              switch (j) {
+                                  case 0:
+                                      System.out.println("zero");
+                                  default:
+                                      return;
+                              }
+                          case 1:
+                              System.out.println("one");
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  void n(int i, int j) {
+                      switch (i) {
+                          case 0:
+                              switch (j) {
+                                  case 0:
+                                      System.out.println("zero");
+                                      break;
+                                  default:
+                                      return;
+                              }
+                              break;
+                          case 1:
+                              System.out.println("one");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+    @Test
+    void addBreakOnlyToSwitchStatementInsideSwitchExpression() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  int n(int i, int j, int k) {
+                      switch (i) {
+                          case 0:
+                              return switch (j) {
+                                  case 0 -> {
+                                      switch (k) {
+                                          case 0:
+                                              System.out.println("zero");
+                                          default:
+                                              System.out.println("other");
+                                      }
+                                      yield 1;
+                                  }
+                                  default -> 2;
+                              };
+                          default:
+                              return 0;
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  int n(int i, int j, int k) {
+                      switch (i) {
+                          case 0:
+                              return switch (j) {
+                                  case 0 -> {
+                                      switch (k) {
+                                          case 0:
+                                              System.out.println("zero");
+                                              break;
+                                          default:
+                                              System.out.println("other");
+                                      }
+                                      yield 1;
+                                  }
+                                  default -> 2;
+                              };
+                          default:
+                              return 0;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void returnNestedInLiteralTrue() {
         rewriteRun(
@@ -1000,6 +1265,64 @@ class FallThroughTest implements RewriteTest {
                              case 2 -> n+2;
                              default -> n;
                           };
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void doNotAddBreakToSwitchExpressionInsideSwitchStatement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      int n(int i, int j) {
+                          switch (i) {
+                              case 0:
+                                  return switch (j) {
+                                      case 0:
+                                          System.out.println("zero");
+                                      case 1:
+                                          yield 1;
+                                      default:
+                                          yield 2;
+                                  };
+                              default:
+                                  return 0;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void doNotAddBreakToArrowSwitchExpressionInsideSwitchStatement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      int n(int i, int j) {
+                          switch (i) {
+                              case 0:
+                                  return switch (j) {
+                                      case 0 -> 1;
+                                      case 1 -> {
+                                          System.out.println("one");
+                                          yield 2;
+                                      }
+                                      default -> 3;
+                                  };
+                              default:
+                                  return 0;
+                          }
                       }
                   }
                   """

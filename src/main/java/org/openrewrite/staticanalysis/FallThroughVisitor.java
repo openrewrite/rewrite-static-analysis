@@ -38,8 +38,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-import static java.util.Objects.requireNonNull;
-
 import static org.openrewrite.java.tree.J.Literal.isLiteralValue;
 
 @NoArgsConstructor
@@ -73,8 +71,10 @@ public class FallThroughVisitor<P> extends JavaIsoVisitor<P> {
     @Override
     public J.Case visitCase(J.Case case_, P p) {
         J.Case c = super.visitCase(case_, p);
-        if (getCursor().firstEnclosing(J.Switch.class) != null) {
-            J.Switch switch_ = requireNonNull(getCursor().firstEnclosing(J.Switch.class));
+        // A `break` cannot end a case of a switch expression, even when that is nested in a switch statement
+        Object switchTree = getCursor().getParentTreeCursor().getParentTreeCursor().getValue();
+        if (switchTree instanceof J.Switch) {
+            J.Switch switch_ = (J.Switch) switchTree;
             // A comment just inside the switch's opening brace belongs to the first case's prefix.
             // It documents fall-through for this switch, without relieving any nested switches.
             List<Statement> cases = switch_.getCases().getStatements();
@@ -203,7 +203,7 @@ public class FallThroughVisitor<P> extends JavaIsoVisitor<P> {
                      * In order to know whether "CASE 1" ended with the comment "fallthrough", we have to check
                      * the "prefix" of CASE 2, because the CASE 2 prefix is what has the comments associated for CASE 1.
                      **/
-                    if (case_ == scope && statements.get(i + 1).getPrefix().getComments().stream().anyMatch(HAS_RELIEF_PATTERN_COMMENT)) {
+                    if (scope.isScope(case_) && statements.get(i + 1).getPrefix().getComments().stream().anyMatch(HAS_RELIEF_PATTERN_COMMENT)) {
                         ctx.add(s);
                     }
                 }
@@ -212,8 +212,9 @@ public class FallThroughVisitor<P> extends JavaIsoVisitor<P> {
 
             @Override
             public J.Case visitCase(J.Case case_, Set<J> ctx) {
-                if (case_ == scope) {
-                    if (case_.getStatements().isEmpty() || lastLineBreaksOrFallsThrough(case_.getStatements())) {
+                if (scope.isScope(case_)) {
+                    // Unlike `case_`, `scope` already has the breaks added to any switch nested in it
+                    if (scope.getStatements().isEmpty() || lastLineBreaksOrFallsThrough(scope.getStatements())) {
                         ctx.add(case_);
                     }
                 }
