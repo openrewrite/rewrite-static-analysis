@@ -46,7 +46,8 @@ public class MemberNameCaseInsensitiveDuplicates extends Recipe {
     Set<String> tags = singleton("RSPEC-S1845");
     Duration estimatedEffortPerOccurrence = Duration.ofMinutes(10);
 
-    private static final String MESSAGE = "Rename this member to not match other members differing only by capitalization";
+    private static final String MESSAGE = "Another member of this class or its supertypes has the same name with " +
+            "different capitalization. Rename one of them.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

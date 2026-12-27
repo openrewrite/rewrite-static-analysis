@@ -72,7 +72,7 @@ class FindThreadGroupUsagesTest implements RewriteTest {
             """
               class A {
                   ThreadGroup current() {
-                      return /*~~(`Thread.getThreadGroup()` exposes the discouraged `ThreadGroup` API.)~~>*/Thread.currentThread().getThreadGroup();
+                      return /*~~(This returns a `ThreadGroup`, an old API that `java.util.concurrent.ExecutorService` replaces.)~~>*/Thread.currentThread().getThreadGroup();
                   }
               }
               """
@@ -95,7 +95,7 @@ class FindThreadGroupUsagesTest implements RewriteTest {
             """
               class A {
                   int count(ThreadGroup group) {
-                      return /*~~(Method call on a `ThreadGroup` receiver; use an `ExecutorService` instead.)~~>*/group.activeCount();
+                      return /*~~(`ThreadGroup` has been superseded. Manage these threads with an `ExecutorService` instead.)~~>*/group.activeCount();
                   }
               }
               """

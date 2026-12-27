@@ -168,9 +168,9 @@ public class FindIgnoredCheckReturnValue extends ScanningRecipe<Set<String>> {
                             created.getInterfaces().isEmpty() ? created.getSupertype() : created.getInterfaces().get(0);
                     name = anonymousSupertype == null ? "new " + created.getClassName() : "new " + anonymousSupertype.getClassName() + "() {...}";
                 }
-                return "Result of `" + name + "` is ignored, but `@CheckReturnValue` on " + scope + " requires using it. " +
-                        "Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` " +
-                        "if ignoring the result is intended.";
+                return "The result of `" + name + "` is ignored, but `@CheckReturnValue` on " + scope + " says callers must " +
+                        "use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` " +
+                        "if ignoring it is fine.";
             }
 
             private JavaType.@Nullable FullyQualified enclosingType(JavaType.FullyQualified type) {

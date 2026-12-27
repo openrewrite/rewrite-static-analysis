@@ -176,7 +176,7 @@ class SillyEqualsCheckTest implements RewriteTest {
             """
               class A {
                   boolean foo(String[] arr, String s) {
-                      return /*~~(Comparing array with non-array always returns false)~~>*/arr.equals(s);
+                      return /*~~(An array is only ever equal to itself, so this is `false` unless the other side is that same array.)~~>*/arr.equals(s);
                   }
               }
               """
@@ -199,7 +199,7 @@ class SillyEqualsCheckTest implements RewriteTest {
             """
               class A {
                   boolean foo(Integer i, String s) {
-                      return /*~~(Comparing unrelated types java.lang.Integer and java.lang.String always returns false)~~>*/i.equals(s);
+                      return /*~~(`java.lang.Integer` and `java.lang.String` are unrelated types, so this is probably always `false`.)~~>*/i.equals(s);
                   }
               }
               """
@@ -373,7 +373,7 @@ class SillyEqualsCheckTest implements RewriteTest {
                   }
 
                   boolean foo(Path path) {
-                      return /*~~(Comparing unrelated types java.lang.String and Path always returns false)~~>*/path.getName().equals(path);
+                      return /*~~(`java.lang.String` and `Path` are unrelated types, so this is probably always `false`.)~~>*/path.getName().equals(path);
                   }
               }
               """

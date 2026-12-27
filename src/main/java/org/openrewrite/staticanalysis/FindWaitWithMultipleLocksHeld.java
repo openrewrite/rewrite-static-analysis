@@ -63,9 +63,8 @@ public class FindWaitWithMultipleLocksHeld extends Recipe {
                         }
                         if (heldMonitorCount() >= 2) {
                             return SearchResult.found(mi,
-                                    "`wait()` called while holding multiple monitors. Only the receiver's " +
-                                            "monitor is released; other held monitors continue to block their " +
-                                            "waiters and can deadlock.");
+                                    "`wait()` releases only the lock on the object it is called on. The " +
+                                            "other locks held here stay locked while it waits, which can cause a deadlock.");
                         }
                         return mi;
                     }

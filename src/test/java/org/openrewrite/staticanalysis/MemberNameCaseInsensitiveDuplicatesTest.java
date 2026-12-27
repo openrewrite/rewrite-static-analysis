@@ -52,7 +52,7 @@ class MemberNameCaseInsensitiveDuplicatesTest implements RewriteTest {
                 """,
                 """
                 class Child extends Parent {
-                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Name;
+                    int /*~~(Another member of this class or its supertypes has the same name with different capitalization. Rename one of them.)~~>*/Name;
                 }
                 """
             )
@@ -72,8 +72,8 @@ class MemberNameCaseInsensitiveDuplicatesTest implements RewriteTest {
                 """,
                 """
                 class A {
-                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/count;
-                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Count;
+                    int /*~~(Another member of this class or its supertypes has the same name with different capitalization. Rename one of them.)~~>*/count;
+                    int /*~~(Another member of this class or its supertypes has the same name with different capitalization. Rename one of them.)~~>*/Count;
                 }
                 """
             )
@@ -93,8 +93,8 @@ class MemberNameCaseInsensitiveDuplicatesTest implements RewriteTest {
                 """,
                 """
                 class A {
-                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/doSomething() {}
-                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/doSOMETHING() {}
+                    void /*~~(Another member of this class or its supertypes has the same name with different capitalization. Rename one of them.)~~>*/doSomething() {}
+                    void /*~~(Another member of this class or its supertypes has the same name with different capitalization. Rename one of them.)~~>*/doSOMETHING() {}
                 }
                 """
             )
@@ -121,7 +121,7 @@ class MemberNameCaseInsensitiveDuplicatesTest implements RewriteTest {
                 """,
                 """
                 class Child extends Parent {
-                    int /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Process;
+                    int /*~~(Another member of this class or its supertypes has the same name with different capitalization. Rename one of them.)~~>*/Process;
                 }
                 """
             )
@@ -150,7 +150,7 @@ class MemberNameCaseInsensitiveDuplicatesTest implements RewriteTest {
                 """
                 class A implements MyInterface {
                     public void run() {}
-                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/Run() {}
+                    void /*~~(Another member of this class or its supertypes has the same name with different capitalization. Rename one of them.)~~>*/Run() {}
                 }
                 """
             )
@@ -169,7 +169,7 @@ class MemberNameCaseInsensitiveDuplicatesTest implements RewriteTest {
                 """,
                 """
                 class A {
-                    void /*~~(Rename this member to not match other members differing only by capitalization)~~>*/tostring() {}
+                    void /*~~(Another member of this class or its supertypes has the same name with different capitalization. Rename one of them.)~~>*/tostring() {}
                 }
                 """
             )

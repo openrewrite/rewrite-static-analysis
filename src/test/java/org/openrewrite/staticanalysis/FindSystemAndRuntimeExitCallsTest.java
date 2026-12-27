@@ -45,7 +45,7 @@ class FindSystemAndRuntimeExitCallsTest implements RewriteTest {
             """
               class A {
                   void bail() {
-                      /*~~(JVM exit call; terminating from application code bypasses normal shutdown.)~~>*/System.exit(1);
+                      /*~~(This stops the whole JVM, and `finally` blocks that haven't run yet never will.)~~>*/System.exit(1);
                   }
               }
               """
@@ -68,7 +68,7 @@ class FindSystemAndRuntimeExitCallsTest implements RewriteTest {
             """
               class A {
                   void bail() {
-                      /*~~(JVM exit call; terminating from application code bypasses normal shutdown.)~~>*/Runtime.getRuntime().exit(1);
+                      /*~~(This stops the whole JVM, and `finally` blocks that haven't run yet never will.)~~>*/Runtime.getRuntime().exit(1);
                   }
               }
               """
@@ -91,7 +91,7 @@ class FindSystemAndRuntimeExitCallsTest implements RewriteTest {
             """
               class A {
                   void bail() {
-                      /*~~(JVM exit call; terminating from application code bypasses normal shutdown.)~~>*/Runtime.getRuntime().halt(1);
+                      /*~~(This stops the JVM at once, without running shutdown hooks or pending `finally` blocks.)~~>*/Runtime.getRuntime().halt(1);
                   }
               }
               """

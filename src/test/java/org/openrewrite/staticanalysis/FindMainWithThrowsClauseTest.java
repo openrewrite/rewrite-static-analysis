@@ -45,7 +45,7 @@ class FindMainWithThrowsClauseTest implements RewriteTest {
               """,
             """
               class A {
-                  /*~~(`main` declares `throws`; uncaught exceptions propagate to the JVM's default handler. Handle them explicitly and exit with a meaningful code.)~~>*/public static void main(String[] args) throws Exception {
+                  /*~~(If `main` throws, the JVM prints a stack trace and exits with code 1. Catch the exception here and exit with a code that says what went wrong.)~~>*/public static void main(String[] args) throws Exception {
                       System.out.println("hello");
                   }
               }
@@ -71,7 +71,7 @@ class FindMainWithThrowsClauseTest implements RewriteTest {
               import java.io.IOException;
 
               class A {
-                  /*~~(`main` declares `throws`; uncaught exceptions propagate to the JVM's default handler. Handle them explicitly and exit with a meaningful code.)~~>*/public static void main(String... args) throws IOException {
+                  /*~~(If `main` throws, the JVM prints a stack trace and exits with code 1. Catch the exception here and exit with a code that says what went wrong.)~~>*/public static void main(String... args) throws IOException {
                   }
               }
               """

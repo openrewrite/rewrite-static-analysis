@@ -107,13 +107,13 @@ class FindNonCaseLabelsInSwitchTest implements RewriteTest {
                           case MONDAY:
                               break;
                           case TUESDAY:
-                              /*~~(Label `MONDAY` in a `switch` case is easily confused with a `case` label.)~~>*/MONDAY: for (int i = 0; i < x; i++) {
+                              /*~~(The label `MONDAY` is easy to mistake for a `case` of this `switch`.)~~>*/MONDAY: for (int i = 0; i < x; i++) {
                                   break MONDAY;
                               }
-                              /*~~(Label `foo` in a `switch` case is easily confused with a `case` label.)~~>*/foo: for (int i = 0; i < x; i++) {
+                              /*~~(The label `foo` is easy to mistake for a `case` of this `switch`.)~~>*/foo: for (int i = 0; i < x; i++) {
                                   break foo;
                               }
-                              /*~~(Label `WEDNESDAY` in a `switch` case is easily confused with a `case` label.)~~>*/WEDNESDAY: for (int i = 0; i < x; i++) {
+                              /*~~(The label `WEDNESDAY` is easy to mistake for a `case` of this `switch`.)~~>*/WEDNESDAY: for (int i = 0; i < x; i++) {
                                   continue WEDNESDAY;
                               }
                       }
@@ -150,7 +150,7 @@ class FindNonCaseLabelsInSwitchTest implements RewriteTest {
                   int test(int s, int x) {
                       return switch (s) {
                           case 1:
-                              /*~~(Label `foo` in a `switch` case is easily confused with a `case` label.)~~>*/foo: {
+                              /*~~(The label `foo` is easy to mistake for a `case` of this `switch`.)~~>*/foo: {
                                   if (x > 0) break foo;
                                   System.out.println(x);
                               }
@@ -191,7 +191,7 @@ class FindNonCaseLabelsInSwitchTest implements RewriteTest {
                           case 1:
                               break;
                           default:
-                              /*~~(Label `foo` in a `switch` case is easily confused with a `case` label.)~~>*/foo: for (int i = 0; i < x; i++) {
+                              /*~~(The label `foo` is easy to mistake for a `case` of this `switch`.)~~>*/foo: for (int i = 0; i < x; i++) {
                                   break foo;
                               }
                       }
@@ -233,7 +233,7 @@ class FindNonCaseLabelsInSwitchTest implements RewriteTest {
                           case Day.TUESDAY:
                               break;
                           default:
-                              /*~~(Label `TUESDAY` in a `switch` case is easily confused with a `case` label.)~~>*/TUESDAY:
+                              /*~~(The label `TUESDAY` is easy to mistake for a `case` of this `switch`.)~~>*/TUESDAY:
                               System.out.println(day);
                       }
                   }
@@ -275,7 +275,7 @@ class FindNonCaseLabelsInSwitchTest implements RewriteTest {
                           case MONDAY:
                               switch (s) {
                                   case 1:
-                                      /*~~(Label `TUESDAY` in a `switch` case is easily confused with a `case` label.)~~>*/TUESDAY:
+                                      /*~~(The label `TUESDAY` is easy to mistake for a `case` of this `switch`.)~~>*/TUESDAY:
                                       System.out.println(s);
                                       break;
                               }
@@ -373,7 +373,7 @@ class FindNonCaseLabelsInSwitchTest implements RewriteTest {
                   void test(Day day, int x) {
                       switch (day) {
                           case MONDAY:
-                              /*~~(Label `TUESDAY` in a `switch` case is easily confused with a `case` label.)~~>*/TUESDAY: for (int i = 0; i < x; i++) {
+                              /*~~(The label `TUESDAY` is easy to mistake for a `case` of this `switch`.)~~>*/TUESDAY: for (int i = 0; i < x; i++) {
                                   break TUESDAY;
                               }
                       }
@@ -415,7 +415,7 @@ class FindNonCaseLabelsInSwitchTest implements RewriteTest {
                           case TUESDAY:
                               break;
                           default:
-                              /*~~(Label `TUESDAY` in a `switch` case is easily confused with a `case` label.)~~>*/TUESDAY:
+                              /*~~(The label `TUESDAY` is easy to mistake for a `case` of this `switch`.)~~>*/TUESDAY:
                               System.out.println(day);
                       }
                   }
