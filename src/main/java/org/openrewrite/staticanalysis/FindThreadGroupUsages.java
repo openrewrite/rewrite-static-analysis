@@ -77,12 +77,12 @@ public class FindThreadGroupUsages extends Recipe {
                         J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                         if (THREAD_GET_THREAD_GROUP.matches(m)) {
                             return SearchResult.found(m,
-                                    "`Thread.getThreadGroup()` exposes the discouraged `ThreadGroup` API.");
+                                    "This returns a `ThreadGroup`, an old API that `java.util.concurrent.ExecutorService` replaces.");
                         }
                         if (m.getSelect() != null &&
                                 TypeUtils.isOfClassType(m.getSelect().getType(), THREAD_GROUP)) {
                             return SearchResult.found(m,
-                                    "Method call on a `ThreadGroup` receiver; use an `ExecutorService` instead.");
+                                    "`ThreadGroup` has been superseded. Manage these threads with an `ExecutorService` instead.");
                         }
                         return m;
                     }

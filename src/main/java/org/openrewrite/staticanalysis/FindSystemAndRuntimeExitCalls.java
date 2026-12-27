@@ -64,8 +64,9 @@ public class FindSystemAndRuntimeExitCalls extends Recipe {
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
                         if (SYSTEM_EXIT.matches(m) || RUNTIME_EXIT.matches(m) || RUNTIME_HALT.matches(m)) {
-                            return SearchResult.found(m,
-                                    "JVM exit call; terminating from application code bypasses normal shutdown.");
+                            return SearchResult.found(m, RUNTIME_HALT.matches(m) ?
+                                    "This stops the JVM at once, without running shutdown hooks or pending `finally` blocks." :
+                                    "This stops the whole JVM, and `finally` blocks that haven't run yet never will.");
                         }
                         return m;
                     }

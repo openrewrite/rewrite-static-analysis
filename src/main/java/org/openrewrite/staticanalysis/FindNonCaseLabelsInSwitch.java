@@ -66,7 +66,7 @@ public class FindNonCaseLabelsInSwitch extends Recipe {
                     return SearchResult.found(l, "`" + name + "` is a statement label, not a `case`, so `" + name +
                             "` never matches. Add the missing `case` keyword.");
                 }
-                return SearchResult.found(l, "Label `" + name + "` in a `switch` case is easily confused with a `case` label.");
+                return SearchResult.found(l, "The label `" + name + "` is easy to mistake for a `case` of this `switch`.");
             }
 
             private boolean hasCase(J.Block cases, String name) {

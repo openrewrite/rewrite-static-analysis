@@ -153,7 +153,7 @@ class NoDoubleBraceInitializationTest implements RewriteTest {
               import java.util.List;
               class A {
                   void example() {
-                      OTList otList = new OTList() {{ /*~~(Did you mean to invoke add() method to the collection?)~~>*/new OTElement();}};
+                      OTList otList = new OTList() {{ /*~~(This object is created but never added to the collection. Did you mean to call `add()`?)~~>*/new OTElement();}};
                   }
               }
               """
@@ -206,15 +206,15 @@ class NoDoubleBraceInitializationTest implements RewriteTest {
 
               class A {
                   private final Map<String, String> map = new HashMap<String, String>() {{
-                      /*~~(Did you mean to invoke put() method to the collection?)~~>*/new AbstractMap.SimpleEntry<>("key", "value");
+                      /*~~(This object is created but never added to the collection. Did you mean to call `put()`?)~~>*/new AbstractMap.SimpleEntry<>("key", "value");
                   }};
                   private final List<String> list = new ArrayList<String>() {{
-                      /*~~(Did you mean to invoke add() method to the collection?)~~>*/new String("foo");
-                      /*~~(Did you mean to invoke add() method to the collection?)~~>*/new String("bar");
+                      /*~~(This object is created but never added to the collection. Did you mean to call `add()`?)~~>*/new String("foo");
+                      /*~~(This object is created but never added to the collection. Did you mean to call `add()`?)~~>*/new String("bar");
                   }};
                   private final Set<String> set = new HashSet<String>() {{
-                      /*~~(Did you mean to invoke add() method to the collection?)~~>*/new String("foo");
-                      /*~~(Did you mean to invoke add() method to the collection?)~~>*/new String("bar");
+                      /*~~(This object is created but never added to the collection. Did you mean to call `add()`?)~~>*/new String("foo");
+                      /*~~(This object is created but never added to the collection. Did you mean to call `add()`?)~~>*/new String("bar");
                   }};
               }
               """

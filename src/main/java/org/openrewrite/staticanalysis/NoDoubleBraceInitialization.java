@@ -510,7 +510,7 @@ public class NoDoubleBraceInitialization extends Recipe {
 
         @Override
         public J.NewClass visitNewClass(J.NewClass newClass, String methodName) {
-            String comment = "Did you mean to invoke " + methodName + " method to the collection?";
+            String comment = "This object is created but never added to the collection. Did you mean to call `" + methodName + "`?";
             return SearchResult.found(newClass, comment);
         }
     }

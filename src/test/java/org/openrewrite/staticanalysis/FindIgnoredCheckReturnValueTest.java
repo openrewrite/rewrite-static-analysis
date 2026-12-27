@@ -95,7 +95,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
               import com.example.Point;
               class Test {
                   Point move(Point p) {
-                      /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(1);
+                      /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(1);
                       p.validate();
                       p.print();
                       return p.withX(2);
@@ -130,7 +130,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
                   String name() { return ""; }
                   String other() { return ""; }
                   void use() {
-                      /*~~(Result of `name` is ignored, but `@CheckReturnValue` on the method requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/name();
+                      /*~~(The result of `name` is ignored, but `@CheckReturnValue` on the method says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/name();
                       other();
                       String n = name();
                   }
@@ -173,7 +173,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
                       String value() { return ""; }
                   }
                   void use(Checked c, Ignorable i) {
-                      /*~~(Result of `value` is ignored, but `@CheckReturnValue` on class `Outer` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/c.value();
+                      /*~~(The result of `value` is ignored, but `@CheckReturnValue` on class `Outer` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/c.value();
                       i.value();
                   }
               }
@@ -199,7 +199,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
               import static org.assertj.core.api.Assertions.assertThat;
               class Test {
                   void check(String s) {
-                      /*~~(Result of `assertThat` is ignored, but `@CheckReturnValue` on class `Assertions` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/assertThat(s);
+                      /*~~(The result of `assertThat` is ignored, but `@CheckReturnValue` on class `Assertions` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/assertThat(s);
                       assertThat(s).isNotEmpty();
                   }
               }
@@ -237,18 +237,18 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
               import com.example.Point;
               class Test {
                   void positions(Point p, boolean b, int n) {
-                      if (b) /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(1);
-                      else /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(2);
-                      while (b) /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(3);
-                      for (/*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(4); b; /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(5)) {
+                      if (b) /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(1);
+                      else /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(2);
+                      while (b) /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(3);
+                      for (/*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(4); b; /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(5)) {
                       }
-                      label: /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(6);
+                      label: /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(6);
                       switch (n) {
                           case 1:
-                              /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(7);
+                              /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(7);
                       }
                       switch (n) {
-                          case 1 -> /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(8);
+                          case 1 -> /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(8);
                           default -> {}
                       }
                   }
@@ -278,9 +278,9 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
               import java.util.List;
               class Test {
                   void use(List<Point> points, List<Integer> xs, Point p) {
-                      points.forEach(q -> /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/q.withX(1));
-                      xs.forEach(/*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p::withX);
-                      Runnable r = () -> /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(2);
+                      points.forEach(q -> /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/q.withX(1));
+                      xs.forEach(/*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p::withX);
+                      Runnable r = () -> /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(2);
                   }
               }
               """
@@ -315,7 +315,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
                       this(0);
                   }
                   static void use() {
-                      /*~~(Result of `new Money` is ignored, but `@CheckReturnValue` on class `Money` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/new Money(1);
+                      /*~~(The result of `new Money` is ignored, but `@CheckReturnValue` on class `Money` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/new Money(1);
                       Money m = new Money(2);
                   }
               }
@@ -351,7 +351,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
                   abstract static class Visitor {
                       abstract void visit(String s);
                   }
-                  Consumer<String> afterRecipe = s -> /*~~(Result of `new Test.Visitor() {...}` is ignored, but `@CheckReturnValue` on class `Test` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/new Visitor() {
+                  Consumer<String> afterRecipe = s -> /*~~(The result of `new Test.Visitor() {...}` is ignored, but `@CheckReturnValue` on class `Test` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/new Visitor() {
                       @Override
                       void visit(String s) {
                       }
@@ -389,10 +389,10 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
                       class Local {
                           String value() { return ""; }
                           void self() {
-                              /*~~(Result of `value` is ignored, but `@CheckReturnValue` on class `Test` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/value();
+                              /*~~(The result of `value` is ignored, but `@CheckReturnValue` on class `Test` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/value();
                           }
                       }
-                      /*~~(Result of `value` is ignored, but `@CheckReturnValue` on class `Test` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/new Local().value();
+                      /*~~(The result of `value` is ignored, but `@CheckReturnValue` on class `Test` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/new Local().value();
                   }
               }
               """
@@ -431,7 +431,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
                           class Local {
                               String value() { return ""; }
                               void self() {
-                                  /*~~(Result of `value` is ignored, but `@CheckReturnValue` on class `Test` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/value();
+                                  /*~~(The result of `value` is ignored, but `@CheckReturnValue` on class `Test` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/value();
                               }
                           }
                       }
@@ -466,10 +466,10 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
               class HeadersAssert extends AbstractMapAssert<HeadersAssert, Map<String, String>, String, String> {
                   HeadersAssert(Map<String, String> actual, HeadersAssert other) {
                       super(actual, HeadersAssert.class);
-                      /*~~(Result of `as` is ignored, but `@CheckReturnValue` on the method requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/other.as("other");
+                      /*~~(The result of `as` is ignored, but `@CheckReturnValue` on the method says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/other.as("other");
                   }
                   HeadersAssert containsFoo() {
-                      /*~~(Result of `as` is ignored, but `@CheckReturnValue` on the method requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/as("foo");
+                      /*~~(The result of `as` is ignored, but `@CheckReturnValue` on the method says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/as("foo");
                       return containsKey("foo");
                   }
               }
@@ -497,7 +497,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
               @CheckReturnValue
               record Point(int x) {
                   Point {
-                      /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/withX(0);
+                      /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/withX(0);
                   }
                   Point withX(int x) { return new Point(x); }
               }
@@ -532,7 +532,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
               public class Name {
                   public Name trim() { return this; }
                   void use() {
-                      /*~~(Result of `trim` is ignored, but `@CheckReturnValue` on package `com.example.immutable` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/trim();
+                      /*~~(The result of `trim` is ignored, but `@CheckReturnValue` on package `com.example.immutable` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/trim();
                   }
               }
               """
@@ -565,7 +565,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
               import com.example.immutable.Name;
               class Test {
                   void use(Name n) {
-                      /*~~(Result of `trim` is ignored, but `@CheckReturnValue` on package `com.example.immutable` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/n.trim();
+                      /*~~(The result of `trim` is ignored, but `@CheckReturnValue` on package `com.example.immutable` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/n.trim();
                   }
               }
               """
@@ -591,7 +591,7 @@ class FindIgnoredCheckReturnValueTest implements RewriteTest {
               class Test {
                   @SuppressWarnings("ResultOfMethodCallIgnored")
                   void method(Point p) {
-                      /*~~(Result of `withX` is ignored, but `@CheckReturnValue` on class `Point` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/p.withX(1);
+                      /*~~(The result of `withX` is ignored, but `@CheckReturnValue` on class `Point` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/p.withX(1);
                   }
               }
               """

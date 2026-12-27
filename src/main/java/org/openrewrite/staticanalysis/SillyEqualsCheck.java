@@ -99,7 +99,7 @@ public class SillyEqualsCheck extends Recipe {
 
                 // Case: array vs non-array -> always false
                 if (selectArray != null || argArray != null) {
-                    return SearchResult.found(mi, "Comparing array with non-array always returns false");
+                    return SearchResult.found(mi, "An array is only ever equal to itself, so this is `false` unless the other side is that same array.");
                 }
 
                 // Case: unrelated types -> always false
@@ -115,9 +115,8 @@ public class SillyEqualsCheck extends Recipe {
                 // Compared by name, as type arguments do not decide what `equals` returns
                 if (!TypeUtils.isAssignableTo(selectFq.getFullyQualifiedName(), argFq) &&
                     !TypeUtils.isAssignableTo(argFq.getFullyQualifiedName(), selectFq)) {
-                    return SearchResult.found(mi, "Comparing unrelated types " +
-                            selectFq.getFullyQualifiedName() + " and " +
-                            argFq.getFullyQualifiedName() + " always returns false");
+                    return SearchResult.found(mi, "`" + selectFq.getFullyQualifiedName() + "` and `" +
+                            argFq.getFullyQualifiedName() + "` are unrelated types, so this is probably always `false`.");
                 }
 
                 return mi;

@@ -58,7 +58,7 @@ class FindWaitWithMultipleLocksHeldTest implements RewriteTest {
                   void await() throws InterruptedException {
                       synchronized (outer) {
                           synchronized (inner) {
-                              /*~~(`wait()` called while holding multiple monitors. Only the receiver's monitor is released; other held monitors continue to block their waiters and can deadlock.)~~>*/inner.wait();
+                              /*~~(`wait()` releases only the lock on the object it is called on. The other locks held here stay locked while it waits, which can cause a deadlock.)~~>*/inner.wait();
                           }
                       }
                   }
@@ -90,7 +90,7 @@ class FindWaitWithMultipleLocksHeldTest implements RewriteTest {
 
                   synchronized void await() throws InterruptedException {
                       synchronized (other) {
-                          /*~~(`wait()` called while holding multiple monitors. Only the receiver's monitor is released; other held monitors continue to block their waiters and can deadlock.)~~>*/other.wait();
+                          /*~~(`wait()` releases only the lock on the object it is called on. The other locks held here stay locked while it waits, which can cause a deadlock.)~~>*/other.wait();
                       }
                   }
               }
@@ -121,7 +121,7 @@ class FindWaitWithMultipleLocksHeldTest implements RewriteTest {
 
                   synchronized void await() throws InterruptedException {
                       synchronized (other) {
-                          /*~~(`wait()` called while holding multiple monitors. Only the receiver's monitor is released; other held monitors continue to block their waiters and can deadlock.)~~>*/wait();
+                          /*~~(`wait()` releases only the lock on the object it is called on. The other locks held here stay locked while it waits, which can cause a deadlock.)~~>*/wait();
                       }
                   }
               }
@@ -162,7 +162,7 @@ class FindWaitWithMultipleLocksHeldTest implements RewriteTest {
                       synchronized (a) {
                           synchronized (b) {
                               synchronized (c) {
-                                  /*~~(`wait()` called while holding multiple monitors. Only the receiver's monitor is released; other held monitors continue to block their waiters and can deadlock.)~~>*/c.wait();
+                                  /*~~(`wait()` releases only the lock on the object it is called on. The other locks held here stay locked while it waits, which can cause a deadlock.)~~>*/c.wait();
                               }
                           }
                       }

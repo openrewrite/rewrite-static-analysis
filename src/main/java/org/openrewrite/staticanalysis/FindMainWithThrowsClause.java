@@ -71,8 +71,8 @@ public class FindMainWithThrowsClause extends Recipe {
                     return m;
                 }
                 return SearchResult.found(m,
-                        "`main` declares `throws`; uncaught exceptions propagate to the JVM's " +
-                                "default handler. Handle them explicitly and exit with a meaningful code.");
+                        "If `main` throws, the JVM prints a stack trace and exits with code 1. Catch the " +
+                                "exception here and exit with a code that says what went wrong.");
             }
         });
     }
