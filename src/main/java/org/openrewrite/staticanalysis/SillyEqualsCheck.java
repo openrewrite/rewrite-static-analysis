@@ -46,7 +46,7 @@ public class SillyEqualsCheck extends Recipe {
 
     final String displayName = "Silly equality checks should not be made";
 
-    final String description = "Detects `.equals()` calls that compare incompatible types and will always return `false`. " +
+    final String description = "Detects `.equals()` calls that compare incompatible types and return `false`, unless a class has an `equals` that accepts other types. " +
             "Replaces `.equals(null)` with `== null` and array `.equals()` with `Arrays.equals()`. " +
             "An `.equals(null)` call checked by an `assert` statement or an `assert*` method is left alone, as it tests that `equals` method. " +
             "Flags comparisons between unrelated types or between arrays and non-arrays.";
@@ -108,8 +108,10 @@ public class SillyEqualsCheck extends Recipe {
 
                 // Case: array vs non-array -> always false, unless the other side's type is one that arrays have
                 if (selectArray != null || argArray != null) {
-                    return mayBeArray(selectArray != null ? argType : selectType) ? mi :
-                            SearchResult.found(mi, "An array is never equal to a value that is not an array, so this is always `false`.");
+                    JavaType other = selectArray != null ? argType : selectType;
+                    return mayBeArray(other) ? mi : SearchResult.found(mi, hasOwnEquals(other) ?
+                            "One side is an array and the other is not, so this is probably always `false`." :
+                            "An array is never equal to a value that is not an array, so this is always `false`.");
                 }
 
                 // Case: unrelated types -> always false
@@ -124,7 +126,8 @@ public class SillyEqualsCheck extends Recipe {
                 }
                 if (neverEqual(selectFq, argFq)) {
                     return SearchResult.found(mi, "`" + selectFq.getFullyQualifiedName() + "` and `" +
-                            argFq.getFullyQualifiedName() + "` are unrelated types, so this is always `false`.");
+                            argFq.getFullyQualifiedName() + "` are unrelated types, so this is " +
+                            (hasOwnEquals(selectFq) || hasOwnEquals(argFq) ? "probably " : "") + "always `false`.");
                 }
 
                 return mi;
@@ -203,10 +206,28 @@ public class SillyEqualsCheck extends Recipe {
         }
         if (!EQUALS_WITHIN_ONE_CLASS.contains(a.getFullyQualifiedName()) &&
             TypeUtils.isAssignableTo(a.getFullyQualifiedName(), b) &&
-            a.getMethods().stream().anyMatch(m -> "equals".equals(m.getName()) &&
-                    m.getParameterTypes().size() == 1 && TypeUtils.isObject(m.getParameterTypes().get(0)))) {
+            declaresEquals(a)) {
             return true;
         }
         return shareEquals(a.getSupertype(), b) || a.getInterfaces().stream().anyMatch(i -> shareEquals(i, b));
+    }
+
+    /**
+     * Whether a type outside the JDK declares or inherits an `equals` of its own, which may accept other types.
+     */
+    private static boolean hasOwnEquals(@Nullable JavaType type) {
+        if (type instanceof JavaType.GenericTypeVariable) {
+            return ((JavaType.GenericTypeVariable) type).getBounds().stream().anyMatch(SillyEqualsCheck::hasOwnEquals);
+        }
+        if (!(type instanceof JavaType.FullyQualified) || ((JavaType.FullyQualified) type).getFullyQualifiedName().startsWith("java.")) {
+            return false;
+        }
+        JavaType.FullyQualified fq = (JavaType.FullyQualified) type;
+        return declaresEquals(fq) || hasOwnEquals(fq.getSupertype()) || fq.getInterfaces().stream().anyMatch(SillyEqualsCheck::hasOwnEquals);
+    }
+
+    private static boolean declaresEquals(JavaType.FullyQualified type) {
+        return type.getMethods().stream().anyMatch(m -> "equals".equals(m.getName()) &&
+                m.getParameterTypes().size() == 1 && TypeUtils.isObject(m.getParameterTypes().get(0)));
     }
 }
