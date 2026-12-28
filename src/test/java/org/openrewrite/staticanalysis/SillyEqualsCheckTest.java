@@ -176,7 +176,7 @@ class SillyEqualsCheckTest implements RewriteTest {
             """
               class A {
                   boolean foo(String[] arr, String s) {
-                      return /*~~(An array is only ever equal to itself, so this is `false` unless the other side is that same array.)~~>*/arr.equals(s);
+                      return /*~~(An array is never equal to a value that is not an array, so this is always `false`.)~~>*/arr.equals(s);
                   }
               }
               """
@@ -199,7 +199,7 @@ class SillyEqualsCheckTest implements RewriteTest {
             """
               class A {
                   boolean foo(Integer i, String s) {
-                      return /*~~(`java.lang.Integer` and `java.lang.String` are unrelated types, so this is probably always `false`.)~~>*/i.equals(s);
+                      return /*~~(`java.lang.Integer` and `java.lang.String` are unrelated types, so this is always `false`.)~~>*/i.equals(s);
                   }
               }
               """
@@ -373,7 +373,254 @@ class SillyEqualsCheckTest implements RewriteTest {
                   }
 
                   boolean foo(Path path) {
-                      return /*~~(`java.lang.String` and `Path` are unrelated types, so this is probably always `false`.)~~>*/path.getName().equals(path);
+                      return /*~~(`java.lang.String` and `Path` are unrelated types, so this is always `false`.)~~>*/path.getName().equals(path);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void detectCollectionsThatAreNeverEqual() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.*;
+
+              class A {
+                  boolean listAndSet(List<String> a, Set<String> b) {
+                      return a.equals(b);
+                  }
+
+                  boolean mapAndCollection(Map<String, String> a, Collection<String> b) {
+                      return a.equals(b);
+                  }
+
+                  boolean queues(ArrayDeque<String> a, PriorityQueue<String> b) {
+                      return a.equals(b);
+                  }
+
+                  boolean queueAndList(ArrayDeque<String> a, ArrayList<String> b) {
+                      return a.equals(b);
+                  }
+              }
+              """,
+            """
+              import java.util.*;
+
+              class A {
+                  boolean listAndSet(List<String> a, Set<String> b) {
+                      return /*~~(`java.util.List` and `java.util.Set` are unrelated types, so this is always `false`.)~~>*/a.equals(b);
+                  }
+
+                  boolean mapAndCollection(Map<String, String> a, Collection<String> b) {
+                      return /*~~(`java.util.Map` and `java.util.Collection` are unrelated types, so this is always `false`.)~~>*/a.equals(b);
+                  }
+
+                  boolean queues(ArrayDeque<String> a, PriorityQueue<String> b) {
+                      return /*~~(`java.util.ArrayDeque` and `java.util.PriorityQueue` are unrelated types, so this is always `false`.)~~>*/a.equals(b);
+                  }
+
+                  boolean queueAndList(ArrayDeque<String> a, ArrayList<String> b) {
+                      return /*~~(`java.util.ArrayDeque` and `java.util.ArrayList` are unrelated types, so this is always `false`.)~~>*/a.equals(b);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void detectFinalClassAgainstUnrelatedInterface() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.nio.file.Path;
+
+              class A {
+                  enum Color { RED }
+                  enum Size { SMALL }
+
+                  boolean path(Path path, String s) {
+                      return path.equals(s);
+                  }
+
+                  boolean enums(Color color, Size size) {
+                      return color.equals(size);
+                  }
+              }
+              """,
+            """
+              import java.nio.file.Path;
+
+              class A {
+                  enum Color { RED }
+                  enum Size { SMALL }
+
+                  boolean path(Path path, String s) {
+                      return /*~~(`java.nio.file.Path` and `java.lang.String` are unrelated types, so this is always `false`.)~~>*/path.equals(s);
+                  }
+
+                  boolean enums(Color color, Size size) {
+                      return /*~~(`A$Color` and `A$Size` are unrelated types, so this is always `false`.)~~>*/color.equals(size);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    // Every record has an `equals`, but the generated one only accepts the same record
+    @Test
+    void recordWithAnEqualsOfItsOwnMayAcceptOtherTypes() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              record Dog(String name) {
+              }
+
+              record Code(String value) {
+                  @Override
+                  public boolean equals(Object o) {
+                      return o instanceof String s && value.equals(s) || o instanceof Code c && value.equals(c.value);
+                  }
+              }
+
+              class A {
+                  boolean generated(Dog dog, String s) {
+                      return dog.equals(s);
+                  }
+
+                  boolean declared(Code code, String s) {
+                      return code.equals(s);
+                  }
+              }
+              """,
+            """
+              record Dog(String name) {
+              }
+
+              record Code(String value) {
+                  @Override
+                  public boolean equals(Object o) {
+                      return o instanceof String s && value.equals(s) || o instanceof Code c && value.equals(c.value);
+                  }
+              }
+
+              class A {
+                  boolean generated(Dog dog, String s) {
+                      return /*~~(`Dog` and `java.lang.String` are unrelated types, so this is always `false`.)~~>*/dog.equals(s);
+                  }
+
+                  boolean declared(Code code, String s) {
+                      return /*~~(`Code` and `java.lang.String` are unrelated types, so this is probably always `false`.)~~>*/code.equals(s);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void classWithAnEqualsOfItsOwnMayAcceptOtherTypes() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class CaseInsensitiveName {
+                  String name;
+
+                  @Override
+                  public boolean equals(Object o) {
+                      return o instanceof String && name.equalsIgnoreCase((String) o) ||
+                             o instanceof char[] && name.equalsIgnoreCase(new String((char[]) o));
+                  }
+              }
+
+              class LastName extends CaseInsensitiveName {
+              }
+
+              class Address {
+              }
+
+              class A {
+                  boolean declared(CaseInsensitiveName name, String s) {
+                      return name.equals(s);
+                  }
+
+                  boolean inherited(LastName name, String s) {
+                      return name.equals(s);
+                  }
+
+                  boolean argument(LastName name, String s) {
+                      return s.equals(name);
+                  }
+
+                  boolean array(LastName name, char[] chars) {
+                      return name.equals(chars);
+                  }
+
+                  <T extends LastName> boolean bound(T name, char[] chars) {
+                      return name.equals(chars);
+                  }
+
+                  boolean withoutEquals(Address address, String s) {
+                      return address.equals(s);
+                  }
+
+                  boolean arrayWithoutEquals(Address address, char[] chars) {
+                      return address.equals(chars);
+                  }
+              }
+              """,
+            """
+              class CaseInsensitiveName {
+                  String name;
+
+                  @Override
+                  public boolean equals(Object o) {
+                      return o instanceof String && name.equalsIgnoreCase((String) o) ||
+                             o instanceof char[] && name.equalsIgnoreCase(new String((char[]) o));
+                  }
+              }
+
+              class LastName extends CaseInsensitiveName {
+              }
+
+              class Address {
+              }
+
+              class A {
+                  boolean declared(CaseInsensitiveName name, String s) {
+                      return /*~~(`CaseInsensitiveName` and `java.lang.String` are unrelated types, so this is probably always `false`.)~~>*/name.equals(s);
+                  }
+
+                  boolean inherited(LastName name, String s) {
+                      return /*~~(`LastName` and `java.lang.String` are unrelated types, so this is probably always `false`.)~~>*/name.equals(s);
+                  }
+
+                  boolean argument(LastName name, String s) {
+                      return /*~~(`java.lang.String` and `LastName` are unrelated types, so this is probably always `false`.)~~>*/s.equals(name);
+                  }
+
+                  boolean array(LastName name, char[] chars) {
+                      return /*~~(One side is an array and the other is not, so this is probably always `false`.)~~>*/name.equals(chars);
+                  }
+
+                  <T extends LastName> boolean bound(T name, char[] chars) {
+                      return /*~~(One side is an array and the other is not, so this is probably always `false`.)~~>*/name.equals(chars);
+                  }
+
+                  boolean withoutEquals(Address address, String s) {
+                      return /*~~(`Address` and `java.lang.String` are unrelated types, so this is always `false`.)~~>*/address.equals(s);
+                  }
+
+                  boolean arrayWithoutEquals(Address address, char[] chars) {
+                      return /*~~(An array is never equal to a value that is not an array, so this is always `false`.)~~>*/address.equals(chars);
                   }
               }
               """
@@ -489,6 +736,122 @@ class SillyEqualsCheckTest implements RewriteTest {
                           assertEquals(false, (o.equals(null)));
                           assertThat(o.equals(null)).isFalse();
                           assert !o.equals(null);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotFlagCollectionsThatAreEqualAcrossImplementations() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.*;
+
+                  class A {
+                      boolean lists(ArrayList<String> a, LinkedList<String> b) {
+                          return a.equals(b);
+                      }
+
+                      boolean sets(HashSet<String> a, TreeSet<String> b) {
+                          return a.equals(b);
+                      }
+
+                      boolean maps(HashMap<String, String> a, TreeMap<String, String> b) {
+                          return a.equals(b);
+                      }
+
+                      boolean entries(AbstractMap.SimpleEntry<String, String> a, AbstractMap.SimpleImmutableEntry<String, String> b) {
+                          return a.equals(b);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotFlagTypesThatOneObjectCanHave() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.*;
+
+                  class A {
+                      boolean interfaces(Runnable a, AutoCloseable b) {
+                          return a.equals(b);
+                      }
+
+                      boolean linkedListIsBoth(Queue<String> a, List<String> b) {
+                          return a.equals(b);
+                      }
+
+                      boolean integerIsBoth(Number a, Comparable<Integer> b) {
+                          return a.equals(b) || b.equals(a);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotFlagTypesThatShareAnEqualsMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  abstract class Shape {
+                      abstract double area();
+
+                      @Override
+                      public boolean equals(Object o) {
+                          return o instanceof Shape && ((Shape) o).area() == area();
+                      }
+
+                      @Override
+                      public int hashCode() {
+                          return Double.hashCode(area());
+                      }
+                  }
+
+                  abstract class Circle extends Shape {
+                  }
+
+                  abstract class Square extends Shape {
+                      boolean foo(Circle circle) {
+                          return equals(circle) || this.equals(circle);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotFlagArrayAgainstTypesOfAnArray() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.Serializable;
+                  import java.util.List;
+
+                  class A<T, U extends Serializable> {
+                      boolean superOfInteger(List<? super Integer> list, int[] array) {
+                          return list.get(0).equals(array);
+                      }
+
+                      boolean foo(Object object, Serializable serializable, Cloneable cloneable, T t, U u, int[] array) {
+                          return object.equals(array) || array.equals(object) ||
+                                 serializable.equals(array) || array.equals(serializable) ||
+                                 cloneable.equals(array) || array.equals(cloneable) ||
+                                 t.equals(array) || array.equals(t) ||
+                                 u.equals(array) || array.equals(u);
                       }
                   }
                   """

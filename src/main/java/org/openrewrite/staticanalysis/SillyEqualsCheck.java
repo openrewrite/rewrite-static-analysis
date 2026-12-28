@@ -17,6 +17,7 @@ package org.openrewrite.staticanalysis;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
@@ -26,6 +27,8 @@ import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.SearchResult;
 
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 
 import static java.util.Collections.singleton;
@@ -34,10 +37,16 @@ import static java.util.Collections.singleton;
 @EqualsAndHashCode(callSuper = false)
 public class SillyEqualsCheck extends Recipe {
     private static final MethodMatcher EQUALS_MATCHER = new MethodMatcher("java.lang.Object equals(java.lang.Object)", true);
+    private static final Set<String> ARRAY_SUPERTYPES = new HashSet<>(Arrays.asList(
+            "java.lang.Object", "java.lang.Cloneable", "java.io.Serializable"));
+
+    // These declare `equals`, but do not let objects of unrelated subtypes equal each other
+    private static final Set<String> EQUALS_WITHIN_ONE_CLASS = new HashSet<>(Arrays.asList(
+            "java.lang.Object", "java.lang.Enum", "java.lang.Record", "java.util.Collection"));
 
     final String displayName = "Silly equality checks should not be made";
 
-    final String description = "Detects `.equals()` calls that compare incompatible types and will always return `false`. " +
+    final String description = "Detects `.equals()` calls that compare incompatible types and return `false`, unless a class has an `equals` that accepts other types. " +
             "Replaces `.equals(null)` with `== null` and array `.equals()` with `Arrays.equals()`. " +
             "An `.equals(null)` call checked by an `assert` statement or an `assert*` method is left alone, as it tests that `equals` method. " +
             "Flags comparisons between unrelated types or between arrays and non-arrays.";
@@ -97,9 +106,12 @@ public class SillyEqualsCheck extends Recipe {
                             .apply(getCursor(), mi.getCoordinates().replace(), mi.getSelect(), arg);
                 }
 
-                // Case: array vs non-array -> always false
+                // Case: array vs non-array -> always false, unless the other side's type is one that arrays have
                 if (selectArray != null || argArray != null) {
-                    return SearchResult.found(mi, "An array is only ever equal to itself, so this is `false` unless the other side is that same array.");
+                    JavaType other = selectArray != null ? argType : selectType;
+                    return mayBeArray(other) ? mi : SearchResult.found(mi, hasOwnEquals(other) ?
+                            "One side is an array and the other is not, so this is probably always `false`." :
+                            "An array is never equal to a value that is not an array, so this is always `false`.");
                 }
 
                 // Case: unrelated types -> always false
@@ -112,11 +124,10 @@ public class SillyEqualsCheck extends Recipe {
                     TypeUtils.isOfClassType(argType, "java.lang.Object")) {
                     return mi;
                 }
-                // Compared by name, as type arguments do not decide what `equals` returns
-                if (!TypeUtils.isAssignableTo(selectFq.getFullyQualifiedName(), argFq) &&
-                    !TypeUtils.isAssignableTo(argFq.getFullyQualifiedName(), selectFq)) {
+                if (neverEqual(selectFq, argFq)) {
                     return SearchResult.found(mi, "`" + selectFq.getFullyQualifiedName() + "` and `" +
-                            argFq.getFullyQualifiedName() + "` are unrelated types, so this is probably always `false`.");
+                            argFq.getFullyQualifiedName() + "` are unrelated types, so this is " +
+                            (hasOwnEquals(selectFq) || hasOwnEquals(argFq) ? "probably " : "") + "always `false`.");
                 }
 
                 return mi;
@@ -149,5 +160,81 @@ public class SillyEqualsCheck extends Recipe {
                 return j;
             }
         });
+    }
+
+    private static boolean mayBeArray(JavaType type) {
+        if (type instanceof JavaType.GenericTypeVariable) {
+            JavaType.GenericTypeVariable variable = (JavaType.GenericTypeVariable) type;
+            return variable.getVariance() == JavaType.GenericTypeVariable.Variance.CONTRAVARIANT ||
+                   variable.getBounds().stream().allMatch(SillyEqualsCheck::mayBeArray);
+        }
+        if (type instanceof JavaType.FullyQualified && !(type instanceof JavaType.Unknown)) {
+            return ARRAY_SUPERTYPES.contains(((JavaType.FullyQualified) type).getFullyQualifiedName());
+        }
+        return !(type instanceof JavaType.Primitive);
+    }
+
+    // Types are compared by name, as type arguments do not decide what `equals` returns
+    private static boolean neverEqual(JavaType.FullyQualified a, JavaType.FullyQualified b) {
+        // The contract of `Collection.equals` keeps a list from equaling a set, and no class can implement both `Map` and `Collection`
+        if (areOneEach("java.util.List", "java.util.Set", a, b) || areOneEach("java.util.Map", "java.util.Collection", a, b)) {
+            return true;
+        }
+        return !mayBeInstanceOf(a, b) && !mayBeInstanceOf(b, a) && !shareEquals(a, b);
+    }
+
+    private static boolean areOneEach(String type, String otherType, JavaType.FullyQualified a, JavaType.FullyQualified b) {
+        return TypeUtils.isAssignableTo(type, a) && TypeUtils.isAssignableTo(otherType, b) ||
+               TypeUtils.isAssignableTo(type, b) && TypeUtils.isAssignableTo(otherType, a);
+    }
+
+    /**
+     * Whether an object of type `a` can also be a `b`. A subclass of `a` can implement an interface that `a` does not.
+     */
+    private static boolean mayBeInstanceOf(JavaType.FullyQualified a, JavaType.FullyQualified b) {
+        return TypeUtils.isAssignableTo(b.getFullyQualifiedName(), a) ||
+               b.getKind() == JavaType.FullyQualified.Kind.Interface && !a.hasFlags(Flag.Final);
+    }
+
+    /**
+     * Whether a supertype of both types declares `equals`, as `List`, `Set` and `Map` do to let their implementations
+     * equal each other.
+     */
+    private static boolean shareEquals(JavaType.@Nullable FullyQualified a, JavaType.FullyQualified b) {
+        if (a == null) {
+            return false;
+        }
+        if (!EQUALS_WITHIN_ONE_CLASS.contains(a.getFullyQualifiedName()) &&
+            TypeUtils.isAssignableTo(a.getFullyQualifiedName(), b) &&
+            declaresEquals(a)) {
+            return true;
+        }
+        return shareEquals(a.getSupertype(), b) || a.getInterfaces().stream().anyMatch(i -> shareEquals(i, b));
+    }
+
+    /**
+     * Whether a type outside the JDK declares or inherits an `equals` of its own, which may accept other types. The one
+     * that the compiler generates for a record is `final` and only accepts that record.
+     */
+    private static boolean hasOwnEquals(@Nullable JavaType type) {
+        if (type instanceof JavaType.GenericTypeVariable) {
+            return ((JavaType.GenericTypeVariable) type).getBounds().stream().anyMatch(SillyEqualsCheck::hasOwnEquals);
+        }
+        if (!(type instanceof JavaType.FullyQualified) || ((JavaType.FullyQualified) type).getFullyQualifiedName().startsWith("java.")) {
+            return false;
+        }
+        JavaType.FullyQualified fq = (JavaType.FullyQualified) type;
+        boolean generated = fq.getKind() == JavaType.FullyQualified.Kind.Record &&
+                fq.getMethods().stream().anyMatch(m -> isEquals(m) && m.hasFlags(Flag.Final));
+        return declaresEquals(fq) && !generated || hasOwnEquals(fq.getSupertype()) || fq.getInterfaces().stream().anyMatch(SillyEqualsCheck::hasOwnEquals);
+    }
+
+    private static boolean declaresEquals(JavaType.FullyQualified type) {
+        return type.getMethods().stream().anyMatch(SillyEqualsCheck::isEquals);
+    }
+
+    private static boolean isEquals(JavaType.Method method) {
+        return "equals".equals(method.getName()) && method.getParameterTypes().size() == 1 &&
+                TypeUtils.isObject(method.getParameterTypes().get(0));
     }
 }
