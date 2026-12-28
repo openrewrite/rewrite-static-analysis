@@ -213,7 +213,8 @@ public class SillyEqualsCheck extends Recipe {
     }
 
     /**
-     * Whether a type outside the JDK declares or inherits an `equals` of its own, which may accept other types.
+     * Whether a type outside the JDK declares or inherits an `equals` of its own, which may accept other types. The one
+     * that the compiler generates for a record is `final` and only accepts that record.
      */
     private static boolean hasOwnEquals(@Nullable JavaType type) {
         if (type instanceof JavaType.GenericTypeVariable) {
@@ -223,11 +224,17 @@ public class SillyEqualsCheck extends Recipe {
             return false;
         }
         JavaType.FullyQualified fq = (JavaType.FullyQualified) type;
-        return declaresEquals(fq) || hasOwnEquals(fq.getSupertype()) || fq.getInterfaces().stream().anyMatch(SillyEqualsCheck::hasOwnEquals);
+        boolean generated = fq.getKind() == JavaType.FullyQualified.Kind.Record &&
+                fq.getMethods().stream().anyMatch(m -> isEquals(m) && m.hasFlags(Flag.Final));
+        return declaresEquals(fq) && !generated || hasOwnEquals(fq.getSupertype()) || fq.getInterfaces().stream().anyMatch(SillyEqualsCheck::hasOwnEquals);
     }
 
     private static boolean declaresEquals(JavaType.FullyQualified type) {
-        return type.getMethods().stream().anyMatch(m -> "equals".equals(m.getName()) &&
-                m.getParameterTypes().size() == 1 && TypeUtils.isObject(m.getParameterTypes().get(0)));
+        return type.getMethods().stream().anyMatch(SillyEqualsCheck::isEquals);
+    }
+
+    private static boolean isEquals(JavaType.Method method) {
+        return "equals".equals(method.getName()) && method.getParameterTypes().size() == 1 &&
+                TypeUtils.isObject(method.getParameterTypes().get(0));
     }
 }

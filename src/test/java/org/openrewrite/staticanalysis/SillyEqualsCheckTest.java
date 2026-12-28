@@ -473,6 +473,58 @@ class SillyEqualsCheckTest implements RewriteTest {
         );
     }
 
+    // Every record has an `equals`, but the generated one only accepts the same record
+    @Test
+    void recordWithAnEqualsOfItsOwnMayAcceptOtherTypes() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              record Dog(String name) {
+              }
+
+              record Code(String value) {
+                  @Override
+                  public boolean equals(Object o) {
+                      return o instanceof String s && value.equals(s) || o instanceof Code c && value.equals(c.value);
+                  }
+              }
+
+              class A {
+                  boolean generated(Dog dog, String s) {
+                      return dog.equals(s);
+                  }
+
+                  boolean declared(Code code, String s) {
+                      return code.equals(s);
+                  }
+              }
+              """,
+            """
+              record Dog(String name) {
+              }
+
+              record Code(String value) {
+                  @Override
+                  public boolean equals(Object o) {
+                      return o instanceof String s && value.equals(s) || o instanceof Code c && value.equals(c.value);
+                  }
+              }
+
+              class A {
+                  boolean generated(Dog dog, String s) {
+                      return /*~~(`Dog` and `java.lang.String` are unrelated types, so this is always `false`.)~~>*/dog.equals(s);
+                  }
+
+                  boolean declared(Code code, String s) {
+                      return /*~~(`Code` and `java.lang.String` are unrelated types, so this is probably always `false`.)~~>*/code.equals(s);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void classWithAnEqualsOfItsOwnMayAcceptOtherTypes() {
         rewriteRun(
