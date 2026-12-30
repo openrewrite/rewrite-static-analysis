@@ -141,11 +141,63 @@ public class ReplaceCharsetNameWithStandardCharset extends Recipe {
             if (charset instanceof J.MethodInvocation) {
                 return ((J.MethodInvocation) charset).getSelect().withPrefix(argument.getPrefix());
             }
-            maybeAddImport(STANDARD_CHARSETS);
-            return JavaTemplate.builder("StandardCharsets." + constantName(argument))
-                    .imports(STANDARD_CHARSETS)
-                    .build()
-                    .apply(new Cursor(getCursor(), argument), argument.getCoordinates().replace());
+            String constant = constantName(argument);
+            JavaTemplate.Builder template;
+            if (canImportStatically(constant)) {
+                maybeAddImport(STANDARD_CHARSETS, constant);
+                template = JavaTemplate.builder(constant).staticImports(STANDARD_CHARSETS + "." + constant);
+            } else {
+                maybeAddImport(STANDARD_CHARSETS);
+                template = JavaTemplate.builder("StandardCharsets." + constant).imports(STANDARD_CHARSETS);
+            }
+            return template.build().apply(new Cursor(getCursor(), argument), argument.getCoordinates().replace());
+        }
+
+        /**
+         * Whether the bare constant name can only mean the {@code StandardCharsets} one here. A variable of that name,
+         * such as {@code String UTF_8 = "UTF-8"}, would hide the import, even when it is inherited. A file that already
+         * imports {@code StandardCharsets} keeps using that.
+         */
+        private boolean canImportStatically(String constant) {
+            J.CompilationUnit cu = getCursor().firstEnclosingOrThrow(J.CompilationUnit.class);
+            for (J.Import anImport : cu.getImports()) {
+                boolean standardCharsets = STANDARD_CHARSETS.equals(anImport.getTypeName());
+                if (anImport.isStatic() ? !standardCharsets && constant.equals(anImport.getQualid().getSimpleName()) : standardCharsets) {
+                    return false;
+                }
+            }
+            if (getCursor().getPathAsStream(tree -> tree instanceof J.ClassDeclaration || tree instanceof J.NewClass)
+                    .anyMatch(tree -> hasField(TypeUtils.asFullyQualified(((TypedTree) tree).getType()), constant))) {
+                return false;
+            }
+            AtomicBoolean taken = new AtomicBoolean();
+            JavaIsoVisitor<AtomicBoolean> visitor = new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public J.FieldAccess visitFieldAccess(J.FieldAccess fieldAccess, AtomicBoolean found) {
+                    visit(fieldAccess.getTarget(), found);
+                    return fieldAccess;
+                }
+
+                @Override
+                public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                    if (constant.equals(identifier.getSimpleName()) && !isStandardCharset(identifier.getFieldType())) {
+                        found.set(true);
+                    }
+                    return identifier;
+                }
+            };
+            cu.getClasses().forEach(c -> visitor.visit(c, taken));
+            return !taken.get();
+        }
+
+        private static boolean hasField(JavaType.@Nullable FullyQualified type, String name) {
+            return type != null && (type.getMembers().stream().anyMatch(m -> name.equals(m.getName())) ||
+                    hasField(type.getSupertype(), name) ||
+                    type.getInterfaces().stream().anyMatch(i -> hasField(i, name)));
+        }
+
+        private static boolean isStandardCharset(JavaType.@Nullable Variable field) {
+            return field != null && TypeUtils.isOfClassType(field.getOwner(), STANDARD_CHARSETS);
         }
 
         /**
@@ -399,7 +451,7 @@ public class ReplaceCharsetNameWithStandardCharset extends Recipe {
                 Expression select = ((J.MethodInvocation) charset).getSelect();
                 JavaType.Variable field = select instanceof J.FieldAccess ? ((J.FieldAccess) select).getName().getFieldType() :
                         select instanceof J.Identifier ? ((J.Identifier) select).getFieldType() : null;
-                return field != null && TypeUtils.isOfClassType(field.getOwner(), STANDARD_CHARSETS) ? field.getName() : null;
+                return isStandardCharset(field) ? field.getName() : null;
             }
             return null;
         }

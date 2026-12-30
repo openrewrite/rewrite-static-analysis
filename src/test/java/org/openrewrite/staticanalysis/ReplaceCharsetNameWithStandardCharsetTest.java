@@ -59,23 +59,24 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
               """,
             """
               import java.io.*;
-              import java.nio.charset.StandardCharsets;
+
+              import static java.nio.charset.StandardCharsets.*;
 
               class Test {
                   byte[] encode(String s) throws IOException {
-                      return s.getBytes(StandardCharsets.UTF_8);
+                      return s.getBytes(UTF_8);
                   }
 
                   String decode(byte[] bytes) throws IOException {
-                      return new String(bytes, StandardCharsets.UTF_8) + new String(bytes, 0, 10, StandardCharsets.ISO_8859_1);
+                      return new String(bytes, UTF_8) + new String(bytes, 0, 10, ISO_8859_1);
                   }
 
                   Reader reader(InputStream in) throws IOException {
-                      return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_16));
+                      return new BufferedReader(new InputStreamReader(in, UTF_16));
                   }
 
                   Writer writer(OutputStream out) throws IOException {
-                      return new OutputStreamWriter(out, StandardCharsets.US_ASCII);
+                      return new OutputStreamWriter(out, US_ASCII);
                   }
               }
               """
@@ -103,15 +104,16 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
               """,
             """
               import java.io.UnsupportedEncodingException;
-              import java.nio.charset.StandardCharsets;
+
+              import static java.nio.charset.StandardCharsets.*;
 
               class Test {
                   void test(String s) throws UnsupportedEncodingException {
-                      s.getBytes(StandardCharsets.UTF_8);
-                      s.getBytes(StandardCharsets.UTF_8);
-                      s.getBytes(StandardCharsets.US_ASCII);
-                      s.getBytes(StandardCharsets.ISO_8859_1);
-                      s.getBytes(StandardCharsets.ISO_8859_1);
+                      s.getBytes(UTF_8);
+                      s.getBytes(UTF_8);
+                      s.getBytes(US_ASCII);
+                      s.getBytes(ISO_8859_1);
+                      s.getBytes(ISO_8859_1);
                   }
               }
               """
@@ -153,6 +155,109 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
     }
 
     @Test
+    void qualifyConstantWhenNameIsTaken() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.UnsupportedEncodingException;
+
+              class Test {
+                  static final String UTF_8 = "UTF-8";
+
+                  byte[] encode(String s) throws UnsupportedEncodingException {
+                      return s.getBytes("UTF-8");
+                  }
+              }
+              """,
+            """
+              import java.io.UnsupportedEncodingException;
+              import java.nio.charset.StandardCharsets;
+
+              class Test {
+                  static final String UTF_8 = "UTF-8";
+
+                  byte[] encode(String s) throws UnsupportedEncodingException {
+                      return s.getBytes(StandardCharsets.UTF_8);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void qualifyConstantWhenNameIsInherited() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              interface Constants {
+                  String UTF_8 = "UTF-8";
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import java.io.UnsupportedEncodingException;
+
+              class Test implements Constants {
+                  byte[] encode(String s) throws UnsupportedEncodingException {
+                      return s.getBytes("UTF-8");
+                  }
+              }
+              """,
+            """
+              import java.io.UnsupportedEncodingException;
+              import java.nio.charset.StandardCharsets;
+
+              class Test implements Constants {
+                  byte[] encode(String s) throws UnsupportedEncodingException {
+                      return s.getBytes(StandardCharsets.UTF_8);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void qualifyConstantWhenStandardCharsetsIsImported() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.UnsupportedEncodingException;
+              import java.nio.charset.Charset;
+              import java.nio.charset.StandardCharsets;
+
+              class Test {
+                  Charset charset = StandardCharsets.UTF_8;
+
+                  byte[] encode(String s) throws UnsupportedEncodingException {
+                      return s.getBytes("UTF-8");
+                  }
+              }
+              """,
+            """
+              import java.io.UnsupportedEncodingException;
+              import java.nio.charset.Charset;
+              import java.nio.charset.StandardCharsets;
+
+              class Test {
+                  Charset charset = StandardCharsets.UTF_8;
+
+                  byte[] encode(String s) throws UnsupportedEncodingException {
+                      return s.getBytes(StandardCharsets.UTF_8);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void unwrapTryThatReturns() {
         rewriteRun(
           //language=java
@@ -180,15 +285,15 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
               }
               """,
             """
-              import java.nio.charset.StandardCharsets;
+              import static java.nio.charset.StandardCharsets.UTF_8;
 
               class Test {
                   byte[] encode(String s) {
-                      return s.getBytes(StandardCharsets.UTF_8);
+                      return s.getBytes(UTF_8);
                   }
 
                   String decode(byte[] bytes) {
-                      return new String(bytes, StandardCharsets.UTF_8);
+                      return new String(bytes, UTF_8);
                   }
               }
               """
@@ -224,7 +329,7 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
               }
               """,
             """
-              import java.nio.charset.StandardCharsets;
+              import static java.nio.charset.StandardCharsets.UTF_8;
 
               class Test {
                   int length(String s) {
@@ -232,7 +337,7 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
 
                       // Encode first
                       // always supported
-                      bytes = s.getBytes(StandardCharsets.UTF_8);
+                      bytes = s.getBytes(UTF_8);
                       if (bytes.length == 0) {
                           return -1;
                       }
@@ -264,12 +369,13 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
               }
               """,
             """
-              import java.nio.charset.StandardCharsets;
               import java.util.function.Function;
+
+              import static java.nio.charset.StandardCharsets.UTF_8;
 
               class Test {
                   Function<String, byte[]> encoder = s -> {
-                      return s.getBytes(StandardCharsets.UTF_8);
+                      return s.getBytes(UTF_8);
                   };
               }
               """
@@ -308,14 +414,15 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
               }
               """,
             """
-              import java.nio.charset.StandardCharsets;
               import java.security.MessageDigest;
               import java.security.NoSuchAlgorithmException;
+
+              import static java.nio.charset.StandardCharsets.UTF_8;
 
               class Test {
                   byte[] md5(String s) {
                       try {
-                          return MessageDigest.getInstance("MD5").digest(s.getBytes(StandardCharsets.UTF_8));
+                          return MessageDigest.getInstance("MD5").digest(s.getBytes(UTF_8));
                       } catch (NoSuchAlgorithmException e) {
                           throw new RuntimeException("no MD5", e);
                       }
@@ -323,7 +430,7 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
 
                   byte[] sha1(String s) {
                       try {
-                          return MessageDigest.getInstance("SHA-1").digest(s.getBytes(StandardCharsets.UTF_8));
+                          return MessageDigest.getInstance("SHA-1").digest(s.getBytes(UTF_8));
                       } catch (NoSuchAlgorithmException e) {
                           throw new RuntimeException(e);
                       }
@@ -355,12 +462,12 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
               }
               """,
             """
-              import java.nio.charset.StandardCharsets;
+              import static java.nio.charset.StandardCharsets.UTF_8;
 
               class Test {
                   void test(String s) {
                       try {
-                          System.out.println(s.getBytes(StandardCharsets.UTF_8).length);
+                          System.out.println(s.getBytes(UTF_8).length);
                       } finally {
                           System.out.println("done");
                       }
@@ -390,11 +497,11 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
               }
               """,
             """
-              import java.nio.charset.StandardCharsets;
+              import static java.nio.charset.StandardCharsets.UTF_8;
 
               class Test {
                   byte[] encode(String s) {
-                      return s.getBytes(StandardCharsets.UTF_8);
+                      return s.getBytes(UTF_8);
                   }
               }
               """
@@ -450,11 +557,12 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
             """
               import java.io.*;
               import java.net.URLEncoder;
-              import java.nio.charset.StandardCharsets;
+
+              import static java.nio.charset.StandardCharsets.UTF_8;
 
               class Test {
                   String readLine(InputStream in) {
-                      try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                      try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, UTF_8))) {
                           return reader.readLine();
                       } catch (IOException e) {
                           return null;
@@ -463,7 +571,7 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
 
                   void write(OutputStream out, String s) {
                       try {
-                          out.write(s.getBytes(StandardCharsets.UTF_8));
+                          out.write(s.getBytes(UTF_8));
                       } catch (UnsupportedEncodingException e) {
                           throw new IllegalStateException(e);
                       } catch (IOException e) {
@@ -473,7 +581,7 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
 
                   String urlEncode(byte[] bytes) {
                       try {
-                          return URLEncoder.encode(new String(bytes, StandardCharsets.UTF_8), "UTF-8");
+                          return URLEncoder.encode(new String(bytes, UTF_8), "UTF-8");
                       } catch (UnsupportedEncodingException e) {
                           throw new IllegalStateException(e);
                       }
@@ -481,7 +589,7 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
 
                   byte[] encode(String s) {
                       try {
-                          return s.getBytes(StandardCharsets.UTF_8);
+                          return s.getBytes(UTF_8);
                       } catch (Exception e) {
                           return null;
                       }
@@ -523,13 +631,14 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
               import java.io.IOException;
               import java.io.OutputStream;
               import java.io.UncheckedIOException;
-              import java.nio.charset.StandardCharsets;
+
+              import static java.nio.charset.StandardCharsets.UTF_8;
 
               class Test {
                   void test(OutputStream out, String s) {
                       try {
                           byte[] bytes;
-                          bytes = s.getBytes(StandardCharsets.UTF_8);
+                          bytes = s.getBytes(UTF_8);
                           out.write(bytes);
                       } catch (IOException e) {
                           throw new UncheckedIOException(e);
