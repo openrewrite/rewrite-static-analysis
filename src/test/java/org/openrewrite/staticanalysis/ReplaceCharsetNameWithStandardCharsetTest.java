@@ -22,6 +22,7 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.java.Assertions.javaVersion;
 
 @SuppressWarnings({"CharsetObjectCanBeUsed", "ResultOfMethodCallIgnored"})
 class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
@@ -791,6 +792,61 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
                           }
                           byte[] bytes = s.getBytes();
                           System.out.println(bytes.length);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void classInTryIsDeclaredAgainAfterIt() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.UnsupportedEncodingException;
+
+                  class Test {
+                      void test(String s) {
+                          try {
+                              class Local {
+                              }
+                              System.out.println(s.getBytes("UTF-8").length + " " + new Local());
+                          } catch (UnsupportedEncodingException e) {
+                              e.printStackTrace();
+                          }
+                          class Local {
+                          }
+                          System.out.println(new Local());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void patternVariableInTryIsDeclaredAgainAfterIt() {
+            rewriteRun(
+              spec -> spec.allSources(source -> source.markers(javaVersion(17))),
+              //language=java
+              java(
+                """
+                  import java.io.UnsupportedEncodingException;
+
+                  class Test {
+                      void test(Object o) {
+                          try {
+                              if (!(o instanceof String text)) {
+                                  return;
+                              }
+                              System.out.println(text.getBytes("UTF-8").length);
+                          } catch (UnsupportedEncodingException e) {
+                              throw new IllegalStateException(e);
+                          }
+                          String text = "done";
+                          System.out.println(text);
                       }
                   }
                   """

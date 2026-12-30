@@ -276,6 +276,20 @@ public class ReplaceCharsetNameWithStandardCharset extends Recipe {
                     names.add(variable.getSimpleName());
                     return super.visitVariable(variable, names);
                 }
+
+                @Override
+                public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, Set<String> names) {
+                    if (instanceOf.getPattern() instanceof J.Identifier) {
+                        names.add(((J.Identifier) instanceOf.getPattern()).getSimpleName());
+                    }
+                    return super.visitInstanceOf(instanceOf, names);
+                }
+
+                @Override
+                public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, Set<String> names) {
+                    names.add(classDecl.getSimpleName());
+                    return super.visitClassDeclaration(classDecl, names);
+                }
             }.reduce(t.getBody(), new HashSet<>());
 
             List<Statement> siblings = ((J.Block) parent).getStatements();
