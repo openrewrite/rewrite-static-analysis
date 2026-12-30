@@ -59,7 +59,8 @@ public class SimplifyDurationCreationUnits extends Recipe {
     final String displayName = "Simplify `java.time.Duration` units";
 
     @Getter
-    final String description = "Simplifies `java.time.Duration` units to be more human-readable.";
+    final String description = "Simplifies `java.time.Duration` units to be more human-readable, " +
+            "such as `Duration.ofMillis(5000)` to `Duration.ofSeconds(5)`, and `Duration.ofMillis(seconds * 1000)` to `Duration.ofSeconds(seconds)`.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -81,7 +82,10 @@ public class SimplifyDurationCreationUnits extends Recipe {
                 }
 
                 Long invocationUnitCount = getConstantIntegralValue(method.getArguments().get(0));
-                if (invocationUnitCount == null || invocationUnitCount == 0L) {
+                if (invocationUnitCount == null) {
+                    return dropUnitConversionFactor(method, invocationUnits, ctx);
+                }
+                if (invocationUnitCount == 0L) {
                     return method;
                 }
 
@@ -106,10 +110,44 @@ public class SimplifyDurationCreationUnits extends Recipe {
                         ctx
                 );
             }
+
+            private J.MethodInvocation dropUnitConversionFactor(J.MethodInvocation method, DurationUnits invocationUnits, ExecutionContext ctx) {
+                // Kotlin does not widen the remaining `Int` to the `Long` parameter
+                if (getCursor().firstEnclosing(J.CompilationUnit.class) == null) {
+                    return method;
+                }
+
+                // Only peel constants off the outside: `1000L * a * b` as `a * b` could overflow an `int`
+                Expression amount = method.getArguments().get(0);
+                long millis = invocationUnits.millisFactor;
+                while (amount instanceof J.Binary && ((J.Binary) amount).getOperator() == J.Binary.Type.Multiplication) {
+                    J.Binary product = (J.Binary) amount;
+                    Long left = getConstantIntegralValue(product.getLeft());
+                    Long right = getConstantIntegralValue(product.getRight());
+                    if (left == null && right == null) {
+                        break;
+                    }
+                    millis *= right == null ? left : right;
+                    amount = right == null ? product.getRight() : product.getLeft();
+                }
+
+                for (DurationUnits unit : DurationUnits.values()) {
+                    if (unit != invocationUnits && unit.millisFactor == millis) {
+                        return maybeAutoFormat(
+                                method,
+                                JavaTemplate.builder("#{}(#{any(long)})").contextSensitive().build()
+                                        .apply(updateCursor(method), method.getCoordinates().replaceMethod(), unit.methodName, amount.unwrap()),
+                                ctx
+                        );
+                    }
+                }
+                return method;
+            }
         });
     }
 
     public static @Nullable Long getConstantIntegralValue(Expression expression) {
+        expression = expression.unwrap();
         if (expression instanceof J.Literal) {
             J.Literal literal = (J.Literal) expression;
             if (literal.getType() != JavaType.Primitive.Int && literal.getType() != JavaType.Primitive.Long) {

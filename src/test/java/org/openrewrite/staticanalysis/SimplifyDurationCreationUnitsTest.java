@@ -22,6 +22,7 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.kotlin.Assertions.kotlin;
 
 class SimplifyDurationCreationUnitsTest implements RewriteTest {
 
@@ -238,6 +239,76 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void simplifyConversionOfVariable() {
+        rewriteRun(
+          //language=java
+          java(
+              """
+              import java.time.Duration;
+
+              class Test {
+                  void test(int amount, long longAmount) {
+                      Duration a = Duration.ofMillis(amount * 1000);
+                      Duration b = Duration.ofMillis(1000L * longAmount);
+                      Duration c = Duration.ofMillis(amount * 60 * 1000);
+                      Duration d = Duration.ofMillis(60 * amount * 1000L);
+                      Duration e = Duration.ofMillis(amount * (60 * 60 * 1000));
+                      Duration f = Duration.ofSeconds(amount * 60);
+                      Duration g = Duration.ofHours(amount * 24);
+                  }
+              }
+              """,
+              """
+              import java.time.Duration;
+
+              class Test {
+                  void test(int amount, long longAmount) {
+                      Duration a = Duration.ofSeconds(amount);
+                      Duration b = Duration.ofSeconds(longAmount);
+                      Duration c = Duration.ofMinutes(amount);
+                      Duration d = Duration.ofMinutes(amount);
+                      Duration e = Duration.ofHours(amount);
+                      Duration f = Duration.ofMinutes(amount);
+                      Duration g = Duration.ofDays(amount);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifyConversionOfExpression() {
+        rewriteRun(
+          //language=java
+          java(
+              """
+              import java.time.Duration;
+
+              class Test {
+                  void test(int a, int b) {
+                      Duration sum = Duration.ofMillis((a + b) * 1000);
+                      Duration product = Duration.ofMillis(a * b * 1000L);
+                      Duration call = Duration.ofMillis(Math.max(a, b) * 1000);
+                  }
+              }
+              """,
+              """
+              import java.time.Duration;
+
+              class Test {
+                  void test(int a, int b) {
+                      Duration sum = Duration.ofSeconds(a + b);
+                      Duration product = Duration.ofSeconds(a * b);
+                      Duration call = Duration.ofSeconds(Math.max(a, b));
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -304,23 +375,75 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
             );
         }
 
-        /// This is not a necessary constraint; the recipe could simplify when there's a
-        /// constant multiplicative factor present (e.g. `Duration.ofSeconds(seconds)` here).
-        ///
-        /// This test just documents the current behavior.
-        @SuppressWarnings("IntegerMultiplicationImplicitCastToLong")
         @Test
-        void doesNotChangeNonConstantUnitCount() {
+        void doesNotChangeFactorThatIsNotAWholeUnit() {
             rewriteRun(
               //language=java
               java(
                   """
                   import java.time.Duration;
 
-                  public class Test {
-                      int seconds = 30;
-                      static Duration duration = Duration.ofMillis(1000 * seconds);
+                  class Test {
+                      Duration backoff(int attempt) {
+                          return Duration.ofMillis(attempt * 500);
+                      }
+                      Duration weeks(int weeks) {
+                          return Duration.ofDays(weeks * 7);
+                      }
                   }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotNarrowLongProductToInt() {
+            rewriteRun(
+              //language=java
+              java(
+                  """
+                  import java.time.Duration;
+
+                  class Test {
+                      Duration total(int count, int seconds) {
+                          return Duration.ofMillis(1000L * count * seconds);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeConversionAppliedToPartOfTheAmount() {
+            rewriteRun(
+              //language=java
+              java(
+                  """
+                  import java.time.Duration;
+
+                  class Test {
+                      Duration plus(int seconds, int millis) {
+                          return Duration.ofMillis(seconds * 1000 + millis);
+                      }
+                      Duration half(int seconds) {
+                          return Duration.ofMillis(seconds * 1000 / 2);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doesNotChangeKotlinIntThatWouldNotWiden() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                  """
+                  import java.time.Duration
+
+                  fun timeout(seconds: Int): Duration = Duration.ofMillis(seconds * 1000L)
                   """
               )
             );
