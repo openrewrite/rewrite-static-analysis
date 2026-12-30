@@ -18,9 +18,13 @@ package org.openrewrite.staticanalysis;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.java.JavaIsoVisitor;
+import org.openrewrite.java.tree.J;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
+import org.openrewrite.test.TypeValidation;
 
+import static java.util.Collections.emptyList;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.javaVersion;
 
@@ -343,6 +347,43 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
                           return -1;
                       }
                       return bytes.length;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepWildcardImport() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.*;
+
+              class Test {
+                  void test(OutputStream out, String s) throws IOException {
+                      byte[] bytes = null;
+                      try {
+                          bytes = s.getBytes("UTF-8");
+                      } catch (UnsupportedEncodingException e) {
+                          e.printStackTrace();
+                      }
+                      out.write(bytes);
+                  }
+              }
+              """,
+            """
+              import java.io.*;
+
+              import static java.nio.charset.StandardCharsets.UTF_8;
+
+              class Test {
+                  void test(OutputStream out, String s) throws IOException {
+                      byte[] bytes = null;
+                      bytes = s.getBytes(UTF_8);
+                      out.write(bytes);
                   }
               }
               """
@@ -703,6 +744,55 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
                       }
                   }
                   """
+              )
+            );
+        }
+
+        @Test
+        void caughtTypeIsUnresolved() {
+            rewriteRun(
+              spec -> spec.typeValidationOptions(TypeValidation.none()),
+              //language=java
+              java(
+                """
+                  class Test {
+                      byte[] test(String s) {
+                          try {
+                              return s.getBytes("UTF-8");
+                          } catch (MissingException e) {
+                              return null;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void exceptionMissingFromMethodType() {
+            rewriteRun(
+              java(
+                //language=java
+                """
+                  import java.io.UnsupportedEncodingException;
+
+                  class Test {
+                      String test(String s) {
+                          try {
+                              return new String(s.getBytes("UTF-8"), "UTF-8");
+                          } catch (UnsupportedEncodingException e) {
+                              throw new IllegalStateException(e);
+                          }
+                      }
+                  }
+                  """,
+                spec -> spec.mapBeforeRecipe(cu -> (J.CompilationUnit) new JavaIsoVisitor<Integer>() {
+                    @Override
+                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Integer p) {
+                        return method.withMethodType(method.getMethodType().withThrownExceptions(emptyList()));
+                    }
+                }.visitNonNull(cu, 0))
               )
             );
         }
