@@ -195,6 +195,7 @@ recipeList:
   - org.openrewrite.staticanalysis.UnnecessaryPrimitiveAnnotations
   - org.openrewrite.staticanalysis.ExplicitCharsetOnStringGetBytes
   - org.openrewrite.staticanalysis.UseStandardCharset
+  - org.openrewrite.staticanalysis.ReplaceCharsetNameWithStandardCharset
   - org.openrewrite.staticanalysis.AvoidBoxedBooleanExpressions
   - org.openrewrite.staticanalysis.ReplaceTextBlockWithString
   - org.openrewrite.staticanalysis.InstanceOfPatternMatch

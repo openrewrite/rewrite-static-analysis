@@ -354,3 +354,13 @@ In Kotlin LSTs a `CharArray` (and the other primitive array types) is typed as `
 ## Converting a literal to a string literal
 
 Don't build a string literal from another literal's `valueSource`. `10L`, `0x10`, `1_000` and `1.0f` would become `"10L"`, `"0x10"`, `"1_000"` and `"1.0f"`. Use `String.valueOf(literal.getValue())` instead. A char literal's source content can be reused, because every escape sequence that's valid in a char literal is also valid in a string literal. The exception is `"`, whether written raw or as `\u0022` or `\42`: it must be written as `\"`, so derive the escaping from the literal's value, not its source.
+
+## Replacing a call that throws a checked exception
+
+If the replacement no longer throws the exception, a `catch` of it may stop compiling. Three things are easy to miss when removing that `catch`:
+
+- **Exceptions that never reach the `catch`.** Those thrown in a lambda, or caught by a nested `try`, don't keep the `catch` valid. Neither does `catch (Exception e) { throw e; }`, which only rethrows what its own `try` body throws.
+- **Code only the `catch` led to.** If the `try` body always returns, whatever follows the `try` becomes unreachable. The same goes for code after a `while (true)` whose only `break` was in the `catch`.
+- **Scope.** Unwrapping the `try` moves its local variables into the enclosing block, where they may clash with a later declaration or shadow a field.
+
+`ReplaceCharsetNameWithStandardCharset` checks for these before it changes the call. Compiling the output with `javac` found cases that the expected text in a test didn't.
