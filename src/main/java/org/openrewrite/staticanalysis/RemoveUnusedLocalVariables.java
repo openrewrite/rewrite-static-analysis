@@ -15,7 +15,6 @@
  */
 package org.openrewrite.staticanalysis;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
 import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
@@ -65,23 +64,6 @@ public class RemoveUnusedLocalVariables extends Recipe {
             required = false)
     @Nullable
     Boolean withSideEffects;
-
-    @JsonCreator
-    public RemoveUnusedLocalVariables(
-            String @Nullable [] ignoreVariablesNamed,
-            @Nullable String withType,
-            @Nullable Boolean withSideEffects) {
-        this.ignoreVariablesNamed = ignoreVariablesNamed;
-        this.withType = withType;
-        this.withSideEffects = withSideEffects;
-    }
-
-    @Deprecated
-    public RemoveUnusedLocalVariables(
-            String @Nullable [] ignoreVariablesNamed,
-            @Nullable Boolean withSideEffects) {
-        this(ignoreVariablesNamed, null, withSideEffects);
-    }
 
     String displayName = "Remove unused local variables";
 
