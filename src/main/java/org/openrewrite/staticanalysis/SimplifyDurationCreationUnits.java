@@ -102,13 +102,7 @@ public class SimplifyDurationCreationUnits extends Recipe {
                     return method;
                 }
 
-                JavaTemplate template = JavaTemplate.builder("#{}(#{})").contextSensitive().build();
-                return maybeAutoFormat(
-                        method,
-                        template.apply(updateCursor(method), method.getCoordinates().replaceMethod(), simplifiedUnits.methodName,
-                                millis / simplifiedUnits.millisFactor),
-                        ctx
-                );
+                return changeUnits(method, simplifiedUnits, "#{}(#{})", millis / simplifiedUnits.millisFactor, ctx);
             }
 
             private J.MethodInvocation dropUnitConversionFactor(J.MethodInvocation method, DurationUnits invocationUnits, ExecutionContext ctx) {
@@ -133,15 +127,23 @@ public class SimplifyDurationCreationUnits extends Recipe {
 
                 for (DurationUnits unit : DurationUnits.values()) {
                     if (unit != invocationUnits && unit.millisFactor == millis) {
-                        return maybeAutoFormat(
-                                method,
-                                JavaTemplate.builder("#{}(#{any(long)})").contextSensitive().build()
-                                        .apply(updateCursor(method), method.getCoordinates().replaceMethod(), unit.methodName, amount.unwrap()),
-                                ctx
-                        );
+                        return changeUnits(method, unit, "#{}(#{any(long)})", amount.unwrap(), ctx);
                     }
                 }
                 return method;
+            }
+
+            private J.MethodInvocation changeUnits(J.MethodInvocation method, DurationUnits units, String template, Object amount, ExecutionContext ctx) {
+                if (method.getSelect() == null) {
+                    maybeAddImport("java.time.Duration", units.methodName);
+                    maybeRemoveImport("java.time.Duration." + method.getSimpleName());
+                }
+                return maybeAutoFormat(
+                        method,
+                        JavaTemplate.builder(template).contextSensitive().build()
+                                .apply(updateCursor(method), method.getCoordinates().replaceMethod(), units.methodName, amount),
+                        ctx
+                );
             }
         });
     }

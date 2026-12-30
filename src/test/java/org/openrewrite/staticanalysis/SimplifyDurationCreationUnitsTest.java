@@ -309,6 +309,36 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void replaceStaticImport() {
+        rewriteRun(
+          //language=java
+          java(
+              """
+              import static java.time.Duration.ofMillis;
+
+              class Test {
+                  void test(int seconds) {
+                      Object variable = ofMillis(seconds * 1000);
+                      Object constant = ofMillis(60000);
+                  }
+              }
+              """,
+              """
+              import static java.time.Duration.ofMinutes;
+              import static java.time.Duration.ofSeconds;
+
+              class Test {
+                  void test(int seconds) {
+                      Object variable = ofSeconds(seconds);
+                      Object constant = ofMinutes(1);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
