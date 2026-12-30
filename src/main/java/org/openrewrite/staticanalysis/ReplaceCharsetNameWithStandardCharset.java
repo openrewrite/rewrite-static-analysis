@@ -150,7 +150,8 @@ public class ReplaceCharsetNameWithStandardCharset extends Recipe {
                 maybeAddImport(STANDARD_CHARSETS);
                 template = JavaTemplate.builder("StandardCharsets." + constant).imports(STANDARD_CHARSETS);
             }
-            return template.build().apply(new Cursor(getCursor(), argument), argument.getCoordinates().replace());
+            Expression replacement = template.build().apply(new Cursor(getCursor(), argument), argument.getCoordinates().replace());
+            return replacement.withPrefix(argument.getPrefix());
         }
 
         /**

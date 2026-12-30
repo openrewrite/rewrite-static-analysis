@@ -650,6 +650,35 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
         );
     }
 
+    @Test
+    void superConstructorCall() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.*;
+
+              class Test extends InputStreamReader {
+                  Test(InputStream in) throws IOException {
+                      super(in, "UTF-8");
+                  }
+              }
+              """,
+            """
+              import java.io.*;
+
+              import static java.nio.charset.StandardCharsets.UTF_8;
+
+              class Test extends InputStreamReader {
+                  Test(InputStream in) throws IOException {
+                      super(in, UTF_8);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
