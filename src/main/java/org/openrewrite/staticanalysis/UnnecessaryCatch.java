@@ -31,6 +31,10 @@ import static java.util.Collections.emptyList;
 @EqualsAndHashCode(callSuper = false)
 @Value
 public class UnnecessaryCatch extends Recipe {
+    private static final String JAVA_LANG_EXCEPTION = "java.lang.Exception";
+    private static final String JAVA_LANG_ERROR = "java.lang.Error";
+    private static final String JAVA_LANG_RUNTIME_EXCEPTION = "java.lang.RuntimeException";
+    private static final String JAVA_LANG_THROWABLE = "java.lang.Throwable";
 
     @Option(displayName = "Include `java.lang.Exception`",
             description = "Whether to include `java.lang.Exception` in the list of checked exceptions to remove. " +
@@ -57,11 +61,6 @@ public class UnnecessaryCatch extends Recipe {
         // Sound only where the compiler enforces catch-or-declare: elsewhere a checked exception can be thrown
         // without any callee declaring it, so an undeclared exception is no evidence that the catch is dead.
         return Preconditions.check(new JavaFileChecker<>(), new JavaIsoVisitor<ExecutionContext>() {
-            private static final String JAVA_LANG_EXCEPTION = "java.lang.Exception";
-            private static final String JAVA_LANG_ERROR = "java.lang.Error";
-            private static final String JAVA_LANG_RUNTIME_EXCEPTION = "java.lang.RuntimeException";
-            private static final String JAVA_LANG_THROWABLE = "java.lang.Throwable";
-
             @Override
             public J.Block visitBlock(J.Block block, ExecutionContext ctx) {
                 J.Block b = super.visitBlock(block, ctx);
@@ -156,28 +155,7 @@ public class UnnecessaryCatch extends Recipe {
                     maybeRemoveImport(TypeUtils.asFullyQualified(type));
                 }
 
-                return t.withCatches(ListUtils.map(t.getCatches(), (i, aCatch) -> {
-                    J.ControlParentheses<J.VariableDeclarations> parameter = aCatch.getParameter();
-                    TypeTree typeExpression = aCatch.getParameter().getTree().getTypeExpression();
-                    if (typeExpression instanceof J.MultiCatch) {
-                        J.MultiCatch multiCatch = (J.MultiCatch) typeExpression;
-                        List<NameTree> alternatives = ListUtils.filter(multiCatch.getAlternatives(), typeTree ->
-                                !(typeTree != null && unnecessaryTypes.contains(typeTree.getType()))
-                        );
-                        if (alternatives.isEmpty()) {
-                            return null;
-                        }
-                        List<NameTree> leftTrimmed = ListUtils.mapFirst(alternatives, first -> first.withPrefix(multiCatch.getAlternatives().get(0).getPrefix()));
-                        J.MultiCatch.Padding padding = multiCatch.withAlternatives(leftTrimmed).getPadding();
-                        List<JRightPadded<NameTree>> rightTrimmed = ListUtils.mapLast(padding.getAlternatives(), last -> last.withAfter(Space.EMPTY));
-                        return aCatch.withParameter(aCatch.getParameter().withTree(
-                                aCatch.getParameter().getTree().withTypeExpression(padding.withAlternatives(rightTrimmed))));
-                    }
-                    if (unnecessaryTypes.contains(parameter.getType())) {
-                        return null;
-                    }
-                    return aCatch;
-                }));
+                return removeCaughtTypes(t, unnecessaryTypes);
             }
 
             private Set<JavaType> getUnnecessaryTypes(J.Try aTry, Collection<JavaType> thrownExceptions) {
@@ -244,18 +222,50 @@ public class UnnecessaryCatch extends Recipe {
                 }
                 return includeJavaLangThrowable && TypeUtils.isOfClassType(type, JAVA_LANG_THROWABLE);
             }
-
-            private boolean isCheckedException(JavaType type) {
-                if (!(type instanceof JavaType.Class)) {
-                    return false;
-                }
-                JavaType.Class exceptionClass = (JavaType.Class) type;
-                return TypeUtils.isAssignableTo(JAVA_LANG_EXCEPTION, exceptionClass) &&
-                        !TypeUtils.isAssignableTo(JAVA_LANG_RUNTIME_EXCEPTION, exceptionClass) &&
-                        !TypeUtils.isAssignableTo(JAVA_LANG_ERROR, exceptionClass) &&
-                        !TypeUtils.isOfClassType(exceptionClass, JAVA_LANG_EXCEPTION) &&
-                        !TypeUtils.isOfClassType(exceptionClass, JAVA_LANG_THROWABLE);
-            }
         });
+    }
+
+    /**
+     * Drops the given types from the {@code catch} clauses, along with any clause left without a type to catch.
+     */
+    static J.Try removeCaughtTypes(J.Try tryable, Set<JavaType> types) {
+        return tryable.withCatches(ListUtils.map(tryable.getCatches(), aCatch -> {
+            J.ControlParentheses<J.VariableDeclarations> parameter = aCatch.getParameter();
+            TypeTree typeExpression = aCatch.getParameter().getTree().getTypeExpression();
+            if (typeExpression instanceof J.MultiCatch) {
+                J.MultiCatch multiCatch = (J.MultiCatch) typeExpression;
+                List<NameTree> alternatives = ListUtils.filter(multiCatch.getAlternatives(), typeTree ->
+                        !(typeTree != null && types.contains(typeTree.getType()))
+                );
+                if (alternatives.isEmpty()) {
+                    return null;
+                }
+                List<NameTree> leftTrimmed = ListUtils.mapFirst(alternatives, first -> first.withPrefix(multiCatch.getAlternatives().get(0).getPrefix()));
+                if (leftTrimmed.size() == 1 && leftTrimmed.get(0) instanceof TypeTree) {
+                    return aCatch.withParameter(aCatch.getParameter().withTree(
+                            aCatch.getParameter().getTree().withTypeExpression((TypeTree) leftTrimmed.get(0))));
+                }
+                J.MultiCatch.Padding padding = multiCatch.withAlternatives(leftTrimmed).getPadding();
+                List<JRightPadded<NameTree>> rightTrimmed = ListUtils.mapLast(padding.getAlternatives(), last -> last.withAfter(Space.EMPTY));
+                return aCatch.withParameter(aCatch.getParameter().withTree(
+                        aCatch.getParameter().getTree().withTypeExpression(padding.withAlternatives(rightTrimmed))));
+            }
+            if (types.contains(parameter.getType())) {
+                return null;
+            }
+            return aCatch;
+        }));
+    }
+
+    static boolean isCheckedException(JavaType type) {
+        if (!(type instanceof JavaType.Class)) {
+            return false;
+        }
+        JavaType.Class exceptionClass = (JavaType.Class) type;
+        return TypeUtils.isAssignableTo(JAVA_LANG_EXCEPTION, exceptionClass) &&
+                !TypeUtils.isAssignableTo(JAVA_LANG_RUNTIME_EXCEPTION, exceptionClass) &&
+                !TypeUtils.isAssignableTo(JAVA_LANG_ERROR, exceptionClass) &&
+                !TypeUtils.isOfClassType(exceptionClass, JAVA_LANG_EXCEPTION) &&
+                !TypeUtils.isOfClassType(exceptionClass, JAVA_LANG_THROWABLE);
     }
 }

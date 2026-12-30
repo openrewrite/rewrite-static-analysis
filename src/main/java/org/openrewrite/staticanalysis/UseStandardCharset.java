@@ -16,11 +16,11 @@
 package org.openrewrite.staticanalysis;
 
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
-import org.openrewrite.internal.StringUtils;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
@@ -29,6 +29,7 @@ import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 
 import java.nio.charset.Charset;
+import java.nio.charset.IllegalCharsetNameException;
 import java.nio.charset.StandardCharsets;
 import java.nio.charset.UnsupportedCharsetException;
 import java.time.Duration;
@@ -66,42 +67,44 @@ public class UseStandardCharset extends Recipe {
                         return m;
                     }
                     String maybeReplace = (String) ((J.Literal) charsetName).getValue();
-                    if (maybeReplace != null) {
+                    String constantName = maybeReplace == null ? null : constantName(maybeReplace);
+                    if (constantName != null) {
                         maybeAddImport("java.nio.charset.StandardCharsets");
-
-                        Charset charset;
-                        try {
-                            charset = Charset.forName(maybeReplace);
-                        } catch (UnsupportedCharsetException ex) {
-                            // unsupported by this JVM, so it can't be one of the `StandardCharsets`
-                            return method;
-                        }
-
-                        String standardName = "";
-                        if (charset == StandardCharsets.ISO_8859_1) {
-                            standardName = "ISO_8859_1";
-                        } else if (charset == StandardCharsets.US_ASCII) {
-                            standardName = "US_ASCII";
-                        } else if (charset == StandardCharsets.UTF_8) {
-                            standardName = "UTF_8";
-                        } else if (charset == StandardCharsets.UTF_16) {
-                            standardName = "UTF_16";
-                        } else if (charset == StandardCharsets.UTF_16BE) {
-                            standardName = "UTF_16BE";
-                        } else if (charset == StandardCharsets.UTF_16LE) {
-                            standardName = "UTF_16LE";
-                        }
-
-                        if (!StringUtils.isBlank(standardName)) {
-                            return JavaTemplate.builder("StandardCharsets." + standardName)
-                                    .imports("java.nio.charset.StandardCharsets")
-                                    .build()
-                                    .apply(updateCursor(m), m.getCoordinates().replace());
-                        }
+                        return JavaTemplate.builder("StandardCharsets." + constantName)
+                                .imports("java.nio.charset.StandardCharsets")
+                                .build()
+                                .apply(updateCursor(m), m.getCoordinates().replace());
                     }
                 }
                 return m;
             }
         });
+    }
+
+    /**
+     * The name of the {@link StandardCharsets} constant for a charset name or alias, or null if there is none.
+     */
+    static @Nullable String constantName(String charsetName) {
+        Charset charset;
+        try {
+            charset = Charset.forName(charsetName);
+        } catch (IllegalCharsetNameException | UnsupportedCharsetException ex) {
+            // unsupported by this JVM, so it can't be one of the `StandardCharsets`
+            return null;
+        }
+        if (charset == StandardCharsets.ISO_8859_1) {
+            return "ISO_8859_1";
+        } else if (charset == StandardCharsets.US_ASCII) {
+            return "US_ASCII";
+        } else if (charset == StandardCharsets.UTF_8) {
+            return "UTF_8";
+        } else if (charset == StandardCharsets.UTF_16) {
+            return "UTF_16";
+        } else if (charset == StandardCharsets.UTF_16BE) {
+            return "UTF_16BE";
+        } else if (charset == StandardCharsets.UTF_16LE) {
+            return "UTF_16LE";
+        }
+        return null;
     }
 }

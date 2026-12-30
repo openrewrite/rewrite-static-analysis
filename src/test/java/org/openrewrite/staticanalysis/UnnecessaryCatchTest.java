@@ -132,6 +132,39 @@ class UnnecessaryCatchTest implements RewriteTest {
     }
 
     @Test
+    void removeOneOfTwoFromMultiCatch() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.IOException;
+
+              class AnExample {
+                  void method() {
+                      try {
+                          java.util.Base64.getDecoder().decode("abc".getBytes());
+                      } catch (IOException | IllegalArgumentException e) {
+                          System.out.println("an exception!");
+                      }
+                  }
+              }
+              """,
+            """
+              class AnExample {
+                  void method() {
+                      try {
+                          java.util.Base64.getDecoder().decode("abc".getBytes());
+                      } catch (IllegalArgumentException e) {
+                          System.out.println("an exception!");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void removeMiddleFromMultiCatch() {
         rewriteRun(
           //language=java
