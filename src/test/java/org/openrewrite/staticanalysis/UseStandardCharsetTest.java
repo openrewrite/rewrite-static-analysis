@@ -108,6 +108,7 @@ class UseStandardCharsetTest implements RewriteTest {
 
                   class Test {
                       Charset WINDOWS_1252 = Charset.forName("Windows-1252");
+                      Charset ILLEGAL_NAME = Charset.forName("no such charset");
                   }
                   """
               )
