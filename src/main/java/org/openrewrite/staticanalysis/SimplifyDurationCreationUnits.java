@@ -47,11 +47,13 @@ public class SimplifyDurationCreationUnits extends Recipe {
         final String methodName;
         final long millisFactor;
         final MethodMatcher methodMatcher;
+        final TemporalUnit unit;
 
         DurationUnits(String methodName, TemporalUnit unit) {
             this.methodName = methodName;
             this.millisFactor = Duration.of(1, unit).toMillis();
             this.methodMatcher = new MethodMatcher("java.time.Duration " + methodName + "(long)");
+            this.unit = unit;
         }
     }
 
@@ -102,11 +104,26 @@ public class SimplifyDurationCreationUnits extends Recipe {
                     return method;
                 }
 
+                long simplifiedCount = millis / simplifiedUnits.millisFactor;
+                // Keep correct wrapped-zero rewrites, but reject changes caused by int or unit-conversion overflow.
+                Long actualCount = getJvmIntegralValue(method.getArguments().get(0));
+                if (actualCount == null) {
+                    return method;
+                }
+                try {
+                    if (!Duration.of(actualCount, invocationUnits.unit)
+                            .equals(Duration.of(simplifiedCount, simplifiedUnits.unit))) {
+                        return method;
+                    }
+                } catch (ArithmeticException overflow) {
+                    return method;
+                }
+
                 JavaTemplate template = JavaTemplate.builder("#{}(#{})").contextSensitive().build();
                 return maybeAutoFormat(
                         method,
                         template.apply(updateCursor(method), method.getCoordinates().replaceMethod(), simplifiedUnits.methodName,
-                                millis / simplifiedUnits.millisFactor),
+                                simplifiedCount),
                         ctx
                 );
             }
@@ -144,6 +161,23 @@ public class SimplifyDurationCreationUnits extends Recipe {
                 return method;
             }
         });
+    }
+
+    private static @Nullable Long getJvmIntegralValue(Expression expression) {
+        if (!(expression instanceof J.Binary)) {
+            return getConstantIntegralValue(expression);
+        }
+        J.Binary binary = (J.Binary) expression;
+        if (binary.getOperator() != J.Binary.Type.Multiplication) {
+            return null;
+        }
+        Long left = getJvmIntegralValue(binary.getLeft());
+        Long right = getJvmIntegralValue(binary.getRight());
+        if (left == null || right == null) {
+            return null;
+        }
+        long product = left * right;
+        return binary.getType() == JavaType.Primitive.Int ? (long) (int) product : product;
     }
 
     public static @Nullable Long getConstantIntegralValue(Expression expression) {
