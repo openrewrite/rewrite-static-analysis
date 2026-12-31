@@ -175,13 +175,13 @@ public class RemoveUnusedPrivateFields extends Recipe {
                                 if (signatureMap.containsKey(fieldTypeSignature)) {
                                     match = signatureMap.get(fieldTypeSignature);
                                 } else if (identifier.getFieldType().getOwner() != null) {
-                                    // Fallback: match by name if it's a field reference from the same class
+                                    // Fallback: match by name if it's a reference to a field of the declaring class
                                     J.VariableDeclarations.NamedVariable nameMatch = nameMap.get(identifier.getSimpleName());
                                     if (nameMatch != null && nameMatch.getVariableType() != null) {
                                         JavaType.FullyQualified ownerType = TypeUtils.asFullyQualified(identifier.getFieldType().getOwner());
-                                        JavaType.FullyQualified parentType = parent.getType();
-                                        if (ownerType != null && parentType != null &&
-                                                TypeUtils.fullyQualifiedNamesAreEqual(ownerType.getFullyQualifiedName(), parentType.getFullyQualifiedName())) {
+                                        JavaType.FullyQualified declaringType = TypeUtils.asFullyQualified(nameMatch.getVariableType().getOwner());
+                                        if (ownerType != null && declaringType != null &&
+                                                TypeUtils.fullyQualifiedNamesAreEqual(ownerType.getFullyQualifiedName(), declaringType.getFullyQualifiedName())) {
                                             match = nameMatch;
                                         }
                                     }

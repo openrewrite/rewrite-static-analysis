@@ -497,6 +497,50 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
             );
         }
 
+        @Test
+        void doNotRemoveFieldsOfNestedClassWhoseTypeAnEarlierRecipeWidened() {
+            rewriteRun(
+              spec -> spec.recipes(new UseCollectionInterfaces(), new RemoveUnusedPrivateFields()),
+              //language=java
+              java(
+                """
+                  import java.util.*;
+
+                  class Template {
+                      boolean hasImports(Printer printer) {
+                          return !printer.imports.isEmpty();
+                      }
+
+                      private static class Printer {
+                          private final TreeSet<String> imports = new TreeSet<>();
+
+                          void print(String name) {
+                              imports.add(name);
+                          }
+                      }
+                  }
+                  """,
+                """
+                  import java.util.*;
+
+                  class Template {
+                      boolean hasImports(Printer printer) {
+                          return !printer.imports.isEmpty();
+                      }
+
+                      private static class Printer {
+                          private final Set<String> imports = new TreeSet<>();
+
+                          void print(String name) {
+                              imports.add(name);
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
         @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/242")
         @ParameterizedTest
         @ValueSource(strings = {
