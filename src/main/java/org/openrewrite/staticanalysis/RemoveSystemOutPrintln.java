@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
+import org.openrewrite.Tree;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
@@ -63,15 +64,14 @@ public class RemoveSystemOutPrintln extends Recipe {
         return Preconditions.check(new UsesMethod<>(SYSTEM_OUT_PRINTLN), new JavaVisitor<ExecutionContext>() {
 
             @Override
-            public J visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                return hasMainMethod(classDecl.getBody().getStatements()) ? classDecl : super.visitClassDeclaration(classDecl, ctx);
+            public @Nullable J visit(@Nullable Tree tree, ExecutionContext ctx) {
+                return tree instanceof K.CompilationUnit && hasMainMethod(((K.CompilationUnit) tree).getStatements()) ?
+                        (J) tree : super.visit(tree, ctx);
             }
 
             @Override
-            public J visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
-                Object parent = getCursor().getParentTreeCursor().getValue();
-                return parent instanceof K.CompilationUnit && hasMainMethod(((K.CompilationUnit) parent).getStatements()) ?
-                        method : super.visitMethodDeclaration(method, ctx);
+            public J visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                return hasMainMethod(classDecl.getBody().getStatements()) ? classDecl : super.visitClassDeclaration(classDecl, ctx);
             }
 
             @Override

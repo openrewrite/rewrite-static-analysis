@@ -309,6 +309,12 @@ class RemoveSystemOutPrintlnTest implements RewriteTest {
                   fun report() {
                       System.out.println("result")
                   }
+
+                  class Step {
+                      fun run() {
+                          System.out.println("step")
+                      }
+                  }
                   """
               )
             );
