@@ -261,6 +261,85 @@ class SimplifyForLoopBoundaryComparisonTest implements RewriteTest {
     }
 
     @Test
+    void longLiteralsBeyondInt() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(long n) {
+                      for (long i = 0; i <= n + 10000000000L; i++) {
+                      }
+                      for (long i = 0; i <= n - 4294967297L; i++) {
+                      }
+                      for (long i = 0; i + 4294967298L <= n; i++) {
+                      }
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void test(long n) {
+                      for (long i = 0; i < n + 10000000001L; i++) {
+                      }
+                      for (long i = 0; i < n - 4294967296L; i++) {
+                      }
+                      for (long i = 0; i + 4294967297L < n; i++) {
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void addToMaxValueLiteral() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(long n) {
+                      for (long i = 0; i <= n + 2147483647; i++) {
+                      }
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void test(long n) {
+                      for (long i = 0; i < n + 2147483647 + 1; i++) {
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotOverflowMaxValue() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test() {
+                      for (int i = 0; i <= Integer.MAX_VALUE; i++) {
+                      }
+                      for (long i = 0; i <= Long.MAX_VALUE; i++) {
+                      }
+                      for (int i = 0; i <= 2147483647; i++) {
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void arrayLengthOperand() {
         rewriteRun(
           //language=java

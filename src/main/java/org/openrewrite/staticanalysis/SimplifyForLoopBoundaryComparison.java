@@ -94,13 +94,18 @@ public class SimplifyForLoopBoundaryComparison extends Recipe {
                     }
                 }
 
+                // `i < Integer.MAX_VALUE + 1` would overflow and never hold
+                if (isMaxValue(unwrappedRight)) {
+                    return binary;
+                }
+
                 // General fallback: A <= B → A < B + 1
                 return JavaTemplate.apply("#{any()} < #{any()} + 1", getCursor(), binary.getCoordinates().replace(), binary.getLeft(), binary.getRight());
             }
 
             private J.@Nullable Binary tryAdjustRight(J.Binary binary, J.Binary rightArith) {
                 if (rightArith.getOperator() == J.Binary.Type.Subtraction) {
-                    Integer val = getIntLiteralValue(rightArith.getRight());
+                    Long val = getLiteralValue(rightArith.getRight());
                     if (val != null && val >= 1) {
                         if (val == 1) {
                             return binary.withOperator(J.Binary.Type.LessThan)
@@ -112,14 +117,14 @@ public class SimplifyForLoopBoundaryComparison extends Recipe {
                     }
                 }
                 if (rightArith.getOperator() == J.Binary.Type.Addition) {
-                    Integer val = getIntLiteralValue(rightArith.getRight());
-                    if (val != null) {
+                    Long val = getLiteralValue(rightArith.getRight());
+                    if (val != null && !isMaxValue(rightArith.getRight())) {
                         return binary.withOperator(J.Binary.Type.LessThan)
                                 .withRight(rightArith.withRight(
                                         withNewValue((J.Literal) rightArith.getRight(), val + 1)));
                     }
-                    val = getIntLiteralValue(rightArith.getLeft());
-                    if (val != null) {
+                    val = getLiteralValue(rightArith.getLeft());
+                    if (val != null && !isMaxValue(rightArith.getLeft())) {
                         return binary.withOperator(J.Binary.Type.LessThan)
                                 .withRight(rightArith.withLeft(
                                         withNewValue((J.Literal) rightArith.getLeft(), val + 1)));
@@ -132,7 +137,7 @@ public class SimplifyForLoopBoundaryComparison extends Recipe {
                 if (leftArith.getOperator() != J.Binary.Type.Addition) {
                     return null;
                 }
-                Integer val = getIntLiteralValue(leftArith.getRight());
+                Long val = getLiteralValue(leftArith.getRight());
                 if (val != null && val >= 1) {
                     if (val == 1) {
                         return binary.withOperator(J.Binary.Type.LessThan)
@@ -142,7 +147,7 @@ public class SimplifyForLoopBoundaryComparison extends Recipe {
                             .withLeft(leftArith.withRight(
                                     withNewValue((J.Literal) leftArith.getRight(), val - 1)));
                 }
-                val = getIntLiteralValue(leftArith.getLeft());
+                val = getLiteralValue(leftArith.getLeft());
                 if (val != null && val >= 1) {
                     if (val == 1) {
                         return binary.withOperator(J.Binary.Type.LessThan)
@@ -155,29 +160,39 @@ public class SimplifyForLoopBoundaryComparison extends Recipe {
                 return null;
             }
 
-            private @Nullable Integer getIntLiteralValue(Expression expr) {
+            private @Nullable Long getLiteralValue(Expression expr) {
                 if (expr instanceof J.Literal) {
                     Object value = ((J.Literal) expr).getValue();
-                    if (value instanceof Integer) {
-                        return (Integer) value;
-                    }
-                    if (value instanceof Long) {
-                        return ((Long) value).intValue();
+                    if (value instanceof Integer || value instanceof Long) {
+                        return ((Number) value).longValue();
                     }
                 }
                 return null;
             }
 
             private boolean isIntLiteral(Expression expr, int expected) {
-                Integer val = getIntLiteralValue(expr);
+                Long val = getLiteralValue(expr);
                 return val != null && val == expected;
             }
 
-            private J.Literal withNewValue(J.Literal literal, int newValue) {
-                if (literal.getValue() instanceof Long) {
-                    return literal.withValue((long) newValue).withValueSource(newValue + "L");
+            private boolean isMaxValue(Expression expr) {
+                if (expr instanceof J.Literal) {
+                    Object value = ((J.Literal) expr).getValue();
+                    return value instanceof Integer && (Integer) value == Integer.MAX_VALUE ||
+                           value instanceof Long && (Long) value == Long.MAX_VALUE;
                 }
-                return literal.withValue(newValue).withValueSource(String.valueOf(newValue));
+                JavaType.Variable field = expr instanceof J.FieldAccess ? ((J.FieldAccess) expr).getName().getFieldType() :
+                        expr instanceof J.Identifier ? ((J.Identifier) expr).getFieldType() : null;
+                return field != null && "MAX_VALUE".equals(field.getName()) &&
+                       (TypeUtils.isOfClassType(field.getOwner(), "java.lang.Integer") ||
+                        TypeUtils.isOfClassType(field.getOwner(), "java.lang.Long"));
+            }
+
+            private J.Literal withNewValue(J.Literal literal, long newValue) {
+                if (literal.getValue() instanceof Long) {
+                    return literal.withValue(newValue).withValueSource(newValue + "L");
+                }
+                return literal.withValue((int) newValue).withValueSource(String.valueOf(newValue));
             }
 
             private boolean isIntegralType(@Nullable JavaType type) {
