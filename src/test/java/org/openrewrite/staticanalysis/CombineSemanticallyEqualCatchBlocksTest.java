@@ -70,6 +70,39 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
     }
 
     @Test
+    void combineCatchesOfCodeThatThrows() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  static int method(int[] values, int index, int divisor) {
+                      try {
+                          return values[index] / divisor;
+                      } catch (ArithmeticException e) {
+                          return -1;
+                      } catch (ArrayIndexOutOfBoundsException e) {
+                          return -1;
+                      }
+                  }
+              }
+              """,
+            """
+              class Test {
+                  static int method(int[] values, int index, int divisor) {
+                      try {
+                          return values[index] / divisor;
+                      } catch (ArithmeticException | ArrayIndexOutOfBoundsException e) {
+                          return -1;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void doNotCombineAcrossASubclassWithAnotherBody() {
         rewriteRun(
           //language=java
