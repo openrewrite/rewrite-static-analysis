@@ -25,6 +25,7 @@ import org.openrewrite.java.cleanup.UnnecessaryParenthesesVisitor;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.staticanalysis.javascript.JavascriptFileChecker;
+import org.openrewrite.staticanalysis.python.PythonFileChecker;
 
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -67,8 +68,8 @@ public class SimplifyConsecutiveAssignments extends Recipe {
                             Expression acc = numericVariableAccumulation(nextStatement, name);
                             String op = numericVariableOperator(nextStatement, name);
 
-                            if (acc != null && op != null &&
-                                    !(stat instanceof J.VariableDeclarations && referencesVariable(acc, name))) {
+                            if (acc != null && op != null && !referencesVariable(acc, name) &&
+                                    keepsType(stat, op, acc) && !mayReadField(stat, acc)) {
                                 skip.set(i + 1);
                                 // combine this statement with the following statement into one binary expression
                                 return combine(new Cursor(getCursor(), stat), op, acc);
@@ -97,6 +98,10 @@ public class SimplifyConsecutiveAssignments extends Recipe {
                     return singleVariableName(((J.Assignment) s).getVariable());
                 }
                 if (s instanceof J.VariableDeclarations) {
+                    if (((J.VariableDeclarations) s).getVariables().size() > 1) {
+                        // A later variable may read the first one
+                        return null;
+                    }
                     J.VariableDeclarations.NamedVariable firstNamedVariable = ((J.VariableDeclarations) s).getVariables().get(0);
                     return firstNamedVariable.getInitializer() == null ?
                             null :
@@ -168,6 +173,47 @@ public class SimplifyConsecutiveAssignments extends Recipe {
                     }
                 }
                 return null;
+            }
+
+            /**
+             * `d /= 2` divides as a double, but `1 / 2` divides as an int. So the operation on the two expressions must
+             * have the type of the variable.
+             */
+            private boolean keepsType(Statement s, String op, Expression accumulation) {
+                SourceFile source = getCursor().firstEnclosing(SourceFile.class);
+                if (JavascriptFileChecker.isJavaScript(source) || PythonFileChecker.isPython(source)) {
+                    return true;
+                }
+                Expression assigned = s instanceof J.Assignment ? ((J.Assignment) s).getAssignment() :
+                        ((J.VariableDeclarations) s).getVariables().get(0).getInitializer();
+                Expression variable = s instanceof J.Assignment ? ((J.Assignment) s).getVariable() :
+                        ((J.VariableDeclarations) s).getVariables().get(0).getName();
+                JavaType.Primitive left = assigned == null ? null : TypeUtils.asPrimitive(assigned.getType());
+                JavaType.Primitive right = TypeUtils.asPrimitive(accumulation.getType());
+                if (left == null || right == null) {
+                    return false;
+                }
+                boolean shift = "<<".equals(op) || ">>".equals(op) || ">>>".equals(op);
+                return variable.getType() == (shift ? promote(left, left) : promote(left, right));
+            }
+
+            private JavaType.Primitive promote(JavaType.Primitive left, JavaType.Primitive right) {
+                for (JavaType.Primitive type : new JavaType.Primitive[]{JavaType.Primitive.Double, JavaType.Primitive.Float, JavaType.Primitive.Long}) {
+                    if (left == type || right == type) {
+                        return type;
+                    }
+                }
+                return JavaType.Primitive.Int;
+            }
+
+            // A call in the second statement can read the field that the first one assigns
+            private boolean mayReadField(Statement s, Expression accumulation) {
+                if (!(s instanceof J.Assignment)) {
+                    return false;
+                }
+                JavaType.Variable variable = ((J.Identifier) ((J.Assignment) s).getVariable()).getFieldType();
+                return variable != null && !(variable.getOwner() instanceof JavaType.Method) &&
+                        SideEffects.mayHaveSideEffects(accumulation);
             }
 
             private boolean referencesVariable(Expression expression, String name) {
