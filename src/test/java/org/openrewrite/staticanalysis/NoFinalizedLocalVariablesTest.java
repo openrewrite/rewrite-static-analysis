@@ -31,6 +31,162 @@ class NoFinalizedLocalVariablesTest implements RewriteTest {
         spec.recipe(new NoFinalizedLocalVariables(null));
     }
 
+    @Test
+    void keepConstantStringConcatenationInterned() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  String result() {
+                      final String suffix = "value";
+                      return "prefix-" + suffix;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepConstantCaseLabel() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  int result(int value) {
+                      final int selected = 1;
+                      switch (value) {
+                          case selected:
+                              return 10;
+                          default:
+                              return 20;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeFinalWithoutConstantSensitiveUses() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  String direct() {
+                      final String value = "value";
+                      return value;
+                  }
+                  String nonconstant(String input) {
+                      final String value = input;
+                      return "prefix-" + value;
+                  }
+                  String outerNonconstant(String input) {
+                      final String value = "value";
+                      return input + ("prefix-" + value);
+                  }
+                  String allocated() {
+                      final String value = new String("value");
+                      return "prefix-" + value;
+                  }
+                  int caseBody(int input) {
+                      final int value = 1;
+                      switch (input) {
+                          case 0:
+                              return value;
+                          default:
+                              return 0;
+                      }
+                  }
+              }
+              """,
+            """
+              class Test {
+                  String direct() {
+                      String value = "value";
+                      return value;
+                  }
+                  String nonconstant(String input) {
+                      String value = input;
+                      return "prefix-" + value;
+                  }
+                  String outerNonconstant(String input) {
+                      String value = "value";
+                      return input + ("prefix-" + value);
+                  }
+                  String allocated() {
+                      String value = new String("value");
+                      return "prefix-" + value;
+                  }
+                  int caseBody(int input) {
+                      int value = 1;
+                      switch (input) {
+                          case 0:
+                              return value;
+                          default:
+                              return 0;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepConstantAliases() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  String result() {
+                      final int number = 1;
+                      final String suffix = "value" + number;
+                      return "prefix-" + suffix;
+                  }
+                  int select(int input) {
+                      final int base = 1;
+                      final int selected = base + 1;
+                      switch (input) {
+                          case selected:
+                              return 10;
+                          default:
+                              return 20;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeFinalFromNonconstantFieldAliases() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  static final String VALUE = new String("value");
+                  String result() {
+                      final String suffix = VALUE;
+                      return "prefix-" + suffix;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  static final String VALUE = new String("value");
+                  String result() {
+                      String suffix = VALUE;
+                      return "prefix-" + suffix;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @Test
     void removeFinal() {
