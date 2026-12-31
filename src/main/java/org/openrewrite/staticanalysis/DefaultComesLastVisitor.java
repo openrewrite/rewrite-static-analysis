@@ -31,7 +31,10 @@ import org.openrewrite.marker.Markers;
 import org.openrewrite.style.Style;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.util.Collections.emptyList;
 import static java.util.stream.Collectors.toList;
@@ -109,9 +112,44 @@ public class DefaultComesLastVisitor<P> extends JavaIsoVisitor<P> {
             }
         }
 
+        if (declaresNameUsedIn(defaultCases, cases.subList(cases.lastIndexOf(defaultCases.get(defaultCases.size() - 1)) + 1, cases.size()))) {
+            return null;
+        }
+
         casesWithDefaultLast = addBreakToLastCase(casesWithDefaultLast, p);
         casesWithDefaultLast.addAll(maybeReorderFallthroughCases(defaultCases, p));
         return ListUtils.mapLast(casesWithDefaultLast, this::removeBreak);
+    }
+
+    /**
+     * The cases of a switch share one scope, so a case that uses a name the default case declares has to stay after it.
+     */
+    private static boolean declaresNameUsedIn(List<J.Case> defaultCases, List<J.Case> following) {
+        Set<String> names = new HashSet<>();
+        for (J.Case aCase : defaultCases) {
+            for (Statement statement : aCase.getStatements()) {
+                if (statement instanceof J.VariableDeclarations) {
+                    for (J.VariableDeclarations.NamedVariable variable : ((J.VariableDeclarations) statement).getVariables()) {
+                        names.add(variable.getSimpleName());
+                    }
+                } else if (statement instanceof J.ClassDeclaration) {
+                    names.add(((J.ClassDeclaration) statement).getSimpleName());
+                }
+            }
+        }
+        AtomicBoolean used = new AtomicBoolean();
+        for (J.Case aCase : following) {
+            new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                    if (names.contains(identifier.getSimpleName())) {
+                        found.set(true);
+                    }
+                    return identifier;
+                }
+            }.visit(aCase, used);
+        }
+        return used.get();
     }
 
     private List<J.Case> maybeReorderFallthroughCases(List<J.Case> cases, @SuppressWarnings("unused") P p) {
