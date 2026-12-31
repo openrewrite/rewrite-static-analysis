@@ -90,19 +90,23 @@ public class StaticAccessViaInstance extends Recipe {
                 }
                 if (select instanceof J.FieldAccess) {
                     J.FieldAccess fa = (J.FieldAccess) select;
-                    // Only safe when the entire chain is side-effect-free
-                    return fa.getName().getFieldType() != null && isSideEffectFree(fa.getTarget());
+                    // `a.b` throws where `a` is null, so `a` has to be `this` or the name of a type
+                    return fa.getName().getFieldType() != null && isNeverNull(fa.getTarget());
                 }
                 // Skip method invocations, new expressions, etc. to preserve side effects
                 return false;
             }
 
-            private boolean isSideEffectFree(Expression expr) {
+            private boolean isNeverNull(Expression expr) {
                 if (expr instanceof J.Identifier) {
-                    return true;
+                    J.Identifier ident = (J.Identifier) expr;
+                    return "this".equals(ident.getSimpleName()) || "super".equals(ident.getSimpleName()) ||
+                           ident.getFieldType() == null;
                 }
                 if (expr instanceof J.FieldAccess) {
-                    return isSideEffectFree(((J.FieldAccess) expr).getTarget());
+                    J.FieldAccess fa = (J.FieldAccess) expr;
+                    return ("this".equals(fa.getSimpleName()) || fa.getName().getFieldType() == null) &&
+                           isNeverNull(fa.getTarget());
                 }
                 return false;
             }
