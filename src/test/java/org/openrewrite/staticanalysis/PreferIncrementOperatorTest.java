@@ -320,4 +320,107 @@ class PreferIncrementOperatorTest implements RewriteTest {
             );
         }
     }
+
+    @Test
+    void appendOneToString() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  String test(String s) {
+                      s = s + 1;
+                      return s;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  String test(String s) {
+                      s += 1;
+                      return s;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotAddNumbersAppendedToString() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  String test(String s, int a, int b) {
+                      s = s + a + b;
+                      return s;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotNarrowSumAddedToLong() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  long test(long l, int a, int b) {
+                      l = l + a + b;
+                      return l;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotReorderFloatingPointSum() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  double test(double d, double a, double b) {
+                      d = d + a + b;
+                      return d;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void chainedAdditionOfTheSameType() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(String s, String t, long l, long m, int i, short h, int a) {
+                      s = s + t + a;
+                      l = l + m + a;
+                      i = i + h + a;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void test(String s, String t, long l, long m, int i, short h, int a) {
+                      s += t + a;
+                      l += m + a;
+                      i += h + a;
+                  }
+              }
+              """
+          )
+        );
+    }
 }
