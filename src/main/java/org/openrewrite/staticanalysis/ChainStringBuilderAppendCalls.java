@@ -28,6 +28,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
@@ -75,6 +76,11 @@ public class ChainStringBuilderAppendCalls extends Recipe {
                         return m;
                     }
 
+                    if (flattenExpressions.stream().anyMatch(ChainStringBuilderAppendCalls::appendsDifferently) ||
+                        readsBuilder(m.getSelect(), flattenExpressions)) {
+                        return m;
+                    }
+
                     List<Expression> groups = new ArrayList<>();
                     List<Expression> group = new ArrayList<>();
                     boolean appendToString = false;
@@ -119,6 +125,45 @@ public class ChainStringBuilderAppendCalls extends Recipe {
                 return m;
             }
         }));
+    }
+
+    /**
+     * Concatenation converts a {@code char[]} with {@code toString()}, but {@code append(char[])} adds its characters.
+     * {@code append(null)} is ambiguous and does not compile.
+     */
+    private static boolean appendsDifferently(Expression operand) {
+        return operand.getType() == JavaType.Primitive.Null ||
+               TypeUtils.asArray(operand.getType()) != null &&
+               TypeUtils.asArray(operand.getType()).getElemType() == JavaType.Primitive.Char;
+    }
+
+    /**
+     * An operand that reads the builder would see the operands before it once they are appended on their own.
+     */
+    private static boolean readsBuilder(@Nullable Expression select, List<Expression> operands) {
+        Expression builder = select == null ? null : select.unwrap();
+        while (builder instanceof J.MethodInvocation && ((J.MethodInvocation) builder).getSelect() != null) {
+            builder = ((J.MethodInvocation) builder).getSelect().unwrap();
+        }
+        String name = builder instanceof J.Identifier ? ((J.Identifier) builder).getSimpleName() :
+                builder instanceof J.FieldAccess ? ((J.FieldAccess) builder).getSimpleName() : null;
+        if (name == null) {
+            return false;
+        }
+        AtomicBoolean reads = new AtomicBoolean();
+        for (Expression operand : operands) {
+            new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                    if (identifier.getSimpleName().equals(name) &&
+                        TypeUtils.isOfClassType(identifier.getType(), "java.lang.StringBuilder")) {
+                        found.set(true);
+                    }
+                    return identifier;
+                }
+            }.visit(operand, reads);
+        }
+        return reads.get();
     }
 
     public static J.Binary concatAdditionBinary(Expression left, Expression right) {
