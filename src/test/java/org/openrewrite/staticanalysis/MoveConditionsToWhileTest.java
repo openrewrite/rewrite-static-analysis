@@ -418,5 +418,29 @@ class MoveConditionsToWhileTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotLeakPatternVariable() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      String x = "field";
+
+                      void test(Object o) {
+                          while (true) {
+                              if (o instanceof String x) {
+                                  break;
+                              }
+                              o = "pattern";
+                          }
+                          System.out.println(x);
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
