@@ -231,7 +231,8 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
     }
 
     private void replaceWithSideEffects(Statement statement, Expression expression, P p) {
-        if (sideEffectsExtractable(expression)) {
+        // What throws besides the side effects would no longer run
+        if (sideEffectsExtractable(expression) && !SideEffects.mayThrow(expression)) {
             Cursor parent = getCursor().getParentTreeCursor();
             replaceStatement(statement, ListUtils.map(expression.getSideEffects(), sideEffect -> autoFormat(sideEffect, p, parent)));
         }
