@@ -250,6 +250,43 @@ class SimplifyArraysAsListTest implements RewriteTest {
     }
 
     @Test
+    void simplifyWhenElementTypeIsKept() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.Arrays;
+              import java.util.List;
+
+              class Test {
+                  List<Object> field;
+
+                  void method(Object o, int[] ints) {
+                      System.out.println(Arrays.asList(new Object[]{o, "a"}));
+                      field = Arrays.asList(new Object[]{"a", 1});
+                      List<Object> one = Arrays.asList(new Object[]{ints});
+                  }
+              }
+              """,
+            """
+              import java.util.Arrays;
+              import java.util.List;
+
+              class Test {
+                  List<Object> field;
+
+                  void method(Object o, int[] ints) {
+                      System.out.println(Arrays.asList(o, "a"));
+                      field = Arrays.asList("a", 1);
+                      List<Object> one = Arrays.asList(ints);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void simplifyArrayWithMixedNullAndNonNullElements() {
         rewriteRun(
           //language=java
@@ -389,6 +426,49 @@ class SimplifyArraysAsListTest implements RewriteTest {
                   class Test {
                       void method() {
                           List<int[]> list = Arrays.asList(new int[]{1, 2});
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotSpreadSingleArrayElement() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      void method(String[] strings) {
+                          List<Object> list = Arrays.asList(new Object[]{strings});
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotNarrowElementType() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      void method() {
+                          List<?> wildcard = Arrays.asList(new Object[]{"a", "b"});
+                          List raw = Arrays.asList(new Number[]{1, 2});
+                          raw.set(0, 1.5);
+                          var inferred = Arrays.asList(new Object[]{"a", "b"});
+                          inferred.set(0, 1);
+                          Arrays.asList(new Object[]{"a", "b"}).set(0, 1);
                       }
                   }
                   """
