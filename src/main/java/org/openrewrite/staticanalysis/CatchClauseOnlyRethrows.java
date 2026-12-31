@@ -21,14 +21,13 @@ import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
-import org.openrewrite.java.tree.Expression;
-import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JavaType;
-import org.openrewrite.java.tree.TypeUtils;
+import org.openrewrite.java.tree.*;
 import org.openrewrite.kotlin.tree.KotlinTypeUtils;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.util.Collections.*;
 
@@ -53,11 +52,14 @@ public class CatchClauseOnlyRethrows extends Recipe {
             @Override
             public J.Block visitBlock(J.Block block, ExecutionContext ctx) {
                 J.Block b = super.visitBlock(block, ctx);
-                return b.withStatements(ListUtils.flatMap(b.getStatements(), statement -> {
+                return b.withStatements(ListUtils.flatMap(b.getStatements(), (i, statement) -> {
                     if (statement instanceof J.Try) {
                         // if a try has no catches, no finally, and no resources get rid of it and merge its statements into the current block
                         J.Try aTry = (J.Try) statement;
                         if (aTry.getCatches().isEmpty() && aTry.getResources() == null && aTry.getFinally() == null) {
+                            if (declaresNameUsedIn(aTry.getBody(), b.getStatements().subList(i + 1, b.getStatements().size()))) {
+                                return autoFormat(aTry.getBody().withPrefix(aTry.getPrefix()), ctx, getCursor());
+                            }
                             return ListUtils.map(aTry.getBody().getStatements(), tryStat -> autoFormat(tryStat, ctx, getCursor()));
                         }
                     }
@@ -84,6 +86,36 @@ public class CatchClauseOnlyRethrows extends Recipe {
                     }
                     return aCatch;
                 }));
+            }
+
+            /**
+             * Without the block of the {@code try}, a name it declares would clash with the same name in the statements that
+             * follow, or take the place of a field.
+             */
+            private boolean declaresNameUsedIn(J.Block body, List<Statement> following) {
+                Set<String> names = new HashSet<>();
+                for (Statement statement : body.getStatements()) {
+                    if (statement instanceof J.VariableDeclarations) {
+                        for (J.VariableDeclarations.NamedVariable variable : ((J.VariableDeclarations) statement).getVariables()) {
+                            names.add(variable.getSimpleName());
+                        }
+                    } else if (statement instanceof J.ClassDeclaration) {
+                        names.add(((J.ClassDeclaration) statement).getSimpleName());
+                    }
+                }
+                AtomicBoolean used = new AtomicBoolean();
+                for (Statement statement : following) {
+                    new JavaIsoVisitor<AtomicBoolean>() {
+                        @Override
+                        public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                            if (names.contains(identifier.getSimpleName())) {
+                                found.set(true);
+                            }
+                            return identifier;
+                        }
+                    }.visit(statement, used);
+                }
+                return used.get();
             }
 
             private List<JavaType> getJavaTypes(J.Try.Catch next) {
