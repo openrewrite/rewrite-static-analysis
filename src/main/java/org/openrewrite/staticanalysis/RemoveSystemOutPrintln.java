@@ -20,19 +20,15 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
-import org.openrewrite.Tree;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
+import org.openrewrite.java.search.DeclaresMethod;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JavaType;
-import org.openrewrite.java.tree.Statement;
 import org.openrewrite.java.tree.TypeUtils;
-import org.openrewrite.kotlin.tree.K;
 
 import java.time.Duration;
-import java.util.List;
 import java.util.Set;
 
 import static java.util.Collections.singleton;
@@ -49,7 +45,7 @@ public class RemoveSystemOutPrintln extends Recipe {
     @Getter
     final String description = "Print statements are often left accidentally after debugging an issue. " +
             "This recipe removes all `System.out#println` and `System.err#println` statements " +
-            "from the code, except in classes and Kotlin files with a `main` method, where they are the output of the program. " +
+            "from the code, except in files that declare a `main` method, where they are the output of the program. " +
             "Production code should use a proper logging framework which provides " +
             "consistent formatting, configurable log levels, and centralized output control.";
 
@@ -61,18 +57,12 @@ public class RemoveSystemOutPrintln extends Recipe {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return Preconditions.check(new UsesMethod<>(SYSTEM_OUT_PRINTLN), new JavaVisitor<ExecutionContext>() {
-
-            @Override
-            public @Nullable J visit(@Nullable Tree tree, ExecutionContext ctx) {
-                return tree instanceof K.CompilationUnit && hasMainMethod(((K.CompilationUnit) tree).getStatements()) ?
-                        (J) tree : super.visit(tree, ctx);
-            }
-
-            @Override
-            public J visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                return hasMainMethod(classDecl.getBody().getStatements()) ? classDecl : super.visitClassDeclaration(classDecl, ctx);
-            }
+        return Preconditions.check(Preconditions.and(
+                new UsesMethod<>(SYSTEM_OUT_PRINTLN),
+                Preconditions.not(new DeclaresMethod<>(MAIN)),
+                Preconditions.not(new DeclaresMethod<>(MAIN_WITH_ARGS)),
+                Preconditions.not(new DeclaresMethod<>(KOTLIN_MAIN_WITH_ARGS))
+        ), new JavaVisitor<ExecutionContext>() {
 
             @Override
             public @Nullable J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
@@ -84,24 +74,5 @@ public class RemoveSystemOutPrintln extends Recipe {
                 return super.visitMethodInvocation(method, ctx);
             }
         });
-    }
-
-    private static boolean hasMainMethod(List<Statement> statements) {
-        for (Statement statement : statements) {
-            if (statement instanceof J.MethodDeclaration) {
-                JavaType.Method method = ((J.MethodDeclaration) statement).getMethodType();
-                if (method != null && method.getReturnType() == JavaType.Primitive.Void &&
-                        (MAIN.matches(method) || MAIN_WITH_ARGS.matches(method) || KOTLIN_MAIN_WITH_ARGS.matches(method))) {
-                    return true;
-                }
-            } else if (statement instanceof J.ClassDeclaration) {
-                J.ClassDeclaration nested = (J.ClassDeclaration) statement;
-                if (nested.getModifiers().stream().anyMatch(m -> "companion".equals(m.getKeyword())) &&
-                        hasMainMethod(nested.getBody().getStatements())) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 }

@@ -141,39 +141,20 @@ class RemoveSystemOutPrintlnTest implements RewriteTest {
     }
 
     @Test
-    void removeNextToClassWithMainMethod() {
+    void removeInClassWithUnrelatedMainMethod() {
         rewriteRun(
           //language=java
           java(
             """
               class Test {
-                  void debug() {
-                      System.out.println("debug");
-                  }
-
                   void main(int count) {
                       System.out.println(count);
-                  }
-
-                  static class Program {
-                      public static void main(String[] args) {
-                          System.out.println("result");
-                      }
                   }
               }
               """,
             """
               class Test {
-                  void debug() {
-                  }
-
                   void main(int count) {
-                  }
-
-                  static class Program {
-                      public static void main(String[] args) {
-                          System.out.println("result");
-                      }
                   }
               }
               """
@@ -232,6 +213,28 @@ class RemoveSystemOutPrintlnTest implements RewriteTest {
                       static class Step {
                           void run() {
                               System.out.println("step");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void classNextToClassWithMainMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void report() {
+                          System.out.println("result");
+                      }
+
+                      static class Program {
+                          public static void main(String[] args) {
+                              new Test().report();
                           }
                       }
                   }
