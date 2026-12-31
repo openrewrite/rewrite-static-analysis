@@ -83,7 +83,7 @@ public class SimplifyDurationCreationUnits extends Recipe {
 
                 Long invocationUnitCount = getConstantIntegralValue(method.getArguments().get(0));
                 if (invocationUnitCount == null) {
-                    return dropUnitConversionFactor(method, invocationUnits, ctx);
+                    return dropUnitConversionFactor(method, invocationUnits);
                 }
                 if (invocationUnitCount == 0L) {
                     return method;
@@ -102,10 +102,10 @@ public class SimplifyDurationCreationUnits extends Recipe {
                     return method;
                 }
 
-                return changeUnits(method, simplifiedUnits, "#{}(#{})", millis / simplifiedUnits.millisFactor, ctx);
+                return changeUnits(method, simplifiedUnits, "#{}(#{})", millis / simplifiedUnits.millisFactor);
             }
 
-            private J.MethodInvocation dropUnitConversionFactor(J.MethodInvocation method, DurationUnits invocationUnits, ExecutionContext ctx) {
+            private J.MethodInvocation dropUnitConversionFactor(J.MethodInvocation method, DurationUnits invocationUnits) {
                 // Kotlin does not widen the remaining `Int` to the `Long` parameter
                 if (getCursor().firstEnclosing(J.CompilationUnit.class) == null) {
                     return method;
@@ -127,23 +127,19 @@ public class SimplifyDurationCreationUnits extends Recipe {
 
                 for (DurationUnits unit : DurationUnits.values()) {
                     if (unit != invocationUnits && unit.millisFactor == millis) {
-                        return changeUnits(method, unit, "#{}(#{any(long)})", amount.unwrap(), ctx);
+                        return changeUnits(method, unit, "#{}(#{any(long)})", amount.unwrap());
                     }
                 }
                 return method;
             }
 
-            private J.MethodInvocation changeUnits(J.MethodInvocation method, DurationUnits units, String template, Object amount, ExecutionContext ctx) {
+            private J.MethodInvocation changeUnits(J.MethodInvocation method, DurationUnits units, String template, Object amount) {
                 if (method.getSelect() == null) {
                     maybeAddImport("java.time.Duration", units.methodName);
                     maybeRemoveImport("java.time.Duration." + method.getSimpleName());
                 }
-                return maybeAutoFormat(
-                        method,
-                        JavaTemplate.builder(template).contextSensitive().build()
-                                .apply(updateCursor(method), method.getCoordinates().replaceMethod(), units.methodName, amount),
-                        ctx
-                );
+                return JavaTemplate.builder(template).contextSensitive().build()
+                        .apply(updateCursor(method), method.getCoordinates().replaceMethod(), units.methodName, amount);
             }
         });
     }
