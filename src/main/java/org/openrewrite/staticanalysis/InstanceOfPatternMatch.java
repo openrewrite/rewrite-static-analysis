@@ -23,6 +23,7 @@ import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.internal.ListUtils;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.VariableNameUtils;
 import org.openrewrite.java.marker.JavaVersion;
@@ -36,6 +37,8 @@ import org.openrewrite.staticanalysis.kotlin.KotlinFileChecker;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -78,6 +81,22 @@ public class InstanceOfPatternMatch extends Recipe {
             @Override
             public @Nullable J postVisit(J tree, ExecutionContext ctx) {
                 J result = super.postVisit(tree, ctx);
+                Expression variable = null;
+                if (tree instanceof J.Assignment) {
+                    variable = ((J.Assignment) tree).getVariable();
+                } else if (tree instanceof J.AssignmentOperation) {
+                    variable = ((J.AssignmentOperation) tree).getVariable();
+                } else if (tree instanceof J.Unary && ((J.Unary) tree).getOperator().isModifying()) {
+                    variable = ((J.Unary) tree).getExpression();
+                }
+                if (variable != null) {
+                    for (Iterator<Cursor> it = getCursor().getPathAsCursors(); it.hasNext(); ) {
+                        InstanceOfPatternReplacements replacements = it.next().getMessage("flowTypeScope");
+                        if (replacements != null) {
+                            replacements.registerAssignment(variable, getCursor());
+                        }
+                    }
+                }
                 InstanceOfPatternReplacements original = getCursor().getMessage("flowTypeScope");
                 if (original != null && !original.isEmpty()) {
                     Cursor methodCursor = getCursor().dropParentUntil(
@@ -142,16 +161,6 @@ public class InstanceOfPatternMatch extends Recipe {
                 return sourceFile == null || sourceFile.getMarkers().findFirst(JavaVersion.class)
                         .map(v -> v.getMajorVersion() < 21)
                         .orElse(true);
-            }
-
-            @Override
-            public J visitAssignment(J.Assignment assignment, ExecutionContext ctx) {
-                J.Assignment a = (J.Assignment) super.visitAssignment(assignment, ctx);
-                InstanceOfPatternReplacements replacements = getCursor().getNearestMessage("flowTypeScope");
-                if (replacements != null) {
-                    replacements.invalidate(a.getVariable());
-                }
-                return a;
             }
 
             @Override
@@ -310,6 +319,85 @@ public class InstanceOfPatternMatch extends Recipe {
             }
         }
 
+        public void registerAssignment(Expression variable, Cursor cursor) {
+            for (Map.Entry<ExpressionAndType, J.InstanceOf> entry : new ArrayList<>(instanceOfs.entrySet())) {
+                J.InstanceOf instanceOf = entry.getValue();
+                if (!isMatchedAt(cursors.get(instanceOf), cursor) ||
+                    !dependsOn(entry.getKey().getExpression(), variable)) {
+                    continue;
+                }
+
+                // The RHS is evaluated before the write, so earlier casts can still use the pattern variable.
+                instanceOfs.remove(entry.getKey());
+                // A later iteration of a loop that does not repeat the check, or a lambda or local class invoked after
+                // the write, can reach earlier casts with a different value.
+                Cursor check = cursors.get(instanceOf);
+                if (clashesWithAnotherDeclaration(instanceOf) ||
+                    isBelowRoot(cursor, next -> (next instanceof Loop || next instanceof J.Lambda || next instanceof J.ClassDeclaration) &&
+                                                !check.isScopeInPath((Tree) next)) ||
+                    contextScopes.getOrDefault(instanceOf, emptySet()).stream()
+                            .anyMatch(scope -> isBelowRoot(scope, next -> (next instanceof J.Lambda || next instanceof J.ClassDeclaration) &&
+                                                                          !check.isScopeInPath((Tree) next)))) {
+                    discard(instanceOf);
+                }
+            }
+        }
+
+        /**
+         * A cast after the write keeps its variable, which may have the name that the pattern variable takes from a variable
+         * before the write.
+         */
+        private boolean clashesWithAnotherDeclaration(J.InstanceOf instanceOf) {
+            List<VariableAndTypeTree> deleted = variablesToDelete.get(instanceOf);
+            if (deleted == null) {
+                return false;
+            }
+            return new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, AtomicBoolean found) {
+                    if (deleted.stream().anyMatch(d -> d.getVariable().getSimpleName().equals(variable.getSimpleName())) &&
+                        deleted.stream().noneMatch(d -> d.getVariable().isScope(variable))) {
+                        found.set(true);
+                    }
+                    return super.visitVariable(variable, found);
+                }
+            }.reduce(root, new AtomicBoolean()).get();
+        }
+
+        private boolean isBelowRoot(Cursor cursor, Predicate<Object> predicate) {
+            for (Iterator<?> path = cursor.getPath(); path.hasNext(); ) {
+                Object next = path.next();
+                if (next == root) {
+                    return false;
+                }
+                if (predicate.test(next)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static boolean dependsOn(Expression expression, Expression variable) {
+            return new JavaVisitor<AtomicBoolean>() {
+                @Override
+                public @Nullable J visit(@Nullable Tree tree, AtomicBoolean found) {
+                    if (found.get() || tree instanceof Expression && SemanticallyEqual.areEqual((J) tree, variable)) {
+                        found.set(true);
+                        return (J) tree;
+                    }
+                    return super.visit(tree, found);
+                }
+            }.reduce(expression, new AtomicBoolean()).get();
+        }
+
+        private void discard(J.InstanceOf instanceOf) {
+            replacements.entrySet().removeIf(e -> e.getValue() == instanceOf);
+            variablesToDelete.remove(instanceOf);
+            contextScopes.remove(instanceOf);
+            cursors.remove(instanceOf);
+            instanceOfs.entrySet().removeIf(e -> e.getValue() == instanceOf);
+        }
+
         @SuppressWarnings("SuspiciousMethodCalls")
         public void registerTypeCast(J.TypeCast typeCast, Cursor cursor) {
             Expression expression = typeCast.getExpression();
@@ -338,11 +426,7 @@ public class InstanceOfPatternMatch extends Recipe {
                         }
                         contextScopes.computeIfAbsent(instanceOf, k -> new HashSet<>()).add(cursor);
                     } else {
-                        replacements.entrySet().removeIf(e -> e.getValue() == instanceOf);
-                        variablesToDelete.remove(instanceOf);
-                        contextScopes.remove(instanceOf);
-                        cursors.remove(instanceOf);
-                        instanceOfs.entrySet().removeIf(e -> e.getValue() == instanceOf);
+                        discard(instanceOf);
                     }
                 }
             }
@@ -407,10 +491,6 @@ public class InstanceOfPatternMatch extends Recipe {
 
         public boolean isEmpty() {
             return replacements.isEmpty() && variablesToDelete.isEmpty();
-        }
-
-        public void invalidate(Expression assignedTo) {
-            instanceOfs.entrySet().removeIf(e -> SemanticallyEqual.areEqual(e.getKey().getExpression(), assignedTo));
         }
 
         private boolean shouldDeleteVariableDeclaration(Cursor parent, J.InstanceOf instanceOf) {
