@@ -39,6 +39,108 @@ class ExplicitLambdaArgumentTypesTest implements RewriteTest {
         spec.recipe(new ExplicitLambdaArgumentTypes());
     }
 
+    @Test
+    void importInferredParameterizedType() {
+        rewriteRun(
+          java(
+            """
+              import java.util.stream.Stream;
+
+              class Test {
+                  void test() {
+                      Stream.of(java.util.Collections.singletonList("value")).forEach(values -> {
+                          System.out.println(values.size());
+                      });
+                  }
+              }
+              """,
+            """
+              import java.util.List;
+              import java.util.stream.Stream;
+
+              class Test {
+                  void test() {
+                      Stream.of(java.util.Collections.singletonList("value")).forEach((List<String> values) -> {
+                          System.out.println(values.size());
+                      });
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepExistingOuterTypeImport() {
+        rewriteRun(
+          java(
+            """
+              import java.util.Map;
+              import java.util.stream.Stream;
+
+              class Test {
+                  void test() {
+                      Stream.of(java.util.Collections.singletonMap("key", "value"))
+                          .flatMap(map -> map.entrySet().stream())
+                          .forEach(entry -> {
+                              System.out.println(entry.getKey());
+                          });
+                  }
+              }
+              """,
+            """
+              import java.util.Map;
+              import java.util.stream.Stream;
+
+              class Test {
+                  void test() {
+                      Stream.of(java.util.Collections.singletonMap("key", "value"))
+                          .flatMap(map -> map.entrySet().stream())
+                          .forEach((Map.Entry<String,String> entry) -> {
+                              System.out.println(entry.getKey());
+                          });
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void importInferredNestedParameterizedType() {
+        rewriteRun(
+          java(
+            """
+              import java.util.stream.Stream;
+
+              class Test {
+                  void test() {
+                      Stream.of(java.util.Collections.singletonMap("key", "value"))
+                          .flatMap(map -> map.entrySet().stream())
+                          .forEach(entry -> {
+                              System.out.println(entry.getKey());
+                          });
+                  }
+              }
+              """,
+            """
+              import java.util.Map;
+              import java.util.stream.Stream;
+
+              class Test {
+                  void test() {
+                      Stream.of(java.util.Collections.singletonMap("key", "value"))
+                          .flatMap(map -> map.entrySet().stream())
+                          .forEach((Map.Entry<String,String> entry) -> {
+                              System.out.println(entry.getKey());
+                          });
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @Test
     void twoArgumentsWithBlock() {
