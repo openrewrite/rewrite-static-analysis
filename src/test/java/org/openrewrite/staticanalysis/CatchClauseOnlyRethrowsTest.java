@@ -213,6 +213,90 @@ class CatchClauseOnlyRethrowsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepBlockThatDeclaresANameUsedLater() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.IOException;
+              import java.io.Reader;
+
+              class A {
+                  void foo(Reader r) throws IOException {
+                      try {
+                          int c = r.read();
+                          System.out.println(c);
+                      } catch (IOException e) {
+                          throw e;
+                      }
+                      int c = 2;
+                      System.out.println(c);
+                  }
+              }
+              """,
+            """
+              import java.io.IOException;
+              import java.io.Reader;
+
+              class A {
+                  void foo(Reader r) throws IOException {
+                      {
+                          int c = r.read();
+                          System.out.println(c);
+                      }
+                      int c = 2;
+                      System.out.println(c);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepBlockThatDeclaresTheNameOfAField() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.IOException;
+              import java.io.Reader;
+
+              class A {
+                  int c;
+
+                  int foo(Reader r) throws IOException {
+                      try {
+                          int c = r.read();
+                          System.out.println(c);
+                      } catch (IOException e) {
+                          throw e;
+                      }
+                      return c;
+                  }
+              }
+              """,
+            """
+              import java.io.IOException;
+              import java.io.Reader;
+
+              class A {
+                  int c;
+
+                  int foo(Reader r) throws IOException {
+                      {
+                          int c = r.read();
+                          System.out.println(c);
+                      }
+                      return c;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
