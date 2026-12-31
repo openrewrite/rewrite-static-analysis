@@ -332,4 +332,81 @@ class ChainStringBuilderAppendCallsTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void keepConcatenationOfCharArray() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void method1(StringBuilder sb, char[] chars) {
+                      sb.append("chars: " + chars);
+                      sb.append("chars: " + "ab".toCharArray() + "!");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepConcatenationOfNullLiteral() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void method1(StringBuilder sb, String message) {
+                      sb.append(message + " (" + null + ")");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepConcatenationThatReadsTheBuilder() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  StringBuilder field = new StringBuilder();
+
+                  void method1(StringBuilder sb) {
+                      sb.append(" length: " + sb.length());
+                      sb.append("[" + sb + "]");
+                      sb.append("a").append("[" + sb.toString() + "]");
+                      this.field.append(" length: " + field.length());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void chainWhenAnotherBuilderIsRead() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void method1(StringBuilder sb, StringBuilder other) {
+                      sb.append(" length: " + other.length());
+                  }
+              }
+              """,
+            """
+              class A {
+                  void method1(StringBuilder sb, StringBuilder other) {
+                      sb.append(" length: ").append(other.length());
+                  }
+              }
+              """
+          )
+        );
+    }
 }
