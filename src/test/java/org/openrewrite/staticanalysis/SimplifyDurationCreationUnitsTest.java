@@ -62,6 +62,22 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
     }
 
     @Test
+    void preserveParenthesizedIntOverflow() {
+        rewriteRun(
+          java(
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration outer = Duration.ofMillis((1000 * 1000 * 1000 * 1000));
+                  Duration inner = Duration.ofMillis((50000 * 50000) * 1000L);
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void preserveOverflowingUnitConversion() {
         rewriteRun(
           java(

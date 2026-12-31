@@ -164,6 +164,7 @@ public class SimplifyDurationCreationUnits extends Recipe {
     }
 
     private static @Nullable Long getJvmIntegralValue(Expression expression) {
+        expression = expression.unwrap();
         if (!(expression instanceof J.Binary)) {
             return getConstantIntegralValue(expression);
         }
