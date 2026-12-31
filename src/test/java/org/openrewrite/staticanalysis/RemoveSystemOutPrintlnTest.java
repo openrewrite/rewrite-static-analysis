@@ -274,6 +274,29 @@ class RemoveSystemOutPrintlnTest implements RewriteTest {
         }
 
         @Test
+        void kotlinClassWithMainMethodInCompanionObject() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  class Program {
+                      fun report() {
+                          System.out.println("result")
+                      }
+
+                      companion object {
+                          @JvmStatic
+                          fun main(args: Array<String>) {
+                              Program().report()
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void kotlinFileWithMainMethod() {
             rewriteRun(
               //language=kotlin

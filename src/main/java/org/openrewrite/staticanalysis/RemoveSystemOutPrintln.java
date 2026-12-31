@@ -38,6 +38,9 @@ import static java.util.Collections.singleton;
 
 public class RemoveSystemOutPrintln extends Recipe {
     private static final MethodMatcher SYSTEM_OUT_PRINTLN = new MethodMatcher("java.io.PrintStream println(..)");
+    private static final MethodMatcher MAIN = new MethodMatcher("*..* main()");
+    private static final MethodMatcher MAIN_WITH_ARGS = new MethodMatcher("*..* main(String[])");
+    private static final MethodMatcher KOTLIN_MAIN_WITH_ARGS = new MethodMatcher("*..* main(kotlin.Array)");
 
     @Getter
     final String displayName = "Remove `System.out#println` and `System.err#println` statements";
@@ -85,25 +88,20 @@ public class RemoveSystemOutPrintln extends Recipe {
 
     private static boolean hasMainMethod(List<Statement> statements) {
         for (Statement statement : statements) {
-            if (statement instanceof J.MethodDeclaration &&
-                    "main".equals(((J.MethodDeclaration) statement).getSimpleName()) &&
-                    takesNothingOrStringArray(((J.MethodDeclaration) statement).getMethodType())) {
-                return true;
+            if (statement instanceof J.MethodDeclaration) {
+                JavaType.Method method = ((J.MethodDeclaration) statement).getMethodType();
+                if (method != null && method.getReturnType() == JavaType.Primitive.Void &&
+                        (MAIN.matches(method) || MAIN_WITH_ARGS.matches(method) || KOTLIN_MAIN_WITH_ARGS.matches(method))) {
+                    return true;
+                }
+            } else if (statement instanceof J.ClassDeclaration) {
+                J.ClassDeclaration nested = (J.ClassDeclaration) statement;
+                if (nested.getModifiers().stream().anyMatch(m -> "companion".equals(m.getKeyword())) &&
+                        hasMainMethod(nested.getBody().getStatements())) {
+                    return true;
+                }
             }
         }
         return false;
-    }
-
-    private static boolean takesNothingOrStringArray(JavaType.@Nullable Method method) {
-        if (method == null || method.getReturnType() != JavaType.Primitive.Void) {
-            return false;
-        }
-        List<JavaType> parameterTypes = method.getParameterTypes();
-        return parameterTypes.isEmpty() || parameterTypes.size() == 1 && isStringArray(parameterTypes.get(0));
-    }
-
-    private static boolean isStringArray(JavaType type) {
-        JavaType.Array array = TypeUtils.asArray(type);
-        return array == null ? TypeUtils.isOfClassType(type, "kotlin.Array") : TypeUtils.isString(array.getElemType());
     }
 }
