@@ -708,6 +708,22 @@ class AnnotateNullableMethodsTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotChangeKotlinFunctionReturningNull() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  class A {
+                      public fun maybe(): String? {
+                          return null
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 
     @Test
@@ -727,22 +743,6 @@ class AnnotateNullableMethodsTest implements RewriteTest {
 
               class A {
                   public @Nullable String maybe() {
-                      return null
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeKotlinFunctionReturningNull() {
-        rewriteRun(
-          //language=kotlin
-          kotlin(
-            """
-              class A {
-                  public fun maybe(): String? {
                       return null
                   }
               }
