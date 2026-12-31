@@ -802,5 +802,31 @@ class DefaultComesLastTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotMoveADeclarationBelowItsUse() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int pick(int n) {
+                          switch (n) {
+                              default:
+                                  int x = 1;
+                                  n += x;
+                                  break;
+                              case 2:
+                                  x = 5;
+                                  n -= x;
+                                  break;
+                          }
+                          return n;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
