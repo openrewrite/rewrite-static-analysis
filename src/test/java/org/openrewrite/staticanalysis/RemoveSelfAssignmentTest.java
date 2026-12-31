@@ -373,5 +373,42 @@ class RemoveSelfAssignmentTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotRemoveTargetWithSideEffect() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(int[] a, int i) {
+                          a[i++] = a[i++];
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveTargetThatMayThrow() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int x;
+                      volatile int shared;
+
+                      void test(Test other, int[] a, int i) {
+                          other.x = other.x;
+                          a[i] = a[i];
+                          shared = shared;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

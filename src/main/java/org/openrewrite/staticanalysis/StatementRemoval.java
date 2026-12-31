@@ -44,6 +44,23 @@ final class StatementRemoval {
     }
 
     /**
+     * Whether an assignment that writes back the value of its target can go. `a[i++] &= true` also changes `i`. In Java,
+     * `o.b &= true` also throws where `o` is null, and a write to a volatile field is visible to other threads.
+     */
+    static boolean isTargetRemovable(Cursor cursor, Expression target) {
+        if (SideEffects.mayHaveSideEffects(target)) {
+            return false;
+        }
+        if (!(cursor.firstEnclosing(SourceFile.class) instanceof J.CompilationUnit)) {
+            return true;
+        }
+        JavaType.Variable variable = target instanceof J.Identifier ? ((J.Identifier) target).getFieldType() :
+                target instanceof J.FieldAccess ? ((J.FieldAccess) target).getName().getFieldType() : null;
+        return RemoveUnnecessaryBitwiseOperation.isPure(target) &&
+                (variable == null || !variable.hasFlags(Flag.Volatile));
+    }
+
+    /**
      * Whether anything uses the value of the expression at the cursor, or null for the body of a lambda whose
      * functional interface is unknown. Nothing uses it where the expression stands as a statement.
      */

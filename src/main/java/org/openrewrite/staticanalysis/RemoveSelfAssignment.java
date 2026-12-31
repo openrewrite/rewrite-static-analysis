@@ -50,7 +50,8 @@ public class RemoveSelfAssignment extends Recipe {
             @Override
             public @Nullable J visitAssignment(J.Assignment assignment, ExecutionContext ctx) {
                 J.Assignment a = (J.Assignment) super.visitAssignment(assignment, ctx);
-                if (SemanticallyEqual.areEqual(a.getVariable(), a.getAssignment())) {
+                if (SemanticallyEqual.areEqual(a.getVariable(), a.getAssignment()) &&
+                        StatementRemoval.isTargetRemovable(getCursor(), a.getVariable())) {
                     return StatementRemoval.remove(getCursor(), a);
                 }
                 return a;
