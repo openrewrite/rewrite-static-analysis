@@ -25,9 +25,12 @@ import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.Statement;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Set;
 
 import static java.util.Collections.singleton;
@@ -41,7 +44,7 @@ public class RemoveSystemOutPrintln extends Recipe {
     @Getter
     final String description = "Print statements are often left accidentally after debugging an issue. " +
             "This recipe removes all `System.out#println` and `System.err#println` statements " +
-            "from the code. Production code should use a proper logging framework which provides " +
+            "from the code, except in classes with a `main` method, where they are the output of the program. Production code should use a proper logging framework which provides " +
             "consistent formatting, configurable log levels, and centralized output control.";
 
     @Getter
@@ -55,6 +58,11 @@ public class RemoveSystemOutPrintln extends Recipe {
         return Preconditions.check(new UsesMethod<>(SYSTEM_OUT_PRINTLN), new JavaVisitor<ExecutionContext>() {
 
             @Override
+            public J visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                return hasMainMethod(classDecl) ? classDecl : super.visitClassDeclaration(classDecl, ctx);
+            }
+
+            @Override
             public @Nullable J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 if (SYSTEM_OUT_PRINTLN.matches(method) &&
                         method.getSelect() instanceof J.FieldAccess &&
@@ -64,5 +72,27 @@ public class RemoveSystemOutPrintln extends Recipe {
                 return super.visitMethodInvocation(method, ctx);
             }
         });
+    }
+
+    private static boolean hasMainMethod(J.ClassDeclaration classDecl) {
+        for (Statement statement : classDecl.getBody().getStatements()) {
+            if (statement instanceof J.MethodDeclaration &&
+                    "main".equals(((J.MethodDeclaration) statement).getSimpleName()) &&
+                    takesNothingOrStringArray(((J.MethodDeclaration) statement).getMethodType())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean takesNothingOrStringArray(JavaType.@Nullable Method method) {
+        if (method == null || method.getReturnType() != JavaType.Primitive.Void) {
+            return false;
+        }
+        List<JavaType> parameterTypes = method.getParameterTypes();
+        return parameterTypes.isEmpty() ||
+               parameterTypes.size() == 1 &&
+               parameterTypes.get(0) instanceof JavaType.Array &&
+               TypeUtils.isString(((JavaType.Array) parameterTypes.get(0)).getElemType());
     }
 }

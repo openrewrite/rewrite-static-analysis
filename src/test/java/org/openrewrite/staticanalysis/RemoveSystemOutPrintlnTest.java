@@ -15,6 +15,7 @@
  */
 package org.openrewrite.staticanalysis;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -136,5 +137,93 @@ class RemoveSystemOutPrintlnTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Test
+    void removeNextToClassWithMainMethod() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void debug() {
+                      System.out.println("debug");
+                  }
+
+                  void main(int count) {
+                      System.out.println(count);
+                  }
+
+                  static class Program {
+                      public static void main(String[] args) {
+                          System.out.println("result");
+                      }
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void debug() {
+                  }
+
+                  void main(int count) {
+                  }
+
+                  static class Program {
+                      public static void main(String[] args) {
+                          System.out.println("result");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void classWithMainMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Program {
+                      public static void main(String... args) {
+                          System.out.println("start");
+                          new Program().report();
+                      }
+
+                      void report() {
+                          System.err.println("failed");
+                      }
+
+                      static class Step {
+                          void run() {
+                              System.out.println("step");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void classWithInstanceMainMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Program {
+                      void main() {
+                          System.out.println("result");
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
