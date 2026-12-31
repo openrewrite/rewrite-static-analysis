@@ -79,11 +79,17 @@ public class ForLoopIncrementInUpdate extends Recipe {
                             String unaryTarget = ((J.Identifier) unary.getExpression()).getSimpleName();
                             for (J.VariableDeclarations.NamedVariable initVar : initVars.getVariables()) {
                                 if (initVar.getSimpleName().equals(unaryTarget)) {
-                                    J.ForLoop f = forLoop.withControl(forLoop.getControl().withUpdate(ListUtils.insertInOrder(
-                                            ListUtils.filter(forLoop.getControl().getUpdate(), u -> !(u instanceof J.Empty)),
-                                            unary.withPrefix(Space.format(" ")),
-                                            Comparator.comparing(s -> s.printTrimmed(getCursor()), Comparator.naturalOrder())
-                                    )));
+                                    List<Statement> update = ListUtils.filter(forLoop.getControl().getUpdate(), u -> !(u instanceof J.Empty));
+                                    // The body's last statement runs before the update clause, so an update that uses the variable stays after it
+                                    J.ForLoop f = forLoop.withControl(forLoop.getControl().withUpdate(
+                                            update.stream().anyMatch(u -> uses(u, unaryTarget)) ?
+                                                    ListUtils.concat(unary.withPrefix(update.get(0).getPrefix()),
+                                                            ListUtils.mapFirst(update, u -> u.withPrefix(Space.format(" ")))) :
+                                                    ListUtils.insertInOrder(
+                                                            update,
+                                                            unary.withPrefix(Space.format(" ")),
+                                                            Comparator.comparing(s -> s.printTrimmed(getCursor()), Comparator.naturalOrder())
+                                                    )));
 
                                     return f.withBody((Statement) new JavaVisitor<ExecutionContext>() {
 
@@ -99,6 +105,18 @@ public class ForLoopIncrementInUpdate extends Recipe {
                 }
 
                 return super.visitForLoop(forLoop, ctx);
+            }
+
+            private boolean uses(Statement update, String variable) {
+                return new JavaIsoVisitor<AtomicBoolean>() {
+                    @Override
+                    public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                        if (identifier.getSimpleName().equals(variable)) {
+                            found.set(true);
+                        }
+                        return identifier;
+                    }
+                }.reduce(update, new AtomicBoolean()).get();
             }
 
             /**
