@@ -82,6 +82,10 @@ public class FinalizeMethodArguments extends Recipe {
     private static Statement updateParam(final Statement p) {
         if (p instanceof J.VariableDeclarations) {
             J.VariableDeclarations variableDeclarations = (J.VariableDeclarations) p;
+            if (variableDeclarations.getVariables().stream().anyMatch(variable ->
+                    "this".equals(variable.getSimpleName()) || variable.getSimpleName().endsWith(".this"))) {
+                return p;
+            }
             if (variableDeclarations.getModifiers().isEmpty()) {
                 variableDeclarations = updateModifiers(variableDeclarations, !((J.VariableDeclarations) p).getLeadingAnnotations().isEmpty());
                 return updateDeclarations(variableDeclarations);
