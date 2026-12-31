@@ -114,7 +114,7 @@ public class CombineSemanticallyEqualCatchBlocks extends Recipe {
                                 J.Try.Catch mayChangeApplicationBehavior = catches.get(start);
                                 if (parentChildClassRelationship.containsKey(mayChangeApplicationBehavior) &&
                                         parentChildClassRelationship.get(t.getCatches().get(start)).containsKey(to)) {
-                                    if (!semanticallyEqualCatchesMap.containsKey(mayChangeApplicationBehavior)) {
+                                    if (!semanticallyEqualCatches.getValue().contains(mayChangeApplicationBehavior)) {
                                         // Skip because combining the catches may change application behavior.
                                         continue OUTER;
                                     }
