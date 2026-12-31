@@ -2351,6 +2351,45 @@ class InstanceOfPatternMatchTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepPrimitiveCastThatDecidesWhatRuns() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.List;
+
+              class A {
+                  boolean same(Object a, Object b) {
+                      return a instanceof Integer && b instanceof Integer && (int) a == (int) b;
+                  }
+
+                  void remove(List<Integer> list, Object o) {
+                      if (o instanceof Integer) {
+                          list.remove((int) o);
+                      }
+                  }
+              }
+              """,
+            """
+              import java.util.List;
+
+              class A {
+                  boolean same(Object a, Object b) {
+                      return a instanceof Integer i && b instanceof Integer i1 && (int) i == (int) i1;
+                  }
+
+                  void remove(List<Integer> list, Object o) {
+                      if (o instanceof Integer integer) {
+                          list.remove((int) integer);
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/916")
     @Test
     void doubleCastUnboxingIssueWithInstanceOf() {
@@ -2379,7 +2418,7 @@ class InstanceOfPatternMatchTest implements RewriteTest {
                   public Integer foo(Class clazz, Object data) {
                       Integer result;
                       if (Integer.class == clazz && data instanceof Integer integer) {
-                          result = integer;
+                          result = (int) integer;
                       } else if (Integer.class == clazz && data instanceof Long long1) {
                           result = (int) (long) long1;
                       } else {

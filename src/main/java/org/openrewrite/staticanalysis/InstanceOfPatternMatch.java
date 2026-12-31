@@ -574,6 +574,38 @@ public class InstanceOfPatternMatch extends Recipe {
                                                "?".equals(((JavaType.GenericTypeVariable) typeParameter).getName()));
         }
 
+        /**
+         * Whether the boxed pattern variable is unboxed where the cast stands, so that the cast adds nothing. Elsewhere the
+         * boxed value itself would be used: {@code (int) a == (int) b} would compare two references,
+         * {@code list.remove((int) o)} would call another overload, and {@code (int) (long) o} would not compile.
+         */
+        private boolean isUnboxedWithoutCast(Cursor cursor) {
+            J child = cursor.getValue();
+            Cursor parent = cursor.getParentTreeCursor();
+            while (parent.getValue() instanceof J.Parentheses) {
+                child = parent.getValue();
+                parent = parent.getParentTreeCursor();
+            }
+            J tree = parent.getValue();
+            if (tree instanceof J.Binary) {
+                J.Binary binary = (J.Binary) tree;
+                if (binary.getOperator() != J.Binary.Type.Equal && binary.getOperator() != J.Binary.Type.NotEqual) {
+                    return true;
+                }
+                Expression other = (binary.getLeft().getId().equals(child.getId()) ? binary.getRight() : binary.getLeft()).unwrap();
+                return other.getType() instanceof JavaType.Primitive && !(other instanceof J.TypeCast);
+            }
+            if (tree instanceof J.VariableDeclarations.NamedVariable) {
+                J.VariableDeclarations declarations = parent.getParentTreeCursor().getValue();
+                return declarations.getTypeExpression() instanceof J.Primitive;
+            }
+            if (tree instanceof J.Assignment) {
+                return ((J.Assignment) tree).getVariable().getType() instanceof JavaType.Primitive;
+            }
+            return tree instanceof J.Unary || tree instanceof J.AssignmentOperation || tree instanceof J.ArrayDimension ||
+                   tree instanceof J.ControlParentheses;
+        }
+
         public @Nullable J processTypeCast(J.TypeCast typeCast, Cursor cursor) {
             J.InstanceOf instanceOf = replacements.get(typeCast);
             if (instanceOf != null && instanceOf.getPattern() != null) {
@@ -581,11 +613,8 @@ public class InstanceOfPatternMatch extends Recipe {
                 String name = pattern.getSimpleName();
                 TypedTree owner = cursor.firstEnclosing(J.MethodDeclaration.class);
                 owner = owner != null ? owner : cursor.firstEnclosingOrThrow(J.ClassDeclaration.class);
-                // A primitive (unboxing) cast nested inside another cast is load-bearing: in `(int) (long) o`
-                // the `(long)` cast cannot be dropped, since `(int) o` on the boxed pattern variable does not
-                // compile. Keep the cast and replace only its expression with the pattern variable.
-                if (typeCast.getType() instanceof JavaType.Primitive &&
-                        cursor.getParentTreeCursor().getValue() instanceof J.TypeCast) {
+                // An unboxing cast can be load-bearing. Keep the cast then, and replace only its expression with the pattern variable.
+                if (typeCast.getType() instanceof JavaType.Primitive && !isUnboxedWithoutCast(cursor)) {
                     JavaType.Variable innerType = new JavaType.Variable(null, Flag.Default.getBitMask(), name, owner.getType(), pattern.getType(), emptyList());
                     return typeCast.withExpression(new J.Identifier(
                             randomId(),
