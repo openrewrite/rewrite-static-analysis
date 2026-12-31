@@ -28,6 +28,7 @@ import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.Statement;
 import org.openrewrite.java.tree.TypeUtils;
+import org.openrewrite.kotlin.tree.K;
 
 import java.time.Duration;
 import java.util.List;
@@ -44,7 +45,8 @@ public class RemoveSystemOutPrintln extends Recipe {
     @Getter
     final String description = "Print statements are often left accidentally after debugging an issue. " +
             "This recipe removes all `System.out#println` and `System.err#println` statements " +
-            "from the code, except in classes with a `main` method, where they are the output of the program. Production code should use a proper logging framework which provides " +
+            "from the code, except in classes and Kotlin files with a `main` method, where they are the output of the program. " +
+            "Production code should use a proper logging framework which provides " +
             "consistent formatting, configurable log levels, and centralized output control.";
 
     @Getter
@@ -59,7 +61,14 @@ public class RemoveSystemOutPrintln extends Recipe {
 
             @Override
             public J visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                return hasMainMethod(classDecl) ? classDecl : super.visitClassDeclaration(classDecl, ctx);
+                return hasMainMethod(classDecl.getBody().getStatements()) ? classDecl : super.visitClassDeclaration(classDecl, ctx);
+            }
+
+            @Override
+            public J visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
+                Object parent = getCursor().getParentTreeCursor().getValue();
+                return parent instanceof K.CompilationUnit && hasMainMethod(((K.CompilationUnit) parent).getStatements()) ?
+                        method : super.visitMethodDeclaration(method, ctx);
             }
 
             @Override
@@ -74,8 +83,8 @@ public class RemoveSystemOutPrintln extends Recipe {
         });
     }
 
-    private static boolean hasMainMethod(J.ClassDeclaration classDecl) {
-        for (Statement statement : classDecl.getBody().getStatements()) {
+    private static boolean hasMainMethod(List<Statement> statements) {
+        for (Statement statement : statements) {
             if (statement instanceof J.MethodDeclaration &&
                     "main".equals(((J.MethodDeclaration) statement).getSimpleName()) &&
                     takesNothingOrStringArray(((J.MethodDeclaration) statement).getMethodType())) {
@@ -90,9 +99,11 @@ public class RemoveSystemOutPrintln extends Recipe {
             return false;
         }
         List<JavaType> parameterTypes = method.getParameterTypes();
-        return parameterTypes.isEmpty() ||
-               parameterTypes.size() == 1 &&
-               parameterTypes.get(0) instanceof JavaType.Array &&
-               TypeUtils.isString(((JavaType.Array) parameterTypes.get(0)).getElemType());
+        return parameterTypes.isEmpty() || parameterTypes.size() == 1 && isStringArray(parameterTypes.get(0));
+    }
+
+    private static boolean isStringArray(JavaType type) {
+        JavaType.Array array = TypeUtils.asArray(type);
+        return array == null ? TypeUtils.isOfClassType(type, "kotlin.Array") : TypeUtils.isString(array.getElemType());
     }
 }

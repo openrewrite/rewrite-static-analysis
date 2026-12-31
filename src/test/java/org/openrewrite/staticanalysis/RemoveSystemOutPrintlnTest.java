@@ -22,6 +22,7 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.kotlin.Assertions.kotlin;
 
 class RemoveSystemOutPrintlnTest implements RewriteTest {
 
@@ -180,6 +181,35 @@ class RemoveSystemOutPrintlnTest implements RewriteTest {
         );
     }
 
+    @Test
+    void removeInKotlinFileWithoutMainMethod() {
+        rewriteRun(
+          //language=kotlin
+          kotlin(
+            """
+              fun debug() {
+                  System.out.println("debug")
+              }
+
+              class Program {
+                  fun main(count: Int) {
+                      System.out.println(count)
+                  }
+              }
+              """,
+            """
+              fun debug() {
+              }
+
+              class Program {
+                  fun main(count: Int) {
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -220,6 +250,41 @@ class RemoveSystemOutPrintlnTest implements RewriteTest {
                       void main() {
                           System.out.println("result");
                       }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void kotlinObjectWithMainMethod() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  object Program {
+                      @JvmStatic
+                      fun main(args: Array<String>) {
+                          System.out.println("result")
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void kotlinFileWithMainMethod() {
+            rewriteRun(
+              //language=kotlin
+              kotlin(
+                """
+                  fun main() {
+                      report()
+                  }
+
+                  fun report() {
+                      System.out.println("result")
                   }
                   """
               )
