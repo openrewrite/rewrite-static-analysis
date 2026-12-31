@@ -118,6 +118,7 @@ public class ExplicitInitializationVisitor<P> extends JavaIsoVisitor<P> {
                                 i == 0 ? dim.withBefore(Space.EMPTY) : dim));
             }
         }
-        return v;
+        return v.getInitializer() == null && variable.getInitializer() != null &&
+               WrittenBeforeInitializer.test(variable, maybeBlockOrGType) ? variable : v;
     }
 }
