@@ -120,10 +120,12 @@ public class SimplifyDurationCreationUnits extends Recipe {
                 }
 
                 JavaTemplate template = JavaTemplate.builder("#{}(#{})").contextSensitive().build();
+                String countLiteral = simplifiedCount +
+                        (simplifiedCount < Integer.MIN_VALUE || simplifiedCount > Integer.MAX_VALUE ? "L" : "");
                 return maybeAutoFormat(
                         method,
                         template.apply(updateCursor(method), method.getCoordinates().replaceMethod(), simplifiedUnits.methodName,
-                                simplifiedCount),
+                                countLiteral),
                         ctx
                 );
             }

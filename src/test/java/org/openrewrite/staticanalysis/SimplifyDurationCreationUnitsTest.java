@@ -78,6 +78,28 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
     }
 
     @Test
+    void keepLongLiteralSuffixWhenTheResultExceedsInt() {
+        rewriteRun(
+          java(
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration duration = Duration.ofMillis(2500000000000L);
+              }
+              """,
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration duration = Duration.ofSeconds(2500000000L);
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void preserveOverflowingUnitConversion() {
         rewriteRun(
           java(
