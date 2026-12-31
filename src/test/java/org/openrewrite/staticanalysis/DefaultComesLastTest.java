@@ -828,5 +828,33 @@ class DefaultComesLastTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotLetAFieldTakeThePlaceOfAMovedDeclaration() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int x = 10;
+
+                      int pick(int n) {
+                          switch (n) {
+                              default:
+                                  int x = 1;
+                                  n += x;
+                                  break;
+                              case 2:
+                                  x = 5;
+                                  n -= x;
+                                  break;
+                          }
+                          return n + this.x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
