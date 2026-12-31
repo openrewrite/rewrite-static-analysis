@@ -183,6 +183,103 @@ class SimplifyConsecutiveAssignmentsTest implements RewriteTest {
         }
 
         @Test
+        void doNotChangeTypeOfOperation() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      double divide() {
+                          double d = 1;
+                          d /= 2;
+                          return d;
+                      }
+
+                      long add(int a, int b) {
+                          long sum = a;
+                          sum += b;
+                          return sum;
+                      }
+
+                      int narrow(int a) {
+                          int x = a;
+                          x += 1.5;
+                          return x;
+                      }
+
+                      byte increment(byte a) {
+                          byte b = a;
+                          b++;
+                          return b;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotReadPreviousValue() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int test(int a) {
+                          int x = 5;
+                          System.out.println(x);
+                          x = a;
+                          x += x;
+                          return x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeValueReadByLaterVariable() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int test() {
+                          int a = 1, b = a;
+                          a++;
+                          return a + b;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotMoveCallBeforeFieldAssignment() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int x;
+
+                      int next() {
+                          return x + 1;
+                      }
+
+                      void test() {
+                          x = 1;
+                          x += next();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void doNotChangeTypeScriptBigintIncrement() {
             rewriteRun(
               //language=typescript
