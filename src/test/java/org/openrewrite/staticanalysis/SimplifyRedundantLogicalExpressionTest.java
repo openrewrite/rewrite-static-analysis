@@ -435,5 +435,49 @@ class SimplifyRedundantLogicalExpressionTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotChangePromotedOperands() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      String test(char c) {
+                          return String.valueOf(c & c);
+                      }
+
+                      Object test(byte b) {
+                          return b | b;
+                      }
+
+                      Object test(short s) {
+                          return s & s;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeUnboxedOperands() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      Object test(Integer i) {
+                          return i & i;
+                      }
+
+                      Object test(Boolean b) {
+                          return b && b;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
