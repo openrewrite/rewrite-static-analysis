@@ -126,6 +126,38 @@ class ForLoopIncrementInUpdateTest implements RewriteTest {
         );
     }
 
+    @Test
+    void moveIncrementBeforeAnUpdateThatUsesTheVariable() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int test(int n) {
+                      int sum = 0;
+                      for (int j = 0, i = 0; j < n; i += j) {
+                          sum = sum * 10 + i;
+                          j++;
+                      }
+                      return sum;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int test(int n) {
+                      int sum = 0;
+                      for (int j = 0, i = 0; j < n; j++, i += j) {
+                          sum = sum * 10 + i;
+                      }
+                      return sum;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
