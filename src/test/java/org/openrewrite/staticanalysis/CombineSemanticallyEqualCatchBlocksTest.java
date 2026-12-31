@@ -69,6 +69,67 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
         );
     }
 
+    @Test
+    void doNotCombineAcrossASubclassWithAnotherBody() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.FileNotFoundException;
+              import java.io.FileReader;
+              import java.io.IOException;
+
+              class Test {
+                  void method() {
+                      try {
+                          new FileReader("").read();
+                      } catch (IllegalStateException ex) {
+                          first();
+                      } catch (FileNotFoundException ex) {
+                          second();
+                      } catch (IOException ex) {
+                          first();
+                      } catch (IllegalArgumentException ex) {
+                          second();
+                      }
+                  }
+
+                  void first() {
+                  }
+
+                  void second() {
+                  }
+              }
+              """,
+            """
+              import java.io.FileNotFoundException;
+              import java.io.FileReader;
+              import java.io.IOException;
+
+              class Test {
+                  void method() {
+                      try {
+                          new FileReader("").read();
+                      } catch (IllegalStateException ex) {
+                          first();
+                      } catch (FileNotFoundException | IllegalArgumentException ex) {
+                          second();
+                      } catch (IOException ex) {
+                          first();
+                      }
+                  }
+
+                  void first() {
+                  }
+
+                  void second() {
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @ExpectedToFail
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/506")
     @Test
