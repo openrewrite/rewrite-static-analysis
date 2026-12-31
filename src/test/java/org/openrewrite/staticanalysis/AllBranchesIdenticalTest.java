@@ -818,5 +818,39 @@ class AllBranchesIdenticalTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotChangeWhenConditionMayThrow() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      String test(int a, int[] cells, Integer boxed) {
+                          try {
+                              if (cells[a] > 0) {
+                                  return "same";
+                              } else {
+                                  return "same";
+                              }
+                          } catch (ArrayIndexOutOfBoundsException e) {
+                              if (6 / a > 0) {
+                                  return "thrown";
+                              } else {
+                                  return "thrown";
+                              }
+                          } catch (NullPointerException e) {
+                              if (boxed > 0) {
+                                  return "null";
+                              } else {
+                                  return "null";
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

@@ -543,6 +543,50 @@ class EmptyBlockTest implements RewriteTest {
         );
     }
 
+    @Test
+    void removeEmptyIfsWithConditionsThatCannotThrow() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  int n;
+
+                  void foo(int a, double d, Object o, Integer i, int[] cells) {
+                      if (a / 2 > 1) {
+                      }
+                      if (1 / d > 1) {
+                      }
+                      if ((long) a > 1) {
+                      }
+                      if (i == null) {
+                      }
+                      if (bar(cells[0]) > 1) {
+                      }
+                  }
+
+                  int bar(int x) {
+                      return x;
+                  }
+              }
+              """,
+            """
+              class A {
+                  int n;
+
+                  void foo(int a, double d, Object o, Integer i, int[] cells) {
+                      bar(cells[0]);
+                  }
+
+                  int bar(int x) {
+                      return x;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -737,6 +781,33 @@ class EmptyBlockTest implements RewriteTest {
                   }
                 }
                 """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveConditionsThatMayThrow() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(int a, Object o, Integer i, int[] cells) {
+                          if (6 / a > 1) {
+                          }
+                          if (6 % a > 1) {
+                          }
+                          if (cells[a] > 1) {
+                          }
+                          if ((String) o == null) {
+                          }
+                          if (i > 1) {
+                          }
+                          switch (cells[a]) {
+                          }
+                      }
+                  }
+                  """
               )
             );
         }

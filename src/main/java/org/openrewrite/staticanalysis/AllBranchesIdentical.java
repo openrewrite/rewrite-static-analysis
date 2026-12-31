@@ -39,6 +39,7 @@ import static java.util.Collections.singleton;
 
 import static org.openrewrite.Tree.randomId;
 import static org.openrewrite.staticanalysis.SideEffects.mayHaveSideEffects;
+import static org.openrewrite.staticanalysis.SideEffects.mayThrow;
 
 @Getter
 public class AllBranchesIdentical extends Recipe {
@@ -134,9 +135,9 @@ public class AllBranchesIdentical extends Recipe {
                     }
                 }
 
-                // Collapsing the chain stops evaluating the conditions, which is only safe when they are pure
+                // Collapsing the chain stops evaluating the conditions, which is only safe when they are pure and cannot throw
                 for (Expression condition : conditions) {
-                    if (mayHaveSideEffects(condition)) {
+                    if (mayHaveSideEffects(condition) || mayThrow(condition)) {
                         return if__;
                     }
                 }
