@@ -16,12 +16,15 @@
 package org.openrewrite.staticanalysis;
 
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.search.SemanticallyEqual;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.TypeUtils;
 
 import java.time.Duration;
 import java.util.Set;
@@ -58,7 +61,7 @@ public class SimplifyRedundantLogicalExpression extends Recipe {
                     case BitAnd:
                     case BitOr:
                         if (SemanticallyEqual.areEqual(b.getLeft(), b.getRight()) &&
-                                !mayHaveSideEffects(b.getLeft())) {
+                                !mayHaveSideEffects(b.getLeft()) && !isConverted(b.getLeft().getType(), b.getType())) {
                             return maybeParenthesize(b.getLeft().unwrap().withPrefix(b.getPrefix()), getCursor());
                         }
                         break;
@@ -66,6 +69,12 @@ public class SimplifyRedundantLogicalExpression extends Recipe {
                         break;
                 }
                 return b;
+            }
+
+            // `c & c` is an int even for a char, and `i & i` unboxes an Integer, so dropping the operation would change the type
+            private boolean isConverted(@Nullable JavaType operand, @Nullable JavaType result) {
+                return result instanceof JavaType.Primitive && operand != result &&
+                        (operand instanceof JavaType.Primitive || TypeUtils.asFullyQualified(operand) != null);
             }
         };
     }
