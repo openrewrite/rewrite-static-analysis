@@ -16,6 +16,7 @@
 package org.openrewrite.staticanalysis;
 
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
@@ -23,7 +24,9 @@ import org.openrewrite.java.search.SemanticallyEqual;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JLeftPadded;
+import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.Space;
+import org.openrewrite.java.tree.TypeUtils;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.staticanalysis.ruby.RubyFileChecker;
 
@@ -63,7 +66,8 @@ public class PreferIncrementOperator extends Recipe {
 
                                     if (right instanceof J.Literal) {
                                         J.Literal literal = (J.Literal) right;
-                                        if (literal.getValue() instanceof Integer && (Integer) literal.getValue() == 1) {
+                                        if (literal.getValue() instanceof Integer && (Integer) literal.getValue() == 1 &&
+                                        !TypeUtils.isString(variable.getType())) {
                                             J.Unary.Type unaryType = binary.getOperator() == J.Binary.Type.Addition ?
                                                     J.Unary.Type.PostIncrement : J.Unary.Type.PostDecrement;
 
@@ -124,9 +128,27 @@ public class PreferIncrementOperator extends Recipe {
                     return binary.withLeft(remainder);
                 }
             }
-        } else if (SemanticallyEqual.areEqual(variable, left) && binary.getOperator() == J.Binary.Type.Addition) {
+        } else if (SemanticallyEqual.areEqual(variable, left) && binary.getOperator() == J.Binary.Type.Addition &&
+                   canAddFirst(variable.getType(), binary.getRight().getType())) {
             return binary.getRight().withPrefix(Space.EMPTY);
         }
         return null;
+    }
+
+    /**
+     * `x = x + a + b` adds `a` to `x` first, and `x += a + b` adds `a` to `b` first. The two agree only where `a + b` is
+     * computed in the type of `x`: `s + 1 + 2` appends "12" to a String and not "3", an `int` sum can overflow before it
+     * is widened to a `long`, and floating point sums round differently.
+     */
+    private static boolean canAddFirst(@Nullable JavaType variable, @Nullable JavaType firstOperand) {
+        if (TypeUtils.isString(variable)) {
+            return TypeUtils.isString(firstOperand);
+        }
+        if (variable == JavaType.Primitive.Long) {
+            return firstOperand == JavaType.Primitive.Long;
+        }
+        return variable == JavaType.Primitive.Int &&
+               (firstOperand == JavaType.Primitive.Int || firstOperand == JavaType.Primitive.Short ||
+                firstOperand == JavaType.Primitive.Byte || firstOperand == JavaType.Primitive.Char);
     }
 }
