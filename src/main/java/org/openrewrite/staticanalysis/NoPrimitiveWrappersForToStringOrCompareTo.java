@@ -86,8 +86,7 @@ public class NoPrimitiveWrappersForToStringOrCompareTo extends Recipe {
                             }
                         }
                         if (arg != null && !TypeUtils.isString(arg.getType()) && mi.getSelect() != null) {
-                            JavaType.FullyQualified fq = mi.getMethodType().getDeclaringType();
-                            mi = mi.withSelect(new J.Identifier(Tree.randomId(), mi.getSelect().getPrefix(), Markers.EMPTY, emptyList(), fq.getClassName(), fq, null));
+                            mi = mi.withSelect(wrapperName(mi.getSelect(), mi.getMethodType().getDeclaringType()));
                             mi = mi.withArguments(Arrays.asList(arg));
                         }
                     } else if (COMPARE_TO_MATCHERS.stream().anyMatch(m -> m.matches(methodType))) {
@@ -102,14 +101,23 @@ public class NoPrimitiveWrappersForToStringOrCompareTo extends Recipe {
                         }
 
                         if (arg != null && !TypeUtils.isString(arg.getType()) && mi.getSelect() != null) {
-                            JavaType.FullyQualified fq = mi.getMethodType().getDeclaringType();
-                            mi = mi.withSelect(new J.Identifier(Tree.randomId(), mi.getSelect().getPrefix(), Markers.EMPTY, emptyList(), fq.getClassName(), fq, null));
+                            mi = mi.withSelect(wrapperName(mi.getSelect(), mi.getMethodType().getDeclaringType()));
                             mi = mi.withArguments(ListUtils.concat(arg, mi.getArguments()));
                             mi = maybeAutoFormat(mi, mi.withName(mi.getName().withSimpleName("compare")), ctx);
                         }
                     }
                 }
                 return mi;
+            }
+
+            /**
+             * The wrapper as the code names it. The short name can be that of another class where the code wrote the full one.
+             */
+            private Expression wrapperName(Expression wrapper, JavaType.FullyQualified wrapperType) {
+                J name = wrapper instanceof J.NewClass ? ((J.NewClass) wrapper).getClazz() : ((J.MethodInvocation) wrapper).getSelect();
+                return name instanceof J.FieldAccess ?
+                        ((J.FieldAccess) name).withPrefix(wrapper.getPrefix()) :
+                        new J.Identifier(Tree.randomId(), wrapper.getPrefix(), Markers.EMPTY, emptyList(), wrapperType.getClassName(), wrapperType, null);
             }
 
             private @Nullable Expression getConstructorArg(J.NewClass constructor, JavaType.FullyQualified wrapperType) {

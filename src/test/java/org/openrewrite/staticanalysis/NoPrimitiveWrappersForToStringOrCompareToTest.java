@@ -215,6 +215,58 @@ class NoPrimitiveWrappersForToStringOrCompareToTest implements RewriteTest {
         );
     }
 
+    @SuppressWarnings("removal")
+    @Test
+    void keepsTheFullNameThatAnotherClassHides() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class T {
+                  static class Integer {
+                      static String toString(int value) {
+                          return "mine";
+                      }
+
+                      static int compare(int a, int b) {
+                          return 7;
+                      }
+                  }
+
+                  String text(int value) {
+                      return java.lang.Integer.valueOf(value).toString();
+                  }
+
+                  int order(int a, int b) {
+                      return new java.lang.Integer(a).compareTo(b);
+                  }
+              }
+              """,
+            """
+              class T {
+                  static class Integer {
+                      static String toString(int value) {
+                          return "mine";
+                      }
+
+                      static int compare(int a, int b) {
+                          return 7;
+                      }
+                  }
+
+                  String text(int value) {
+                      return java.lang.Integer.toString(value);
+                  }
+
+                  int order(int a, int b) {
+                      return java.lang.Integer.compare(a, b);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @SuppressWarnings("UseCompareMethod")
     @Test
     void noPrimitiveWrapperForCompareTo() {
