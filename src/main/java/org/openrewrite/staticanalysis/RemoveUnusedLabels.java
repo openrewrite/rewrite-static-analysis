@@ -19,9 +19,10 @@ import lombok.Getter;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
-import org.openrewrite.groovy.tree.G;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaSourceFile;
+import org.openrewrite.staticanalysis.groovy.GroovyFileChecker;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -51,11 +52,16 @@ public class RemoveUnusedLabels extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return new JavaVisitor<ExecutionContext>() {
+            private boolean isGroovy() {
+                JavaSourceFile sourceFile = getCursor().firstEnclosing(JavaSourceFile.class);
+                return new GroovyFileChecker<Integer>().visit(sourceFile, 0) != sourceFile;
+            }
+
             @Override
             public J visitLabel(J.Label label, ExecutionContext ctx) {
                 J.Label l = (J.Label) super.visitLabel(label, ctx);
                 String labelName = l.getLabel().getSimpleName();
-                if (SPOCK_BLOCKS.contains(labelName) && getCursor().firstEnclosing(G.CompilationUnit.class) != null) {
+                if (SPOCK_BLOCKS.contains(labelName) && isGroovy()) {
                     return l;
                 }
 
