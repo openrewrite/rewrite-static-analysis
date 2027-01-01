@@ -25,6 +25,7 @@ import org.openrewrite.test.RewriteTest;
 import static org.openrewrite.golang.Assertions.go;
 import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.java.Assertions.version;
 import static org.openrewrite.javascript.Assertions.typescript;
 import static org.openrewrite.kotlin.Assertions.kotlin;
 import static org.openrewrite.python.Assertions.python;
@@ -479,5 +480,84 @@ class SimplifyRedundantLogicalExpressionTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotDropPatternVariable() {
+            rewriteRun(
+              //language=java
+              version(
+                java(
+                  """
+                    class Test {
+                        String t = "field";
+
+                        String and(Object o) {
+                            if (o instanceof String s && o instanceof String t) {
+                                return t;
+                            }
+                            return "none";
+                        }
+
+                        String or(Object o) {
+                            if (!(o instanceof String s) || !(o instanceof String t)) {
+                                return "none";
+                            }
+                            return t;
+                        }
+                    }
+                    """
+                ),
+                17
+              )
+            );
+        }
+
+        @Test
+        void doNotDropRecordPatternVariables() {
+            rewriteRun(
+              //language=java
+              version(
+                java(
+                  """
+                    class Test {
+                        record Point(int x, int y) {
+                        }
+
+                        int test(Object o) {
+                            if (o instanceof Point(int a, int b) && o instanceof Point(int c, int d)) {
+                                return c;
+                            }
+                            return 0;
+                        }
+                    }
+                    """
+                ),
+                21
+              )
+            );
+        }
+    }
+
+    @Test
+    void simplifyInstanceOfWithoutPattern() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  boolean test(Object o) {
+                      return o instanceof String && o instanceof String;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  boolean test(Object o) {
+                      return o instanceof String;
+                  }
+              }
+              """
+          )
+        );
     }
 }
