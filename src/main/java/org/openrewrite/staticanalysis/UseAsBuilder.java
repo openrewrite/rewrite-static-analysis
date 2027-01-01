@@ -162,7 +162,7 @@ public class UseAsBuilder extends Recipe {
                             builderCalls.computeIfAbsent(assign.getVariable().printTrimmed(getCursor()),
                                     n -> new ArrayList<>()).add(stat);
                         }
-                    } else if (!Boolean.FALSE.equals(immutable)) {
+                    } else if (Boolean.FALSE.equals(immutable)) {
                         if (stat instanceof J.MethodInvocation) {
                             J.MethodInvocation method = (J.MethodInvocation) stat;
                             if (matchesBuilder(method) && method.getSelect() != null) {
@@ -194,6 +194,7 @@ public class UseAsBuilder extends Recipe {
                                             .withSelect(JRightPadded
                                                     .build((Expression) init.withPrefix(Space.EMPTY))
                                                     .withAfter(Space.format("\n")))
+                                            .withPrefix(init.getPrefix())
                                     );
                         })
                 );
