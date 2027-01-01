@@ -1,0 +1,368 @@
+{
+ "_type": "https://in-toto.io/Statement/v1",
+ "subject": [
+  {
+   "name": "org.openrewrite.recipe:rewrite-static-analysis",
+   "digest": {}
+  }
+ ],
+ "predicateType": "https://moderne.io/attestation/recipe-law",
+ "predicate": {
+  "theorem": {
+   "kind": "law",
+   "term": "c10e4b8ad694e937bd7ce42d4c7048e40e4f5a3c7601f2fd6a76dbec9fc357d4",
+   "relation": "hidden",
+   "form": "Forms.CallerRecipeSafe",
+   "filling": [
+    {
+     "name": "C",
+     "terms": []
+    }
+   ],
+   "requires": [],
+   "statement": "Forms.CallerRecipeSafe (Forms.Requires [])",
+   "proof": "Forms.caller_recipe_safe _",
+   "text": "`ReorderAnnotations` produces equivalent code.",
+   "assumptions": [
+    "java-observation:class-initialization-insensitive:v1"
+   ],
+   "exceptions": [
+    {
+     "id": "caller-entry-boundary",
+     "kind": "limit",
+     "text": "Runs that start in a class initializer or in the JDK's start-up code."
+    }
+   ],
+   "receipt": {
+    "checkedBy": [
+     "lake exe callerconclusion",
+     "kernel"
+    ],
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "lean": "4.36.0+611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "leanMeaning": "5d444c64636a96fd0125a12ebe32522c4f23bb3616a5026bd24628a2bde8de6b"
+   }
+  },
+  "evidence": {
+   "recipe": "org.openrewrite.staticanalysis.ReorderAnnotations",
+   "pins": {
+    "jar": {
+     "sha256": "ab242f921cf15cb061cf905a756791b7356a8b939b343ea238041399728e90ff"
+    },
+    "plugin": {
+     "checkedBy": "the build plugin, at every build",
+     "asm": "org.ow2.asm:asm:9.9.1",
+     "parsingOptions": 0,
+     "writerFlags": 0,
+     "removedAttributes": [
+      "LineNumberTable",
+      "LocalVariableTable",
+      "LocalVariableTypeTable",
+      "SourceFile",
+      "SourceDebugExtension"
+     ],
+     "tool": "ASM ClassReader with parsing options 0 and ClassWriter(0); a ClassVisitor removes the five attributes (not SKIP_DEBUG, which would also remove MethodParameters); a class with an attribute ASM does not know is refused",
+     "classes": [
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations.class",
+       "sha256": "4f3adcd73fab46c2f3ad60760df4335c604ed71dd6e776755bc2a39cd541832e",
+       "plainSha256": "a3cf8416d2035e8c45a9b87876354ce0eea268a8b8835bd443d2912fd340623f"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1.class",
+       "sha256": "d0dbb7c3e18eb233271f59548673c5e22f16cc6bcf244151a88eddf9d73cd46a",
+       "plainSha256": "b50962e9c73785d1ace977329256b3ca9c0b790f7d78104472ab4a247870c523"
+      }
+     ],
+     "tests": [
+      {
+       "path": "src/test/java/org/openrewrite/staticanalysis/ReorderAnnotationsTest.java",
+       "sha256": "5791e172b9c3c3e691663cb9755e9cc5902cf54c1d6edb075eb85b36a17295c3"
+      }
+     ]
+    },
+    "generator": {
+     "checkedBy": "CGP, from the published JAR, as the stronger check",
+     "generator": 10,
+     "bodyDigest": 1,
+     "definitionBundle": 4,
+     "declarations": [
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "declaration": "d4fbac4de5a245673eef2f089f6acdb314871ecb320fe87d0551135e0ff32582",
+       "nesting": "1cd0308f07061da8838a5751f5423069b7c420e4376c6d54b782b73f94b0c068"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "declaration": "e7b3fe233e2d1ef44d3fbc71e028864d49846fe4a01b723dcea6135760b4c708",
+       "nesting": "c3c75df2dcda643311581dfe4085958bbacc66bb4eb5f4a50cad801ea6ffee62"
+      }
+     ],
+     "bodies": [
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "getVisitor",
+       "descriptor": "()Lorg/openrewrite/java/JavaIsoVisitor;",
+       "digest": "9e5e62cc0f8ea25a7cbe8ee48ed96d79c2f7a00834479d1c017320cb04111efa"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "<init>",
+       "descriptor": "()V",
+       "digest": "00955c1111a49f51437adad3edacfb85ee4665d9b8b826e105499797d08d53dc"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "getDisplayName",
+       "descriptor": "()Ljava/lang/String;",
+       "digest": "77da04d7944edffcbded04f001e7520105d9635a8f0c5a83ab6571ea989fa322"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "getDescription",
+       "descriptor": "()Ljava/lang/String;",
+       "digest": "bba93005bc6233947b68f363ac12a6138c1d76df839c7237c7e8f542cd439b74"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "toString",
+       "descriptor": "()Ljava/lang/String;",
+       "digest": "4f73da77ef13ac874258e1c255dea87f9ab516ca4c55aae4f4c71e521482b8d4"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "equals",
+       "descriptor": "(Ljava/lang/Object;)Z",
+       "digest": "9af583cec6416512cad58630bf9658d7542a93681303637ab6c5ff064f8ff690"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "canEqual",
+       "descriptor": "(Ljava/lang/Object;)Z",
+       "digest": "b76cc4f649e52a0ad213c61af22c2c144581c3bbef201258475f08546c7aa419"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "hashCode",
+       "descriptor": "()I",
+       "digest": "71b3dc04e5d712cf69edc6b62f355a5757204942071afb91c1bdf9d978d74697"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "getVisitor",
+       "descriptor": "()Lorg/openrewrite/TreeVisitor;",
+       "digest": "ee97df92d64a88f2167c7b76b4ab6e0941ed566dbf9370b012a5ad4165e3d54b"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "access$000",
+       "descriptor": "()Ljava/util/Comparator;",
+       "digest": "ffec63364319ff237a85bb4c16d0c907a772ac262aa34402a1276fc20d699926"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "lambda$static$0",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$Annotation;)Ljava/lang/Integer;",
+       "digest": "5ba204ef497619bced655a2df36e8f1a271ebba9ddc032f59727e24da40c3ec2"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations",
+       "name": "<clinit>",
+       "descriptor": "()V",
+       "digest": "a023d1b9853cb6c3522923c9fea8461f27fd925e107f93968223d9e8417fc202"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "<init>",
+       "descriptor": "(Lorg/openrewrite/staticanalysis/ReorderAnnotations;)V",
+       "digest": "b2bda38f5375e31a15d86385f4ab7a46657a5b3e409387e989979657ee7381ac"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "visitClassDeclaration",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$ClassDeclaration;Lorg/openrewrite/ExecutionContext;)Lorg/openrewrite/java/tree/J$ClassDeclaration;",
+       "digest": "e9b99b0be9e1c42645bf4db4473651d1c896843578f89e061d0dc7b45cd0d6b5"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "visitVariableDeclarations",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$VariableDeclarations;Lorg/openrewrite/ExecutionContext;)Lorg/openrewrite/java/tree/J$VariableDeclarations;",
+       "digest": "8bbdb528229193ad127a30b649691cb2ce33e353d1a6baa1e835751843a5ad82"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "visitMethodDeclaration",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$MethodDeclaration;Lorg/openrewrite/ExecutionContext;)Lorg/openrewrite/java/tree/J$MethodDeclaration;",
+       "digest": "27324952057700054e929aad1ecb8dd69f25151713d5fc2526d0a58888b8ba60"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "sort",
+       "descriptor": "(Ljava/util/List;)Ljava/util/List;",
+       "digest": "2d02ca6402efb64236b1d664b6b512c8cfcd840b4f34a84578e90e7fdb56f0db"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "visitVariableDeclarations",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$VariableDeclarations;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J$VariableDeclarations;",
+       "digest": "434e573f4c8b471289dace1bc65ec8798925f26833e98aa6d806db91671b8230"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "visitMethodDeclaration",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$MethodDeclaration;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J$MethodDeclaration;",
+       "digest": "19dab855317da1f44f95e453a4fc6b6ec09a525d2c1d1ca4fd9e569b7604c6d4"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "visitClassDeclaration",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$ClassDeclaration;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J$ClassDeclaration;",
+       "digest": "21db87e7bd569929bc651f8a889bd35e6eecb469812dc4fb83078f8121885e43"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "visitVariableDeclarations",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$VariableDeclarations;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J;",
+       "digest": "bccb488ee381198890a9a2c1660d360bcc1ac0369da4b009e4684cb1f1860b86"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "visitMethodDeclaration",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$MethodDeclaration;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J;",
+       "digest": "ffa6479325306c5fad35416d32aefb830bbed6453234d0133846e0e36512a25e"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "visitClassDeclaration",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$ClassDeclaration;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J;",
+       "digest": "a78f87f8d36d25072b958b84894e319a8d784d5eea8d48bdd953bdcf3a31fe91"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ReorderAnnotations$1",
+       "name": "lambda$sort$0",
+       "descriptor": "(Ljava/util/List;Ljava/lang/Integer;Lorg/openrewrite/java/tree/J$Annotation;)Lorg/openrewrite/java/tree/J$Annotation;",
+       "digest": "f6c62065ad8a2cdf6670086b8fa0b74772a2e2742a649ded45fdf399052baeb9"
+      }
+     ]
+    }
+   },
+   "witnesses": [
+    {
+     "test": "ReorderAnnotationsTest.reordersMethodAnnotations",
+     "result": "proved",
+     "anchor": {
+      "jdk": "25.0.2+10-69",
+      "classPath": [
+       "com.google.guava:guava:local-input"
+      ]
+     },
+     "bodies": [
+      "A.<init>()V",
+      "A.explicitImplementationClassInApi()V"
+     ],
+     "claimsCheckedAsTheirTerms": 0,
+     "before": [
+      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    @Test\n    @ExpectedToFail\n    void explicitImplementationClassInApi() {\n    }\n}\n"
+     ],
+     "after": [
+      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    @ExpectedToFail\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    @Test\n    void explicitImplementationClassInApi() {\n    }\n}\n"
+     ]
+    },
+    {
+     "test": "ReorderAnnotationsTest.reordersClassAnnotations",
+     "result": "proved",
+     "anchor": {
+      "jdk": "25.0.2+10-69",
+      "classPath": [
+       "com.google.guava:guava:local-input"
+      ]
+     },
+     "bodies": [
+      "A.<init>()V",
+      "java/lang/Object.<init>()V"
+     ],
+     "claimsCheckedAsTheirTerms": 0,
+     "before": [
+      "import org.junit.jupiter.api.Disabled;\n\n@SuppressWarnings(\"all\")\n@Disabled\nclass A {\n}\n"
+     ],
+     "after": [
+      "import org.junit.jupiter.api.Disabled;\n\n@Disabled\n@SuppressWarnings(\"all\")\nclass A {\n}\n"
+     ]
+    },
+    {
+     "test": "ReorderAnnotationsTest.reordersFieldAnnotations",
+     "result": "proved",
+     "anchor": {
+      "jdk": "25.0.2+10-69",
+      "classPath": [
+       "com.google.guava:guava:local-input"
+      ]
+     },
+     "bodies": [
+      "A.<init>()V",
+      "java/lang/Object.<init>()V"
+     ],
+     "claimsCheckedAsTheirTerms": 0,
+     "before": [
+      "class A {\n    @SuppressWarnings(\"all\")\n    @Deprecated\n    String field;\n}\n"
+     ],
+     "after": [
+      "class A {\n    @Deprecated\n    @SuppressWarnings(\"all\")\n    String field;\n}\n"
+     ]
+    },
+    {
+     "test": "ReorderAnnotationsTest.withComments",
+     "result": "proved",
+     "anchor": {
+      "jdk": "25.0.2+10-69",
+      "classPath": [
+       "com.google.guava:guava:local-input"
+      ]
+     },
+     "bodies": [
+      "A.<init>()V",
+      "A.explicitImplementationClassInApi()V"
+     ],
+     "claimsCheckedAsTheirTerms": 0,
+     "before": [
+      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    // Before first\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    // Before second\n    @Test\n    // Before third\n    @ExpectedToFail\n    // Before method\n    void explicitImplementationClassInApi() {\n    }\n}\n"
+     ],
+     "after": [
+      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    // Before first\n    @ExpectedToFail\n    // Before second\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    // Before third\n    @Test\n    // Before method\n    void explicitImplementationClassInApi() {\n    }\n}\n"
+     ]
+    },
+    {
+     "test": "ReorderAnnotationsTest.typeAnnotationsLast",
+     "result": "proved",
+     "anchor": {
+      "jdk": "25.0.2+10-69",
+      "classPath": [
+       "com.google.guava:guava:local-input"
+      ]
+     },
+     "bodies": [
+      "A.<init>()V",
+      "A.typeAnnotationsShould()Ljava/lang/Object;"
+     ],
+     "claimsCheckedAsTheirTerms": 0,
+     "before": [
+      "import org.jspecify.annotations.Nullable;\nclass A {\n    @Nullable\n    @SuppressWarnings(\"all\")\n    Object typeAnnotationsShould() {\n        return null;\n    }\n}\n"
+     ],
+     "after": [
+      "import org.jspecify.annotations.Nullable;\nclass A {\n    @SuppressWarnings(\"all\")\n    @Nullable\n    Object typeAnnotationsShould() {\n        return null;\n    }\n}\n"
+     ]
+    }
+   ],
+   "links": []
+  },
+  "provenance": {
+   "wantedBy": "org.openrewrite.staticanalysis.ReorderAnnotations",
+   "package": "org.openrewrite.recipe:rewrite-static-analysis",
+   "madeAgainst": "2.101.0"
+  }
+ }
+}
