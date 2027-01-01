@@ -76,6 +76,39 @@ class CatchClauseOnlyRethrowsTest implements RewriteTest {
     }
 
     @Test
+    void removeRethrowOfCodeThatThrows() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  int foo(int[] values, int index, int divisor) {
+                      try {
+                          return values[index] / divisor;
+                      } catch (ArithmeticException e) {
+                          throw e;
+                      } catch (ArrayIndexOutOfBoundsException e) {
+                          return -1;
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  int foo(int[] values, int index, int divisor) {
+                      try {
+                          return values[index] / divisor;
+                      } catch (ArrayIndexOutOfBoundsException e) {
+                          return -1;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void preserveUnnamedCatchThrowingOuterVariable() {
         ExecutionContext ctx = new InMemoryExecutionContext();
         var parsed = (J.CompilationUnit) JavaParser.fromJavaVersion().build().parse(ctx,
