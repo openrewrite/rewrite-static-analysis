@@ -88,6 +88,13 @@ public class RemoveRedundantTypeCast extends Recipe {
                     return visited;
                 }
 
+                // `null` and a primitive have no members, so `((String) null).length()` and `((Integer) 3).toString()`
+                // need the cast.
+                if (castFrom instanceof JavaType.Primitive && castFrom != JavaType.Primitive.String &&
+                        isReceiver(parentTreeCursor.getValue(), typeCast)) {
+                    return visited;
+                }
+
                 Cursor parent = getCursor().dropParentUntil(is -> is instanceof J.VariableDeclarations ||
                                                                   is instanceof J.Lambda ||
                                                                   is instanceof J.Return ||
@@ -115,7 +122,7 @@ public class RemoveRedundantTypeCast extends Recipe {
                     // `null` is applicable to every reference parameter, so a cast on `null` is what picks
                     // the overload. `hasMethodOverloading` only sees the declaring type, which misses
                     // overloads inherited from a supertype or declared on the receiver's own type.
-                    if (J.Literal.isLiteralValue(typeCast.getExpression(), null) &&
+                    if (J.Literal.isLiteralValue(typeCast.getExpression().unwrap(), null) &&
                             selectsOverload(methodCall, methodType, typeCast)) {
                         return visited;
                     }
@@ -164,7 +171,7 @@ public class RemoveRedundantTypeCast extends Recipe {
                                 if (i == methodType.getParameterTypes().size() - 1 &&
                                         i == arguments.size() - 1 &&
                                         methodType.getParameterTypes().get(i) instanceof JavaType.Array &&
-                                        (J.Literal.isLiteralValue(typeCast.getExpression(), null) ||
+                                        (J.Literal.isLiteralValue(typeCast.getExpression().unwrap(), null) ||
                                                 typeCast.getExpression().getType() instanceof JavaType.Array &&
                                                         !(castType instanceof JavaType.Array))) {
                                     return visited;
@@ -256,6 +263,13 @@ public class RemoveRedundantTypeCast extends Recipe {
                     return parentheses.getTree().withPrefix(parentheses.getPrefix());
                 }
                 return parentheses;
+            }
+
+            private boolean isReceiver(J parent, J.TypeCast typeCast) {
+                Expression receiver = parent instanceof J.MethodInvocation ? ((J.MethodInvocation) parent).getSelect() :
+                        parent instanceof J.FieldAccess ? ((J.FieldAccess) parent).getTarget() :
+                                parent instanceof J.MemberReference ? ((J.MemberReference) parent).getContaining() : null;
+                return receiver != null && receiver.unwrap() == typeCast;
             }
 
             /// Signature-polymorphic methods (JLS 15.12.3) take their return type from the enclosing cast, so removing it breaks compilation.

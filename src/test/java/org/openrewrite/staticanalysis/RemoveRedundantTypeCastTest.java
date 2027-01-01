@@ -1516,4 +1516,50 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
             }.visit(sourceFile, 0);
         }
     }
+
+    @Test
+    void keepCastThatGivesNullOrAPrimitiveItsMembers() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.function.Supplier;
+
+              class Test {
+                  int nullLength() {
+                      return ((String) null).length();
+                  }
+
+                  String text(int i) {
+                      return ((Integer) 3).toString() + ((Integer) i).toString();
+                  }
+
+                  Supplier<String> reference(int i) {
+                      return ((Integer) i)::toString;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepCastOnNullInParenthesesForVarargs() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int count(Object... values) {
+                      return values.length;
+                  }
+
+                  int one() {
+                      return count((Object) (null));
+                  }
+              }
+              """
+          )
+        );
+    }
 }
