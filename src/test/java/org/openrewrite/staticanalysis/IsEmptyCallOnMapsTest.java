@@ -131,6 +131,31 @@ class IsEmptyCallOnMapsTest implements RewriteTest {
     }
 
     @Test
+    void retainSizeOfTheSuperclass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.AbstractMap;
+              import java.util.Set;
+
+              class A extends AbstractMap<String, String> {
+                  @Override
+                  public int size() {
+                      return super.size() == 0 ? -1 : super.size();
+                  }
+
+                  @Override
+                  public Set<Entry<String, String>> entrySet() {
+                      return Set.of();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void comparisonWithOne() {
         rewriteRun(
           //language=java
