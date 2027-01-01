@@ -465,6 +465,71 @@ class ExplicitThisTest implements RewriteTest {
     }
 
     @Test
+    void argumentsOfAnAnonymousClassBelongToTheEnclosingClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  int x;
+
+                  A(int x) {
+                      this.x = x;
+                  }
+
+                  int y() {
+                      return x;
+                  }
+
+                  class Inner {
+                      A field() {
+                          return new A(x) {
+                              int read() {
+                                  return x;
+                              }
+                          };
+                      }
+
+                      A method() {
+                          return new A(y()) {
+                          };
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  int x;
+
+                  A(int x) {
+                      this.x = x;
+                  }
+
+                  int y() {
+                      return this.x;
+                  }
+
+                  class Inner {
+                      A field() {
+                          return new A(A.this.x) {
+                              int read() {
+                                  return this.x;
+                              }
+                          };
+                      }
+
+                      A method() {
+                          return new A(A.this.y()) {
+                          };
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void unchangedWhenAlreadyQualified() {
         rewriteRun(
           //language=java

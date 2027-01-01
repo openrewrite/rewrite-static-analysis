@@ -184,10 +184,14 @@ public class ExplicitThis extends Recipe {
             }
 
             private ExplicitThis.@Nullable ClassContext getCurrentClassContext() {
-                Cursor currentCursor = getCursor().dropParentUntil(p ->
-                        p instanceof J.ClassDeclaration ||
-                                (p instanceof J.NewClass && ((J.NewClass) p).getBody() != null) ||
-                                p == Cursor.ROOT_VALUE);
+                Cursor currentCursor = getCursor();
+                Object child;
+                do {
+                    child = currentCursor.getValue();
+                    currentCursor = currentCursor.getParentOrThrow();
+                } while (!(currentCursor.getValue() instanceof J.ClassDeclaration ||
+                           isBodyOfAnonymousClass(child, currentCursor.getValue()) ||
+                           currentCursor.isRoot()));
 
                 if (currentCursor.getValue() instanceof J.ClassDeclaration) {
                     J.ClassDeclaration currentClass = currentCursor.getValue();
@@ -207,6 +211,13 @@ public class ExplicitThis extends Recipe {
                     return new ClassContext((JavaType.FullyQualified) type, true);
                 }
                 return null;
+            }
+
+            /**
+             * The arguments of {@code new A(x) { }} belong to the enclosing class, and only the body to the anonymous one.
+             */
+            private boolean isBodyOfAnonymousClass(@Nullable Object child, Object parent) {
+                return parent instanceof J.NewClass && child instanceof J.Block && ((J.NewClass) parent).getBody() == child;
             }
 
             private @Nullable Expression createQualifiedThisExpression(
@@ -237,13 +248,14 @@ public class ExplicitThis extends Recipe {
 
             private JavaType.@Nullable FullyQualified findNearestEnclosingTypeAssignableTo(JavaType.FullyQualified targetType) {
                 boolean skippedCurrent = false;
+                Object child = null;
                 Cursor c = getCursor();
                 while (c != null) {
                     Object value = c.getValue();
                     JavaType.FullyQualified type = null;
                     if (value instanceof J.ClassDeclaration) {
                         type = ((J.ClassDeclaration) value).getType();
-                    } else if (value instanceof J.NewClass && ((J.NewClass) value).getBody() != null) {
+                    } else if (isBodyOfAnonymousClass(child, value)) {
                         JavaType t = ((J.NewClass) value).getType();
                         if (t instanceof JavaType.FullyQualified) {
                             type = (JavaType.FullyQualified) t;
@@ -256,6 +268,7 @@ public class ExplicitThis extends Recipe {
                             return type;
                         }
                     }
+                    child = value;
                     c = c.getParent();
                 }
                 return null;
