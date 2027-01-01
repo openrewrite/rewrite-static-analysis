@@ -17,27 +17,39 @@ package org.openrewrite.staticanalysis;
 
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
+import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
+import org.openrewrite.groovy.tree.G;
+import org.openrewrite.internal.ReflectionUtils;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
+import org.openrewrite.java.search.SemanticallyEqual;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.TypeUtils;
 
 import java.nio.charset.Charset;
 import java.nio.charset.IllegalCharsetNameException;
 import java.nio.charset.StandardCharsets;
 import java.nio.charset.UnsupportedCharsetException;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.util.Collections.singleton;
 
 public class UseStandardCharset extends Recipe {
+    private static final boolean GROOVY_AVAILABLE = ReflectionUtils.isClassAvailable("org.openrewrite.groovy.tree.G");
     private static final MethodMatcher CHARSET_FOR_NAME = new MethodMatcher("java.nio.charset.Charset forName(java.lang.String)");
 
     @Getter
@@ -61,7 +73,8 @@ public class UseStandardCharset extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
-                if (CHARSET_FOR_NAME.matches(m) && !StatementRemoval.needsStatementExpression(getCursor())) {
+                if (CHARSET_FOR_NAME.matches(m) && !StatementRemoval.needsStatementExpression(getCursor()) &&
+                    canDiscardSelect(m.getSelect(), getCursor())) {
                     Expression charsetName = m.getArguments().get(0);
                     if (!(charsetName instanceof J.Literal)) {
                         return m;
@@ -79,6 +92,120 @@ public class UseStandardCharset extends Recipe {
                 return m;
             }
         });
+    }
+
+    private static boolean canDiscardSelect(@Nullable Expression select, Cursor cursor) {
+        if (select == null) {
+            return true;
+        }
+        Expression value = select.unwrap();
+        // Groovy value qualifiers can call property getters or throw when the receiver is null.
+        if (GROOVY_AVAILABLE && cursor.firstEnclosing(G.CompilationUnit.class) != null && !isGroovyTypeOrThis(value) &&
+            !isStandardCharsetConstant(value) && !isGroovyNonNullLocal(value, cursor)) {
+            return false;
+        }
+        if (cursor.firstEnclosing(J.CompilationUnit.class) != null) {
+            while (value instanceof J.TypeCast && value.getType() != null &&
+                   TypeUtils.isOfType(value.getType(), ((J.TypeCast) value).getExpression().getType())) {
+                value = ((J.TypeCast) value).getExpression().unwrap();
+            }
+        }
+        if (SideEffects.mayHaveSideEffects(value) || SideEffects.mayThrow(value)) {
+            return false;
+        }
+        String initializedOwner = currentClassName(cursor);
+        AtomicBoolean observableRead = new AtomicBoolean();
+        new JavaIsoVisitor<AtomicBoolean>() {
+            @Override
+            public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                JavaType.Variable field = identifier.getFieldType();
+                if (field != null) {
+                    JavaType.FullyQualified owner = TypeUtils.asFullyQualified(field.getOwner());
+                    if (field.hasFlags(Flag.Volatile) || field.hasFlags(Flag.Static) &&
+                        (owner == null || !owner.getFullyQualifiedName().equals(initializedOwner) &&
+                         !"java.nio.charset.StandardCharsets".equals(owner.getFullyQualifiedName()))) {
+                        found.set(true);
+                    }
+                }
+                return super.visitIdentifier(identifier, found);
+            }
+        }.visit(value, observableRead);
+        return !observableRead.get();
+    }
+
+    private static boolean isGroovyTypeOrThis(Expression select) {
+        if (select instanceof J.Identifier) {
+            J.Identifier identifier = (J.Identifier) select;
+            return identifier.getFieldType() == null;
+        }
+        return select instanceof J.FieldAccess && ((J.FieldAccess) select).getName().getFieldType() == null;
+    }
+
+    private static boolean isGroovyNonNullLocal(Expression select, Cursor cursor) {
+        if (!(select instanceof J.Identifier)) {
+            return false;
+        }
+        J.Identifier identifier = (J.Identifier) select;
+        JavaType.Variable variable = identifier.getFieldType();
+        J.MethodDeclaration method = cursor.firstEnclosing(J.MethodDeclaration.class);
+        if (variable == null || !(variable.getOwner() instanceof JavaType.Method) ||
+            method == null || method.getBody() == null ||
+            !VariableReferences.findLhsReferences(method.getBody(), identifier).isEmpty()) {
+            return false;
+        }
+        List<Expression> initializers = new ArrayList<>();
+        new JavaIsoVisitor<List<Expression>>() {
+            @Override
+            public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable named,
+                                                                      List<Expression> found) {
+                if (SemanticallyEqual.areEqual(named.getName(), identifier) && named.getInitializer() != null) {
+                    found.add(named.getInitializer().unwrap());
+                }
+                return super.visitVariable(named, found);
+            }
+        }.visit(method.getBody(), initializers);
+        if (initializers.size() != 1) {
+            return false;
+        }
+        Expression initializer = initializers.get(0);
+        if (!TypeUtils.isAssignableTo("java.nio.charset.Charset", initializer.getType())) {
+            return false;
+        }
+        if (initializer instanceof J.NewClass || initializer instanceof J.Identifier &&
+            "this".equals(((J.Identifier) initializer).getSimpleName())) {
+            return true;
+        }
+        return isStandardCharsetConstant(initializer);
+    }
+
+    private static boolean isStandardCharsetConstant(Expression value) {
+        JavaType.Variable field = value instanceof J.FieldAccess ?
+                ((J.FieldAccess) value).getName().getFieldType() :
+                value instanceof J.Identifier ? ((J.Identifier) value).getFieldType() : null;
+        JavaType.FullyQualified owner = field == null ? null : TypeUtils.asFullyQualified(field.getOwner());
+        return owner != null && "java.nio.charset.StandardCharsets".equals(owner.getFullyQualifiedName()) &&
+               field.hasFlags(Flag.Static) && field.hasFlags(Flag.Final);
+    }
+
+    private static @Nullable String currentClassName(Cursor cursor) {
+        Object child = null;
+        for (Cursor current = cursor; current != null; current = current.getParent()) {
+            Object tree = current.getValue();
+            JavaType.FullyQualified type;
+            if (tree instanceof J.ClassDeclaration) {
+                type = ((J.ClassDeclaration) tree).getType();
+            } else if (tree instanceof J.NewClass && ((J.NewClass) tree).getBody() != null &&
+                       ((J.NewClass) tree).getBody() == child) {
+                type = TypeUtils.asFullyQualified(((J.NewClass) tree).getType());
+            } else {
+                if (tree instanceof J) {
+                    child = tree;
+                }
+                continue;
+            }
+            return type == null ? null : type.getFullyQualifiedName();
+        }
+        return null;
     }
 
     /**

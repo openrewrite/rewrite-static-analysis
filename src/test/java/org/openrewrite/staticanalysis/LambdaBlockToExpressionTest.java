@@ -400,6 +400,56 @@ class LambdaBlockToExpressionTest implements RewriteTest {
         }
 
         @Test
+        void noChangeIfInheritingClassDeclaresTheOverload() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Supplier;
+
+                  class A {
+                      String aMethod(Runnable runnable) {
+                          return "runnable";
+                      }
+
+                      static int f() {
+                          return 1;
+                      }
+
+                      A anonymous() {
+                          return new A() {
+                              String aMethod(Supplier<Integer> supplier) {
+                                  return "supplier";
+                              }
+
+                              String test() {
+                                  return aMethod(() -> { f(); });
+                              }
+                          };
+                      }
+                  }
+
+                  class B extends A {
+                      String aMethod(Supplier<Integer> supplier) {
+                          return "supplier";
+                      }
+
+                      String test() {
+                          return aMethod(() -> { f(); });
+                      }
+
+                      class Inner {
+                          String test() {
+                              return aMethod(() -> { f(); });
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void noChangeIfLambdaBlockWithVarargsOverload() {
             //language=java
             rewriteRun(

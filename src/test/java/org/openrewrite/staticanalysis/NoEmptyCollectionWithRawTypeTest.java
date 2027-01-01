@@ -254,4 +254,29 @@ class NoEmptyCollectionWithRawTypeTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void keepReceiverOfACall() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.Collections;
+              import java.util.Iterator;
+
+              import static java.util.Collections.EMPTY_MAP;
+
+              class Test {
+                  Iterator<String> names() {
+                      return Collections.EMPTY_LIST.iterator();
+                  }
+
+                  Iterator<String> keys() {
+                      return (EMPTY_MAP).keySet().iterator();
+                  }
+              }
+              """
+          )
+        );
+    }
 }
