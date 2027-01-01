@@ -465,6 +465,67 @@ class ExplicitThisTest implements RewriteTest {
     }
 
     @Test
+    void qualifyWithTheSourceNameOfALocalClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void method() {
+                      class Local {
+                          int value;
+
+                          class Inner {
+                              int read() {
+                                  return value;
+                              }
+                          }
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  void method() {
+                      class Local {
+                          int value;
+
+                          class Inner {
+                              int read() {
+                                  return Local.this.value;
+                              }
+                          }
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotQualifyWithAnAnonymousClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  Object object = new Object() {
+                      int value;
+
+                      class Inner {
+                          int read() {
+                              return value;
+                          }
+                      }
+                  };
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void unchangedWhenAlreadyQualified() {
         rewriteRun(
           //language=java
