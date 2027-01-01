@@ -52,13 +52,20 @@ public class WriteOctalValuesAsDecimal extends Recipe {
             public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
                 String src = literal.getValueSource();
                 if (src != null && literal.getValue() != null && OCTAL_LITERAL.matcher(src).matches() &&
-                        !isGoFileMode(literal, getCursor())) {
+                        !isNegative(literal.getValue()) && !isGoFileMode(literal, getCursor())) {
                     String suffix = src.endsWith("l") || src.endsWith("L") ? src.substring(src.length() - 1) : "";
                     return literal.withValueSource(literal.getValue() + suffix);
                 }
                 return super.visitLiteral(literal, ctx);
             }
         });
+    }
+
+    /**
+     * `037777777777` is the int -1. As a decimal it is no longer one literal, and `a-037777777777` would become `a--1`.
+     */
+    private static boolean isNegative(Object value) {
+        return value instanceof Number && ((Number) value).longValue() < 0;
     }
 
     private static boolean isGoFileMode(J.Literal literal, Cursor cursor) {

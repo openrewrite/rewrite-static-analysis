@@ -152,6 +152,26 @@ class WriteOctalValuesAsDecimalTest implements RewriteTest {
     class NoChange {
 
         @Test
+        void doNotChangeNegativeValues() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int test(int a) {
+                          return a-037777777777;
+                      }
+
+                      int one = -037777777777;
+                      Object boxed = (Object) 037777777777;
+                      long l = -01777777777777777777777L;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void doNotChangeFloatingPointWithLeadingZero() {
             rewriteRun(
               //language=java
