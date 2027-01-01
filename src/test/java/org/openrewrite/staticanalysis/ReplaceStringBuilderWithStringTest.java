@@ -393,6 +393,96 @@ class ReplaceStringBuilderWithStringTest implements RewriteTest {
     }
 
     @Test
+    void parenthesizeFirstOperand() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  String ternary(boolean c, String b) {
+                      return new StringBuilder().append(c ? "a" : "b").append("x").append(b).toString();
+                  }
+
+                  String assignment(String s, String b) {
+                      return new StringBuilder().append(s = "a").append("x").append(b).toString();
+                  }
+
+                  String compoundAssignment(String s, String b) {
+                      return new StringBuilder().append(s += "a").append("x").append(b).toString();
+                  }
+              }
+              """,
+            """
+              class A {
+                  String ternary(boolean c, String b) {
+                      return (c ? "a" : "b") + "x" + b;
+                  }
+
+                  String assignment(String s, String b) {
+                      return (s = "a") + "x" + b;
+                  }
+
+                  String compoundAssignment(String s, String b) {
+                      return (s += "a") + "x" + b;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void parenthesizeOperandOfCastAndMethodReference() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.function.IntSupplier;
+
+              class A {
+                  static String f(Object o) {
+                      return "object";
+                  }
+
+                  static String f(String s) {
+                      return "string";
+                  }
+
+                  String cast(String s) {
+                      return f((Object) new StringBuilder("a").append(s).toString());
+                  }
+
+                  IntSupplier reference(String s) {
+                      return new StringBuilder("a").append(s).toString()::length;
+                  }
+              }
+              """,
+            """
+              import java.util.function.IntSupplier;
+
+              class A {
+                  static String f(Object o) {
+                      return "object";
+                  }
+
+                  static String f(String s) {
+                      return "string";
+                  }
+
+                  String cast(String s) {
+                      return f((Object) ("a" + s));
+                  }
+
+                  IntSupplier reference(String s) {
+                      return ("a" + s)::length;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void charArrayAppendKeepsCharacterRendering() {
         rewriteRun(
           //language=java

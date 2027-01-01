@@ -108,8 +108,8 @@ public class ReplaceStringBuilderWithString extends Recipe {
                         additive = additive.withPrefix(method.getPrefix());
                     }
 
-                    if (isAMethodSelect(method) && !(additive instanceof J.NewClass)) {
-                        additive = new J.Parentheses<>(randomId(), Space.EMPTY, Markers.EMPTY, JRightPadded.build(additive));
+                    if (bindsTighterThanAddition(method) && !(additive instanceof J.NewClass)) {
+                        additive = new J.Parentheses<>(randomId(), additive.getPrefix(), Markers.EMPTY, JRightPadded.build(additive.withPrefix(Space.EMPTY)));
                     }
 
                     return additive;
@@ -175,13 +175,21 @@ public class ReplaceStringBuilderWithString extends Recipe {
                 return false;
             }
 
-            // Check if a method call is a "select" of another method call
-            private boolean isAMethodSelect(J.MethodInvocation method) {
-                Cursor parent = getCursor().getParent(2); // 2 means skip right padded cursor
-                if (parent == null || !(parent.getValue() instanceof J.MethodInvocation)) {
-                    return false;
-                }
-                return ((J.MethodInvocation) parent.getValue()).getSelect() == method;
+            // `"a" + b` needs parentheses in `("a" + b).trim()`, `(Object) ("a" + b)` and `("a" + b)::length`
+            private boolean bindsTighterThanAddition(J.MethodInvocation method) {
+                Object parent = getCursor().getParentTreeCursor().getValue();
+                return parent instanceof J.MethodInvocation && ((J.MethodInvocation) parent).getSelect() == method ||
+                       parent instanceof J.FieldAccess && ((J.FieldAccess) parent).getTarget() == method ||
+                       parent instanceof J.ArrayAccess && ((J.ArrayAccess) parent).getIndexed() == method ||
+                       parent instanceof J.MemberReference ||
+                       parent instanceof J.TypeCast;
+            }
+
+            // `c ? "a" : "b" + "x"` adds "x" to "b" alone
+            private boolean bindsLooserThanAddition(Expression expression) {
+                return expression instanceof J.Ternary ||
+                       expression instanceof J.Assignment ||
+                       expression instanceof J.AssignmentOperation;
             }
 
             private J.@Nullable Literal toStringLiteral(J.Literal input) {
@@ -225,6 +233,9 @@ public class ReplaceStringBuilderWithString extends Recipe {
                             }
                             return JavaTemplate.apply("String.valueOf(#{any()})", getCursor(), method.getCoordinates().replace(), arg.withPrefix(Space.EMPTY))
                                     .withPrefix(arg.getPrefix());
+                        }
+                        if (bindsLooserThanAddition(arg)) {
+                            return new J.Parentheses<>(randomId(), arg.getPrefix(), Markers.EMPTY, JRightPadded.build(arg.withPrefix(Space.EMPTY)));
                         }
                     } else if (!(arg instanceof J.Identifier || arg instanceof J.Literal || arg instanceof J.MethodInvocation)) {
                         return new J.Parentheses<>(randomId(), arg.getPrefix(), Markers.EMPTY, JRightPadded.build(arg.withPrefix(Space.EMPTY)));
