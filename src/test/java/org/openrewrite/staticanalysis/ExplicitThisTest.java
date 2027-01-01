@@ -465,6 +465,94 @@ class ExplicitThisTest implements RewriteTest {
     }
 
     @Test
+    void qualifyWithTheSourceNameOfALocalClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void method() {
+                      class Local {
+                          int value;
+
+                          class Inner {
+                              int read() {
+                                  return value;
+                              }
+                          }
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  void method() {
+                      class Local {
+                          int value;
+
+                          class Inner {
+                              int read() {
+                                  return Local.this.value;
+                              }
+                          }
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotQualifyWithAnAnonymousClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  Object object = new Object() {
+                      int value;
+
+                      class Inner {
+                          int read() {
+                              return value;
+                          }
+                      }
+                  };
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void unchangedWhenAlreadyQualified() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.function.Consumer;
+
+              class Test {
+                  private String field;
+                  private static String staticField;
+
+                  void instanceMethod(String parameter) {
+                      this.field = "already has this";
+                      String localVariable = parameter;
+                      String result = parameter + localVariable;
+                  }
+
+                  static void staticMethod() {
+                      staticField = "static context";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void argumentsOfAnAnonymousClassBelongToTheEnclosingClass() {
         rewriteRun(
           //language=java
@@ -522,33 +610,6 @@ class ExplicitThisTest implements RewriteTest {
                           return new A(A.this.y()) {
                           };
                       }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void unchangedWhenAlreadyQualified() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.function.Consumer;
-
-              class Test {
-                  private String field;
-                  private static String staticField;
-
-                  void instanceMethod(String parameter) {
-                      this.field = "already has this";
-                      String localVariable = parameter;
-                      String result = parameter + localVariable;
-                  }
-
-                  static void staticMethod() {
-                      staticField = "static context";
                   }
               }
               """

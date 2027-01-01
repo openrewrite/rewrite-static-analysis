@@ -137,6 +137,25 @@ class IsEmptyCallOnCollectionsTest implements RewriteTest {
     }
 
     @Test
+    void retainSizeOfTheSuperclass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.LinkedList;
+
+              class A extends LinkedList<String> {
+                  @Override
+                  public int size() {
+                      return super.size() == 0 ? -1 : super.size();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void comparisonWithOne() {
         rewriteRun(
           //language=java
