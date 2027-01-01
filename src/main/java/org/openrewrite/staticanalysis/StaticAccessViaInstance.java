@@ -54,7 +54,7 @@ public class StaticAccessViaInstance extends Recipe {
                     return fa;
                 }
                 JavaType.FullyQualified declaringType = TypeUtils.asFullyQualified(fieldType.getOwner());
-                if (declaringType == null || !isVisible(declaringType)) {
+                if (declaringType == null || !TypeAccess.isAccessible(declaringType, getCursor())) {
                     return fa;
                 }
                 maybeAddImport(declaringType.getFullyQualifiedName());
@@ -73,28 +73,11 @@ public class StaticAccessViaInstance extends Recipe {
                     return mi;
                 }
                 JavaType.FullyQualified declaringType = TypeUtils.asFullyQualified(methodType.getDeclaringType());
-                if (declaringType == null || !isVisible(declaringType)) {
+                if (declaringType == null || !TypeAccess.isAccessible(declaringType, getCursor())) {
                     return mi;
                 }
                 maybeAddImport(declaringType.getFullyQualifiedName());
                 return mi.withSelect(buildClassReference(select, declaringType));
-            }
-
-            /**
-             * A public class can inherit a static member from a class that only its own package can name.
-             */
-            private boolean isVisible(JavaType.FullyQualified type) {
-                JavaSourceFile sourceFile = getCursor().firstEnclosingOrThrow(JavaSourceFile.class);
-                String packageName = sourceFile.getPackageDeclaration() == null ? "" : sourceFile.getPackageDeclaration().getPackageName();
-                if (packageName.equals(type.getPackageName())) {
-                    return true;
-                }
-                for (JavaType.FullyQualified t = type; t != null; t = t.getOwningClass()) {
-                    if (!t.hasFlags(Flag.Public)) {
-                        return false;
-                    }
-                }
-                return true;
             }
 
             private boolean isInstanceAccess(Expression select) {

@@ -212,7 +212,7 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
                     return aCatch;
                 }
                 for (JavaType.FullyQualified alternative : alternatives) {
-                    if (LOCAL_CLASS_NAME.matcher(alternative.getFullyQualifiedName()).find() || !isAccessible(alternative)) {
+                    if (LOCAL_CLASS_NAME.matcher(alternative.getFullyQualifiedName()).find() || !TypeAccess.isAccessible(alternative, getCursor())) {
                         // A local or anonymous class has no name to write, and a type of another package may not be visible
                         return aCatch;
                     }
@@ -387,28 +387,6 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
                 }.reduce(aCatch.getBody(), new AtomicBoolean(true), new Cursor(getCursor(), aCatch)).get();
             }
 
-            private boolean isAccessible(JavaType.FullyQualified type) {
-                // A private type is visible in the whole top-level class it is declared in
-                J.ClassDeclaration enclosingTopLevel = null;
-                for (Cursor c = getCursor(); c != null; c = c.getParent()) {
-                    if (c.getValue() instanceof J.ClassDeclaration) {
-                        enclosingTopLevel = c.getValue();
-                    }
-                }
-                if (enclosingTopLevel != null && enclosingTopLevel.getType() != null &&
-                    TypeUtils.isOfClassType(topLevel(type), enclosingTopLevel.getType().getFullyQualifiedName())) {
-                    return true;
-                }
-                J.CompilationUnit cu = getCursor().firstEnclosingOrThrow(J.CompilationUnit.class);
-                boolean samePackage = type.getPackageName().equals(packageName(cu));
-                for (JavaType.FullyQualified t = type; t != null; t = t.getOwningClass()) {
-                    if (!t.hasFlags(Flag.Public) && (!samePackage || t.hasFlags(Flag.Private))) {
-                        return false;
-                    }
-                }
-                return true;
-            }
-
             private J.Try.Catch withAlternatives(J.Try.Catch aCatch, List<JavaType.FullyQualified> alternatives) {
                 J.CompilationUnit cu = getCursor().firstEnclosingOrThrow(J.CompilationUnit.class);
                 Map<String, Set<String>> namesInUse = typeNamesInUse(cu, declaredTypes);
@@ -427,9 +405,9 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
                 // A nested type is written as `Outer.Inner`, importing `Outer`, so that is the type whose name must be free.
                 // First the types that need no import, so that one of them keeps its simple name in a clash.
                 List<JavaType.FullyQualified> importsLast = new ArrayList<>(alternatives);
-                importsLast.sort(Comparator.comparing(type -> !needsNoImport(cu, topLevel(type))));
+                importsLast.sort(Comparator.comparing(type -> !needsNoImport(cu, TypeAccess.topLevel(type))));
                 for (JavaType.FullyQualified type : importsLast) {
-                    JavaType.FullyQualified topLevel = topLevel(type);
+                    JavaType.FullyQualified topLevel = TypeAccess.topLevel(type);
                     if (isSimpleNameFree(topLevel, namesInUse, claimed)) {
                         maybeAddImport(topLevel.getFullyQualifiedName());
                         names.put(type, type.getClassName());
@@ -624,14 +602,6 @@ public class OnlyCatchDeclaredExceptions extends ScanningRecipe<OnlyCatchDeclare
 
     private static String simpleName(String fqn) {
         return fqn.substring(Math.max(fqn.lastIndexOf('.'), fqn.lastIndexOf('$')) + 1);
-    }
-
-    private static JavaType.FullyQualified topLevel(JavaType.FullyQualified type) {
-        JavaType.FullyQualified topLevel = type;
-        while (topLevel.getOwningClass() != null) {
-            topLevel = topLevel.getOwningClass();
-        }
-        return topLevel;
     }
 
     private static boolean needsNoImport(J.CompilationUnit cu, JavaType.FullyQualified type) {
