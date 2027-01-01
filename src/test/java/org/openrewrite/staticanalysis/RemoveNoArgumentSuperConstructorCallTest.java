@@ -265,4 +265,33 @@ class RemoveNoArgumentSuperConstructorCallTest implements RewriteTest {
             );
         }
     }
+
+    @Test
+    void lineCommentDoesNotTakeInTheClosingBrace() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  int n;
+
+                  A() { // Nothing to do
+                      super(); } void count() {
+                      n++;
+                  }
+              }
+              """,
+            """
+              class A {
+                  int n;
+
+                  A() { // Nothing to do
+                      } void count() {
+                      n++;
+                  }
+              }
+              """
+          )
+        );
+    }
 }
