@@ -232,7 +232,7 @@ public class ExplicitThis extends Recipe {
                 }
 
                 String simpleClassName = getSimpleClassName(targetType.getFullyQualifiedName());
-                return createOuterThisReference(targetType, simpleClassName);
+                return isAnonymousClassName(simpleClassName) ? null : createOuterThisReference(targetType, simpleClassName);
             }
 
             private JavaType.@Nullable FullyQualified findNearestEnclosingTypeAssignableTo(JavaType.FullyQualified targetType) {
@@ -302,7 +302,10 @@ public class ExplicitThis extends Recipe {
                 int lastDot = fullyQualifiedName.lastIndexOf('.');
                 int lastDollar = fullyQualifiedName.lastIndexOf('$');
                 int lastSeparator = Math.max(lastDot, lastDollar);
-                return lastSeparator >= 0 ? fullyQualifiedName.substring(lastSeparator + 1) : fullyQualifiedName;
+                String name = lastSeparator >= 0 ? fullyQualifiedName.substring(lastSeparator + 1) : fullyQualifiedName;
+                // the compiler names local classes 1Local, 2Local, ...
+                String localName = name.replaceFirst("^\\d+", "");
+                return localName.isEmpty() ? name : localName;
             }
 
             private boolean isAnonymousClassName(String simpleName) {
