@@ -280,8 +280,8 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                     if (methodType.getName().equals(maybeAmbiguous.getName()) &&
                         methodType.getParameterTypes().size() == maybeAmbiguous.getParameterTypes().size()) {
                         if (areMethodsAmbiguous(
-                                getSamCompatible(parameterType),
-                                getSamCompatible(parameterTypeAt(maybeAmbiguous, argumentIndex)))) {
+                                functionalMethodOf(parameterType),
+                                functionalMethodOf(parameterTypeAt(maybeAmbiguous, argumentIndex)))) {
                             count++;
                         }
                     }
@@ -291,6 +291,12 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                 }
 
                 return hasGenerics(lambda);
+            }
+
+            // An overload may take an interface that inherits its abstract method, as `UnaryOperator` does
+            private JavaType.@Nullable Method functionalMethodOf(@Nullable JavaType type) {
+                JavaType.FullyQualified fullyQualified = TypeUtils.asFullyQualified(type);
+                return fullyQualified == null ? null : functionalInterfaceMethod(fullyQualified);
             }
 
             private @Nullable JavaType parameterTypeAt(JavaType.Method methodType, int argumentIndex) {
