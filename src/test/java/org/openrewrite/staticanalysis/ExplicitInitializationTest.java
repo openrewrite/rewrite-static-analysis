@@ -245,6 +245,128 @@ class ExplicitInitializationTest implements RewriteTest {
     }
 
     @Test
+    void ignoreStaticFieldWrittenByEarlierConstruction() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Registry {
+                  static final Registry INSTANCE = new Registry();
+                  static int made = 0;
+
+                  Registry() {
+                      made++;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void ignoreFieldWrittenByOverrideThatSuperConstructorCalls() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Base {
+                  Base() {
+                      init();
+                  }
+
+                  void init() {
+                  }
+              }
+
+              class Test extends Base {
+                  int size = 0;
+                  Object last = null;
+
+                  @Override
+                  void init() {
+                      size = 42;
+                      remember();
+                  }
+
+                  void remember() {
+                      this.last = this;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void ignoreFieldWrittenByEarlierInitializer() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int first = fill();
+                  int second = 0;
+
+                  {
+                      third = true;
+                  }
+
+                  boolean third = false;
+
+                  int fill() {
+                      second = 7;
+                      return 1;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeWhereOnlyLaterCodeWritesTheField() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test extends Thread {
+                  static int made = 0;
+                  static final Test INSTANCE = new Test();
+                  final Runnable reset = () -> runs = 0;
+                  int runs = 0;
+
+                  Test() {
+                      made++;
+                  }
+
+                  @Override
+                  public void run() {
+                      runs++;
+                  }
+              }
+              """,
+            """
+              class Test extends Thread {
+                  static int made;
+                  static final Test INSTANCE = new Test();
+                  final Runnable reset = () -> runs = 0;
+                  int runs;
+
+                  Test() {
+                      made++;
+                  }
+
+                  @Override
+                  public void run() {
+                      runs++;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void ignoreVariablesInMethods() {
         rewriteRun(
           //language=java
