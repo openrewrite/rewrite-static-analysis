@@ -43,6 +43,7 @@ class ReplaceTextBlockWithStringTest implements RewriteTest {
             public class Test {
                 String str =
                         \"\"\"
+
                         \"\"\";
             }
             """,
@@ -189,6 +190,26 @@ class ReplaceTextBlockWithStringTest implements RewriteTest {
             }
             """
           ));
+    }
+
+    @Test
+    void empty() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  String str = \"\"\"
+                          \"\"\";
+              }
+              """,
+            """
+              class Test {
+                  String str = "";
+              }
+              """
+          )
+        );
     }
 
     @Test

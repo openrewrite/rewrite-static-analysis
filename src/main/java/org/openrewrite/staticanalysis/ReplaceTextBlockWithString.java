@@ -59,8 +59,7 @@ public class ReplaceTextBlockWithString extends Recipe {
                     literal.getValueSource().startsWith("\"\"\"")) {
                     String[] lines = ((String) literal.getValue()).split("\n", -1);
                     boolean lastLineIsEmpty = lines[lines.length - 1].isEmpty();
-                    int n = lastLineIsEmpty && lines.length == 1 ? 1 : lines.length - 1;
-                    for (int i = 0; i < n; i++) {
+                    for (int i = 0; i < lines.length - 1; i++) {
                         lines[i] += "\n";
                     }
                     int linesNumber = !lastLineIsEmpty || lines.length == 1 ? lines.length : lines.length - 1;
