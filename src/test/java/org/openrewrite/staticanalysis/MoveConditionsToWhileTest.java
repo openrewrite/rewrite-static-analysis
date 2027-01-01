@@ -442,5 +442,42 @@ class MoveConditionsToWhileTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void constantCondition() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      static final boolean DEBUG = false;
+                      static final int LEVEL = 3;
+
+                      int constant(int i) {
+                          while (true) {
+                              if (DEBUG || LEVEL > 4) {
+                                  break;
+                              }
+                              if (++i > 5) {
+                                  return i;
+                              }
+                          }
+                          return -1;
+                      }
+
+                      int literal(int i) {
+                          while (true) {
+                              if (false) break;
+                              if (++i > 5) {
+                                  return i;
+                              }
+                          }
+                          return -1;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
