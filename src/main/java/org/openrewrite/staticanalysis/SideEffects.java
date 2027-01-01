@@ -194,11 +194,11 @@ final class SideEffects {
                !TypeUtils.isString(type);
     }
 
-    private static boolean isFloatingPoint(@Nullable JavaType type) {
+    static boolean isFloatingPoint(@Nullable JavaType type) {
         return type == JavaType.Primitive.Double || type == JavaType.Primitive.Float;
     }
 
-    private static boolean isNonZeroLiteral(Expression expression) {
+    static boolean isNonZeroLiteral(Expression expression) {
         Expression unwrapped = expression.unwrap();
         if (!(unwrapped instanceof J.Literal)) {
             return false;
