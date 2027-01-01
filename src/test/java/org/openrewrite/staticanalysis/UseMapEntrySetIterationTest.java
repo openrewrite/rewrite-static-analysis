@@ -556,4 +556,59 @@ class UseMapEntrySetIterationTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void keepWhenTheValueTypeIsNotVisible() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              package a;
+
+              class Base {
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              package a;
+
+              import java.util.List;
+              import java.util.Map;
+
+              public class Derived extends Base {
+                  public static Map<String, Base> bases() {
+                      return Map.of();
+                  }
+
+                  public static Map<String, List<Base[]>> nested() {
+                      return Map.of();
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              package b;
+
+              import a.Derived;
+
+              class Test {
+                  void test() {
+                      var bases = Derived.bases();
+                      for (String key : bases.keySet()) {
+                          System.out.println(key + bases.get(key));
+                      }
+                      var nested = Derived.nested();
+                      for (String key : nested.keySet()) {
+                          System.out.println(key + nested.get(key));
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
 }

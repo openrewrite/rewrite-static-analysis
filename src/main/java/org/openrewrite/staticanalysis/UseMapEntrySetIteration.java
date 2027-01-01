@@ -113,6 +113,9 @@ public class UseMapEntrySetIteration extends Recipe {
                         if (reason == null && (keyText == null || valueText == null)) {
                             reason = "the key and value types could not be determined";
                         }
+                        if (reason == null && !(isAccessible(keyType, getCursor()) && isAccessible(valueType, getCursor()))) {
+                            reason = "the key or value type is not visible here";
+                        }
                         if (reason != null) {
                             insertRow(ctx, map, false, reason);
                             return loop;
@@ -252,6 +255,25 @@ public class UseMapEntrySetIteration extends Recipe {
         }
         String text = TypeUtils.toString(type).replace('$', '.');
         return text.contains("Unknown") ? null : text;
+    }
+
+    private static boolean isAccessible(@Nullable JavaType type, Cursor cursor) {
+        if (type instanceof JavaType.Array) {
+            return isAccessible(((JavaType.Array) type).getElemType(), cursor);
+        }
+        if (type instanceof JavaType.Parameterized) {
+            for (JavaType argument : ((JavaType.Parameterized) type).getTypeParameters()) {
+                if (!isAccessible(argument, cursor)) {
+                    return false;
+                }
+            }
+        }
+        if (type instanceof JavaType.GenericTypeVariable) {
+            // `T` has a name of its own, `? extends Base` has not
+            JavaType.GenericTypeVariable variable = (JavaType.GenericTypeVariable) type;
+            return !"?".equals(variable.getName()) || variable.getBounds().stream().allMatch(bound -> isAccessible(bound, cursor));
+        }
+        return !(type instanceof JavaType.FullyQualified) || TypeAccess.isAccessible((JavaType.FullyQualified) type, cursor);
     }
 
     /**
