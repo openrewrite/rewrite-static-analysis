@@ -96,7 +96,7 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
             updateCursor(l);
 
 
-            if (insideAnonymousInnerClass() || hasExplicitParametersAndWildcardTarget(l)) {
+            if (insideAnonymousInnerClass() || explicitParameterTypesAreNeeded(l)) {
                 return l;
             }
 
@@ -286,7 +286,7 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
             return l;
         }
 
-        private boolean hasExplicitParametersAndWildcardTarget(J.Lambda lambda) {
+        private boolean explicitParameterTypesAreNeeded(J.Lambda lambda) {
             boolean explicit = lambda.getParameters().getParameters().stream().anyMatch(parameter ->
                     parameter instanceof J.VariableDeclarations &&
                             ((J.VariableDeclarations) parameter).getTypeExpression() != null);
@@ -307,6 +307,13 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
                 int index = call.getArguments().indexOf(expression.getValue());
                 if (method != null && index >= 0 && !method.getParameterTypes().isEmpty()) {
                     int last = method.getParameterTypes().size() - 1;
+                    // The call's method type is already substituted, so look at the declared signature: an explicit
+                    // lambda parameter can drive the inference of a type variable such as `F` in
+                    // `<F, T> void register(Class<T> type, Function<F, T> converter)`, which a method reference cannot.
+                    JavaType.Method declared = findDeclaredSignature(method);
+                    if (declared != null && containsTypeVariable(declared.getParameterTypes().get(Math.min(index, last)), 0)) {
+                        return true;
+                    }
                     targetType = method.getParameterTypes().get(Math.min(index, last));
                     if (method.hasFlags(Flag.Varargs) && index >= last && targetType instanceof JavaType.Array) {
                         targetType = ((JavaType.Array) targetType).getElemType();
@@ -329,6 +336,40 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
             // An explicit lambda parameter can narrow the ground target of Consumer<?> to
             // Consumer<String>. A method reference instead uses the wildcard's bound (Object).
             return containsWildcard(targetType, 0);
+        }
+
+        private JavaType.@Nullable Method findDeclaredSignature(JavaType.Method methodType) {
+            if (!(methodType.getDeclaringType() instanceof JavaType.Class)) {
+                return null;
+            }
+            JavaType.Method match = null;
+            for (JavaType.Method candidate : methodType.getDeclaringType().getMethods()) {
+                if (candidate.getName().equals(methodType.getName()) &&
+                        candidate.getParameterTypes().size() == methodType.getParameterTypes().size()) {
+                    if (match != null) {
+                        return null; // ambiguous same-arity overload
+                    }
+                    match = candidate;
+                }
+            }
+            return match;
+        }
+
+        private boolean containsTypeVariable(@Nullable JavaType type, int depth) {
+            if (depth > 8) {
+                return false;
+            }
+            if (type instanceof JavaType.GenericTypeVariable) {
+                JavaType.GenericTypeVariable variable = (JavaType.GenericTypeVariable) type;
+                return !"?".equals(variable.getName()) ||
+                        variable.getBounds().stream().anyMatch(bound -> containsTypeVariable(bound, depth + 1));
+            }
+            if (type instanceof JavaType.Array) {
+                return containsTypeVariable(((JavaType.Array) type).getElemType(), depth + 1);
+            }
+            JavaType.Parameterized parameterized = TypeUtils.asParameterized(type);
+            return parameterized != null && parameterized.getTypeParameters().stream()
+                    .anyMatch(parameter -> containsTypeVariable(parameter, depth + 1));
         }
 
         private boolean containsWildcard(@Nullable JavaType type, int depth) {
