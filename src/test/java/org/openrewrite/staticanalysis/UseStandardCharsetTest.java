@@ -22,6 +22,7 @@ import org.openrewrite.Issue;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 
 @SuppressWarnings("CharsetObjectCanBeUsed")
@@ -29,6 +30,163 @@ class UseStandardCharsetTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new UseStandardCharset());
+    }
+
+    @Test
+    void keepGroovyInitializedLocalQualifier() {
+        rewriteRun(
+          groovy(
+            """
+              import java.nio.charset.Charset
+              import java.nio.charset.StandardCharsets
+
+              class Test {
+                  Charset read() {
+                      Charset value = StandardCharsets.UTF_8
+                      value.forName("UTF-8")
+                  }
+              }
+              """,
+            """
+              import java.nio.charset.Charset
+              import java.nio.charset.StandardCharsets
+
+              class Test {
+                  Charset read() {
+                      Charset value = StandardCharsets.UTF_8
+                      StandardCharsets.UTF_8
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveGroovyReassignedLocalQualifier() {
+        rewriteRun(
+          groovy(
+            """
+              import java.nio.charset.Charset
+              import java.nio.charset.StandardCharsets
+
+              class Test {
+                  Charset read() {
+                      Charset value = StandardCharsets.UTF_8
+                      value = null
+                      value.forName("UTF-8")
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveGroovyNullableLocalQualifier() {
+        rewriteRun(
+          groovy(
+            """
+              import java.nio.charset.Charset
+
+              class Test {
+                  Charset read(Charset value) {
+                      value.forName("UTF-8")
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepGroovyTypeAndImportedCalls() {
+        rewriteRun(
+          groovy(
+            """
+              import java.nio.charset.Charset
+              import java.nio.charset.StandardCharsets
+
+              import static java.nio.charset.Charset.forName
+
+              class Test {
+                  Charset read() {
+                      Charset.forName("UTF-8")
+                  }
+                  Charset qualified() {
+                      java.nio.charset.Charset.forName("UTF-8")
+                  }
+                  Charset imported() {
+                      forName("UTF-8")
+                  }
+              }
+              """,
+            """
+              import java.nio.charset.Charset
+              import java.nio.charset.StandardCharsets
+
+              import static java.nio.charset.Charset.forName
+
+              class Test {
+                  Charset read() {
+                      StandardCharsets.UTF_8
+                  }
+                  Charset qualified() {
+                      StandardCharsets.UTF_8
+                  }
+                  Charset imported() {
+                      StandardCharsets.UTF_8
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveGroovyGetterQualifier() {
+        rewriteRun(
+          groovy(
+            """
+              import java.nio.charset.Charset
+              import java.nio.charset.StandardCharsets
+
+              class Test {
+                  int calls
+                  Charset getCharset() {
+                      calls++
+                      StandardCharsets.UTF_8
+                  }
+                  Charset read() {
+                      this.charset.forName("UTF-8")
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveGroovyImplicitGetterQualifier() {
+        rewriteRun(
+          groovy(
+            """
+              import java.nio.charset.Charset
+              import java.nio.charset.StandardCharsets
+
+              class Test {
+                  int calls
+                  Charset getCharset() {
+                      calls++
+                      StandardCharsets.UTF_8
+                  }
+                  Charset read() {
+                      charset.forName("UTF-8")
+                  }
+              }
+              """
+          )
+        );
     }
 
     @Test
