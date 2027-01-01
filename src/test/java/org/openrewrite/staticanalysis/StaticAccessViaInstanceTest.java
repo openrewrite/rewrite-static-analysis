@@ -454,4 +454,59 @@ class StaticAccessViaInstanceTest implements RewriteTest {
             );
         }
     }
+
+    @Test
+    void keepWhenDeclaringClassIsNotVisible() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              package a;
+
+              class Base {
+                  public static final int COUNT = 1;
+
+                  public static int next() {
+                      return 2;
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              package a;
+
+              public class Derived extends Base {
+                  public static final int OWN = 3;
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              package b;
+
+              import a.Derived;
+
+              class Test {
+                  int foo(Derived derived) {
+                      return derived.COUNT + derived.next() + derived.OWN;
+                  }
+              }
+              """,
+            """
+              package b;
+
+              import a.Derived;
+
+              class Test {
+                  int foo(Derived derived) {
+                      return derived.COUNT + derived.next() + Derived.OWN;
+                  }
+              }
+              """
+          )
+        );
+    }
 }
