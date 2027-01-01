@@ -102,10 +102,17 @@ final class SideEffects {
      * Calls, assignments and increments are not looked into, since they are side effects, which callers keep or refuse whole.
      */
     static boolean mayThrow(@Nullable Expression expression) {
+        return mayThrow(expression, true);
+    }
+
+    /**
+     * As {@link #mayThrow(Expression)}, where the value of the expression is unboxed only if {@code unboxed} says so.
+     */
+    static boolean mayThrow(@Nullable Expression expression, boolean unboxed) {
         if (expression == null) {
             return false;
         }
-        AtomicBoolean result = new AtomicBoolean(isBoxed(expression));
+        AtomicBoolean result = new AtomicBoolean(unboxed && isBoxed(expression));
         new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.Binary visitBinary(J.Binary binary, AtomicBoolean found) {
