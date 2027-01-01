@@ -24,7 +24,8 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.TypeValidation;
 
-import static java.util.Collections.emptyList;
+import java.util.List;
+
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.javaVersion;
 
@@ -790,7 +791,7 @@ class ReplaceCharsetNameWithStandardCharsetTest implements RewriteTest {
                 spec -> spec.mapBeforeRecipe(cu -> (J.CompilationUnit) new JavaIsoVisitor<Integer>() {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Integer p) {
-                        return method.withMethodType(method.getMethodType().withThrownExceptions(emptyList()));
+                        return method.withMethodType(method.getMethodType().withThrownExceptions(List.of()));
                     }
                 }.visitNonNull(cu, 0))
               )

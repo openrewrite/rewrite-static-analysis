@@ -81,6 +81,11 @@ public class MoveConditionsToWhile extends Recipe {
                     return wl;
                 }
 
+                // After `while (!(o instanceof A a))` the variable `a` is in scope, and can hide a field
+                if (bindsPattern(ifStatement.getIfCondition().getTree(), true)) {
+                    return wl;
+                }
+
                 J.WhileLoop result = JavaTemplate.apply(
                         "while (!(#{any()})) #{}",
                         getCursor(),
@@ -90,6 +95,25 @@ public class MoveConditionsToWhile extends Recipe {
                 //noinspection unchecked
                 return result.withCondition((J.ControlParentheses<Expression>) new SimplifyBooleanExpressionVisitor()
                         .visitNonNull(result.getCondition(), ctx, new Cursor(getCursor().getParentOrThrow(), result)));
+            }
+
+            /**
+             * Whether a pattern variable of the condition is in scope where the condition is `value` (JLS 6.3.1).
+             */
+            private boolean bindsPattern(Expression condition, boolean value) {
+                Expression c = condition.unwrap();
+                if (c instanceof J.InstanceOf) {
+                    return value && ((J.InstanceOf) c).getPattern() != null;
+                }
+                if (c instanceof J.Unary) {
+                    return ((J.Unary) c).getOperator() == J.Unary.Type.Not && bindsPattern(((J.Unary) c).getExpression(), !value);
+                }
+                if (c instanceof J.Binary) {
+                    J.Binary b = (J.Binary) c;
+                    return b.getOperator() == (value ? J.Binary.Type.And : J.Binary.Type.Or) &&
+                            (bindsPattern(b.getLeft(), value) || bindsPattern(b.getRight(), value));
+                }
+                return false;
             }
         };
     }

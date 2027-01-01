@@ -1828,6 +1828,29 @@ class UseCollectionInterfacesTest implements RewriteTest {
     class NoChange {
 
         @Test
+        void injectedField() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.LinkedHashSet;
+
+                  class RunMojo {
+                      @interface Parameter {}
+
+                      @Parameter
+                      private LinkedHashSet<String> activeRecipes;
+
+                      boolean isEmpty() {
+                          return activeRecipes.isEmpty();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void noTargetInUse() {
             rewriteRun(
               //language=java

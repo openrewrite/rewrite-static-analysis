@@ -1,0 +1,211 @@
+{
+ "_type": "https://in-toto.io/Statement/v1",
+ "subject": [
+  {
+   "name": "org.openrewrite.recipe:rewrite-static-analysis",
+   "digest": {}
+  }
+ ],
+ "predicateType": "https://moderne.io/attestation/recipe-law",
+ "predicate": {
+  "theorem": {
+   "kind": "law",
+   "term": "c10e4b8ad694e937bd7ce42d4c7048e40e4f5a3c7601f2fd6a76dbec9fc357d4",
+   "relation": "hidden",
+   "form": "Forms.CallerRecipeSafe",
+   "filling": [
+    {
+     "name": "C",
+     "terms": []
+    }
+   ],
+   "requires": [],
+   "statement": "Forms.CallerRecipeSafe (Forms.Requires [])",
+   "proof": "Forms.caller_recipe_safe _",
+   "text": "`ForLoopControlVariablePostfixOperators` produces equivalent code.",
+   "assumptions": [
+    "java-observation:class-initialization-insensitive:v1"
+   ],
+   "exceptions": [
+    {
+     "id": "caller-entry-boundary",
+     "kind": "limit",
+     "text": "Runs that start in a class initializer or in the JDK's start-up code."
+    }
+   ],
+   "receipt": {
+    "checkedBy": [
+     "lake exe callerconclusion",
+     "kernel"
+    ],
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "lean": "4.36.0+611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "leanMeaning": "5d444c64636a96fd0125a12ebe32522c4f23bb3616a5026bd24628a2bde8de6b"
+   }
+  },
+  "evidence": {
+   "recipe": "org.openrewrite.staticanalysis.ForLoopControlVariablePostfixOperators",
+   "pins": {
+    "jar": {
+     "sha256": "ab242f921cf15cb061cf905a756791b7356a8b939b343ea238041399728e90ff"
+    },
+    "plugin": {
+     "checkedBy": "the build plugin, at every build",
+     "asm": "org.ow2.asm:asm:9.9.1",
+     "parsingOptions": 0,
+     "writerFlags": 0,
+     "removedAttributes": [
+      "LineNumberTable",
+      "LocalVariableTable",
+      "LocalVariableTypeTable",
+      "SourceFile",
+      "SourceDebugExtension"
+     ],
+     "tool": "ASM ClassReader with parsing options 0 and ClassWriter(0); a ClassVisitor removes the five attributes (not SKIP_DEBUG, which would also remove MethodParameters); a class with an attribute ASM does not know is refused",
+     "classes": [
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators.class",
+       "sha256": "84ca7f84dc9e1b0e3e53ef6163cd0894544e868944ec9d207e3a20961904c7a1",
+       "plainSha256": "ea26f15898441e0fbb77a359e8ea7fb733cc5a12291822c788f7bdac6ba1347c"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators$1.class",
+       "sha256": "b465fbab507f9b09d84b939f5245690373568c7d0595a3b092b82057e384f66a",
+       "plainSha256": "3c3b52fef0c13f3c408080231811dfe6ded07b95d7b75f08a992b403f51d882d"
+      }
+     ],
+     "tests": [
+      {
+       "path": "src/test/java/org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperatorsTest.java",
+       "sha256": "f8e8c6c3482e19a892af8021015a5cb8b242f2aee0aa9cb80f7785f2b104aae0"
+      }
+     ]
+    },
+    "generator": {
+     "checkedBy": "CGP, from the published JAR, as the stronger check",
+     "generator": 10,
+     "bodyDigest": 1,
+     "definitionBundle": 4,
+     "declarations": [
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators",
+       "declaration": "ce6340a3bad692adb2a29dd673b942a89902b278045fe65c2f79851193357cbc",
+       "nesting": "fae6919ef1b3b0cedbcad1bb9135193047af85198ca12681dd397d8ba0d7040c"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators$1",
+       "declaration": "f378c4e73de463cb6f03799dd70ac90635eb6f3c35c12531b7006c238db007a3",
+       "nesting": "da511afc38954ed3b74df22df785f3b1a04b7692ebc2df2ca2d9a0c604cfb754"
+      }
+     ],
+     "bodies": [
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators",
+       "name": "<init>",
+       "descriptor": "()V",
+       "digest": "64a09010c6c8178fe3bda0f97f261d4487da492a92087cd47528d071b49aedfb"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators",
+       "name": "getVisitor",
+       "descriptor": "()Lorg/openrewrite/TreeVisitor;",
+       "digest": "5d19b5acb04be143d67d8e251e9f499194406fa4db8b364b7be023a03429c917"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators",
+       "name": "getDisplayName",
+       "descriptor": "()Ljava/lang/String;",
+       "digest": "30ec61e8a9d85301f439ea57da268271ffdcd00a64a89912d9bf20b1e4c1c8aa"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators",
+       "name": "getDescription",
+       "descriptor": "()Ljava/lang/String;",
+       "digest": "b190ef6c0bcc55e08f34c0ea061ef4ceaef3d9ae1d9028139ddea1d6ed7b33a8"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators$1",
+       "name": "<init>",
+       "descriptor": "(Lorg/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators;)V",
+       "digest": "8877940dabb2143ed7f501f0abe7506b11626dea7892c44b197da5ee01ce0367"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators$1",
+       "name": "visitForLoop",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$ForLoop;Lorg/openrewrite/ExecutionContext;)Lorg/openrewrite/java/tree/J$ForLoop;",
+       "digest": "f432de00430d4d4d87f0a48f85c20584ea8f2c5d82e0882a702d3f3e84fc35a9"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators$1",
+       "name": "visitForLoop",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$ForLoop;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J$ForLoop;",
+       "digest": "063fdae1e167027c9fb7324a95503285493e2efe9632c63b849cfecbc413f449"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators$1",
+       "name": "visitForLoop",
+       "descriptor": "(Lorg/openrewrite/java/tree/J$ForLoop;Ljava/lang/Object;)Lorg/openrewrite/java/tree/J;",
+       "digest": "4bc00ea0f5daac8346593bb3f90452fea792429f5d9e712bc03c19b35e5c2bd8"
+      },
+      {
+       "class": "org/openrewrite/staticanalysis/ForLoopControlVariablePostfixOperators$1",
+       "name": "lambda$visitForLoop$0",
+       "descriptor": "(Lorg/openrewrite/java/tree/Statement;)Lorg/openrewrite/java/tree/Statement;",
+       "digest": "6410aab3347558dd9a8ff2c36f4ff5abe41926b04504df0ddcd96ce2fb8d55bc"
+      }
+     ]
+    }
+   },
+   "witnesses": [
+    {
+     "test": "ForLoopControlVariablePostfixOperatorsTest.forLoopPostfixInductionVariableCounter",
+     "result": "proved",
+     "anchor": {
+      "jdk": "25.0.2+10-69",
+      "classPath": []
+     },
+     "bodies": [
+      "Test.<init>()V",
+      "Test.method(I)V"
+     ],
+     "claimsCheckedAsTheirTerms": 0,
+     "before": [
+      "class Test {\n    static void method(int n) {\n        for (int i = 0; i < n; ++i) {\n            // empty\n        }\n    }\n}\n"
+     ],
+     "after": [
+      "class Test {\n    static void method(int n) {\n        for (int i = 0; i < n; i++) {\n            // empty\n        }\n    }\n}\n"
+     ]
+    },
+    {
+     "test": "ForLoopControlVariablePostfixOperatorsTest.multipleInductionVariables",
+     "result": "proved",
+     "anchor": {
+      "jdk": "25.0.2+10-69",
+      "classPath": []
+     },
+     "bodies": [
+      "Test.<init>()V",
+      "Test.method(I)V"
+     ],
+     "claimsCheckedAsTheirTerms": 0,
+     "before": [
+      "class Test {\n    static void method(int n) {\n        for (int a = 0, b = 0, c = 0; a < n; ++a, --c) {\n            // empty\n        }\n    }\n}\n"
+     ],
+     "after": [
+      "class Test {\n    static void method(int n) {\n        for (int a = 0, b = 0, c = 0; a < n; a++, c--) {\n            // empty\n        }\n    }\n}\n"
+     ]
+    }
+   ],
+   "links": []
+  },
+  "provenance": {
+   "wantedBy": "org.openrewrite.staticanalysis.ForLoopControlVariablePostfixOperators",
+   "package": "org.openrewrite.recipe:rewrite-static-analysis",
+   "madeAgainst": "2.101.0"
+  }
+ }
+}

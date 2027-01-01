@@ -23,6 +23,7 @@ import org.openrewrite.java.cleanup.SimplifyBooleanExpressionVisitor;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JLeftPadded;
+import org.openrewrite.java.tree.JavaType;
 
 public class SimplifyCompoundStatement extends Recipe {
     @Getter
@@ -37,7 +38,10 @@ public class SimplifyCompoundStatement extends Recipe {
             @Override
             public @Nullable J visitAssignmentOperation(J.AssignmentOperation assignOp, ExecutionContext ctx) {
                 J.AssignmentOperation.Type operator = assignOp.getOperator();
-                if (operator == J.AssignmentOperation.Type.BitAnd || operator == J.AssignmentOperation.Type.BitOr) {
+                // `b &= true` and `b &= false` both throw where a Java `Boolean` is null
+                boolean unboxes = getCursor().firstEnclosing(SourceFile.class) instanceof J.CompilationUnit &&
+                        assignOp.getVariable().getType() != JavaType.Primitive.Boolean;
+                if (!unboxes && (operator == J.AssignmentOperation.Type.BitAnd || operator == J.AssignmentOperation.Type.BitOr)) {
                     // `b &= true` and `b |= false` leave `b` unchanged
                     boolean identity = operator == J.AssignmentOperation.Type.BitAnd;
                     Cursor parent = getCursor().getParentOrThrow();
@@ -46,6 +50,9 @@ public class SimplifyCompoundStatement extends Recipe {
                     simplified = (Expression) new SimplifyBooleanExpressionVisitor()
                             .visitNonNull(simplified, ctx, parent);
                     if (J.Literal.isLiteralValue(simplified, identity)) {
+                        if (!StatementRemoval.isTargetRemovable(getCursor(), assignOp.getVariable())) {
+                            return super.visitAssignmentOperation(assignOp, ctx);
+                        }
                         return StatementRemoval.remove(getCursor(), assignOp);
                     }
                     if (J.Literal.isLiteralValue(simplified, !identity)) {

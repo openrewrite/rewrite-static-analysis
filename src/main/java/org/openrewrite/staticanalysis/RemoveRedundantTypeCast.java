@@ -27,6 +27,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static java.util.Collections.singleton;
 
@@ -176,6 +177,9 @@ public class RemoveRedundantTypeCast extends Recipe {
                     // Not an argument, so the cast selects the receiver type (e.g. `((Bar) getChildBar()).getName()`).
                     // An argument keeps the declared parameter type, against which a raw cast can be load-bearing.
                     if (targetType == null && TypeUtils.isAssignableTo(castType, expressionType)) {
+                        if (selectsMember(parentTreeCursor.getValue(), typeCast, castType, expressionType)) {
+                            return visitedTypeCast;
+                        }
                         targetType = castType;
                     }
                 } else if (parentValue instanceof J.Return && Expression.unwrap(((J.Return) parentValue).getExpression()) == typeCast) {
@@ -319,6 +323,52 @@ public class RemoveRedundantTypeCast extends Recipe {
                     }
                 }
                 return false;
+            }
+
+            /// Whether the cast picks the field or method: a type below the cast type declares one with the same name
+            /// that `((A) b).f` skips and `b.f` finds. A plain override is the same method either way.
+            private boolean selectsMember(Object parent, J.TypeCast typeCast, JavaType castType, @Nullable JavaType type) {
+                JavaType.FullyQualified castClass = TypeUtils.asFullyQualified(castType);
+                if (castClass == null) {
+                    return false;
+                }
+                if (parent instanceof J.FieldAccess) {
+                    String name = ((J.FieldAccess) parent).getSimpleName();
+                    return anyBelow(type, castClass, t -> t.getMembers().stream().anyMatch(v -> v.getName().equals(name)));
+                }
+                if (parent instanceof J.MethodInvocation && ((J.MethodInvocation) parent).getSelect() != null &&
+                        ((J.MethodInvocation) parent).getSelect().unwrap() == typeCast) {
+                    JavaType.Method called = ((J.MethodInvocation) parent).getMethodType();
+                    return called == null || anyBelow(type, castClass, t -> t.getMethods().stream()
+                            .anyMatch(m -> m.getName().equals(called.getName()) && !isPlainOverride(m, called)));
+                }
+                return false;
+            }
+
+            private boolean isPlainOverride(JavaType.Method method, JavaType.Method overridden) {
+                if (method.hasFlags(Flag.Static) || method.hasFlags(Flag.Private) || overridden.hasFlags(Flag.Private) ||
+                        method.getParameterTypes().size() != overridden.getParameterTypes().size() ||
+                        !TypeUtils.isOfType(method.getReturnType(), overridden.getReturnType())) {
+                    return false;
+                }
+                for (int i = 0; i < method.getParameterTypes().size(); i++) {
+                    if (!TypeUtils.isOfType(method.getParameterTypes().get(i), overridden.getParameterTypes().get(i))) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            private boolean anyBelow(@Nullable JavaType type, JavaType.FullyQualified top, Predicate<JavaType.FullyQualified> test) {
+                if (type instanceof JavaType.GenericTypeVariable) {
+                    return ((JavaType.GenericTypeVariable) type).getBounds().stream().anyMatch(b -> anyBelow(b, top, test));
+                }
+                JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
+                if (fq == null || fq.getFullyQualifiedName().equals(top.getFullyQualifiedName())) {
+                    return false;
+                }
+                return test.test(fq) || anyBelow(fq.getSupertype(), top, test) ||
+                       fq.getInterfaces().stream().anyMatch(i -> anyBelow(i, top, test));
             }
 
             private boolean returnsDeclaredTypeParameter(Expression expression) {

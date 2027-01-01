@@ -75,7 +75,8 @@ public class CatchClauseOnlyRethrows extends Recipe {
                         // if a subsequent catch is a wider exception type and doesn't rethrow, we should keep this one
                         for (int j = i + 1; j < tryable.getCatches().size(); j++) {
                             J.Try.Catch next = tryable.getCatches().get(j);
-                            if (isAnyAssignableTo(getJavaTypes(next), getJavaTypes(aCatch)) && !onlyRethrows(next)) {
+                            if ((isAnyAssignableTo(getJavaTypes(next), getJavaTypes(aCatch)) || isAnySupertypeUnknown(getJavaTypes(aCatch))) &&
+                                !onlyRethrows(next)) {
                                 return aCatch;
                             }
                         }
@@ -124,6 +125,25 @@ public class CatchClauseOnlyRethrows extends Recipe {
                     return multiCatch.getThrowableTypes();
                 }
                 return next.getParameter().getType() == null ? emptyList() : singletonList(next.getParameter().getType());
+            }
+
+            /**
+             * With a superclass missing from the type attribution, a later catch may be wider without it showing.
+             */
+            private boolean isAnySupertypeUnknown(List<JavaType> types) {
+                if (isCSharpTree(getCursor())) {
+                    return false;
+                }
+                for (JavaType type : types) {
+                    JavaType.FullyQualified superclass = TypeUtils.asFullyQualified(type);
+                    while (superclass != null && !TypeUtils.isOfClassType(superclass, "java.lang.Throwable")) {
+                        superclass = superclass.getSupertype();
+                    }
+                    if (superclass == null) {
+                        return true;
+                    }
+                }
+                return false;
             }
 
             private boolean isAnyAssignableTo(List<JavaType> nextTypes, List<JavaType> aCatchTypes) {

@@ -33,6 +33,50 @@ class FinalizeMethodArgumentsTest implements RewriteTest {
         spec.recipe(new FinalizeMethodArguments());
     }
 
+    @Test
+    void keepReceiverParameter() {
+        rewriteRun(
+          java(
+            """
+              class Test {
+                  void method(Test this, int value) {
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void method(Test this, final int value) {
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepQualifiedConstructorReceiver() {
+        rewriteRun(
+          java(
+            """
+              class Outer {
+                  class Inner {
+                      Inner(Outer Outer.this, int value) {
+                      }
+                  }
+              }
+              """,
+            """
+              class Outer {
+                  class Inner {
+                      Inner(Outer Outer.this, final int value) {
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @Test
     void replaceWithFinalModifier() {

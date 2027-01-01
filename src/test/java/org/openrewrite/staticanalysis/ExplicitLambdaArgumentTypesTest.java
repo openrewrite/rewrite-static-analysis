@@ -39,6 +39,68 @@ class ExplicitLambdaArgumentTypesTest implements RewriteTest {
         spec.recipe(new ExplicitLambdaArgumentTypes());
     }
 
+    @Test
+    void keepRawTypeInLambdaParameter() {
+        rewriteRun(
+          java(
+            """
+              import java.util.List;
+              import java.util.function.Consumer;
+
+              class Test {
+                  Consumer<List> consumer = values -> {
+                      values.clear();
+                  };
+              }
+              """,
+            """
+              import java.util.List;
+              import java.util.function.Consumer;
+
+              class Test {
+                  Consumer<List> consumer = (List values) -> {
+                      values.clear();
+                  };
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepRawNestedTypeInLambdaParameter() {
+        rewriteRun(
+          java(
+            """
+              import java.util.function.Predicate;
+
+              interface Recursive<T extends Recursive<T>> {}
+              interface Callback {
+                  boolean accept(Predicate<Recursive> predicate);
+              }
+              class Test {
+                  Callback callback = predicate -> {
+                      return predicate.test(null);
+                  };
+              }
+              """,
+            """
+              import java.util.function.Predicate;
+
+              interface Recursive<T extends Recursive<T>> {}
+              interface Callback {
+                  boolean accept(Predicate<Recursive> predicate);
+              }
+              class Test {
+                  Callback callback = (Predicate<Recursive> predicate) -> {
+                      return predicate.test(null);
+                  };
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @Test
     void twoArgumentsWithBlock() {

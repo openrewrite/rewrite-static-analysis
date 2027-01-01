@@ -308,6 +308,39 @@ class StaticAccessViaInstanceTest implements RewriteTest {
         );
     }
 
+    @Test
+    void staticAccessViaFieldOfThisOrType() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+            class MyClass {
+                static int COUNT = 0;
+                static MyClass shared;
+                MyClass field;
+                static int compute() { return 0; }
+                void foo() {
+                    int x = this.field.COUNT;
+                    int y = MyClass.shared.compute();
+                }
+            }
+            """,
+            """
+            class MyClass {
+                static int COUNT = 0;
+                static MyClass shared;
+                MyClass field;
+                static int compute() { return 0; }
+                void foo() {
+                    int x = MyClass.COUNT;
+                    int y = MyClass.compute();
+                }
+            }
+            """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -392,6 +425,28 @@ class StaticAccessViaInstanceTest implements RewriteTest {
                     static MyClass getInstance() { return new MyClass(); }
                     void foo() {
                         int x = getInstance().field.COUNT;
+                    }
+                }
+                """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeChainThatMayThrow() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                class MyClass {
+                    static int COUNT = 0;
+                    static MyClass shared;
+                    MyClass field;
+                    static int compute() { return 0; }
+                    void foo(MyClass other) {
+                        int x = other.field.COUNT;
+                        int y = field.field.compute();
+                        int z = MyClass.shared.field.compute();
                     }
                 }
                 """

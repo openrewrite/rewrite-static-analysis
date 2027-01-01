@@ -85,7 +85,7 @@ public class SimplifyDurationCreationUnits extends Recipe {
 
                 Long invocationUnitCount = getConstantIntegralValue(method.getArguments().get(0));
                 if (invocationUnitCount == null) {
-                    return dropUnitConversionFactor(method, invocationUnits, ctx);
+                    return dropUnitConversionFactor(method, invocationUnits);
                 }
                 if (invocationUnitCount == 0L) {
                     return method;
@@ -119,18 +119,12 @@ public class SimplifyDurationCreationUnits extends Recipe {
                     return method;
                 }
 
-                JavaTemplate template = JavaTemplate.builder("#{}(#{})").contextSensitive().build();
                 String countLiteral = simplifiedCount +
                         (simplifiedCount < Integer.MIN_VALUE || simplifiedCount > Integer.MAX_VALUE ? "L" : "");
-                return maybeAutoFormat(
-                        method,
-                        template.apply(updateCursor(method), method.getCoordinates().replaceMethod(), simplifiedUnits.methodName,
-                                countLiteral),
-                        ctx
-                );
+                return changeUnits(method, simplifiedUnits, "#{}(#{})", countLiteral);
             }
 
-            private J.MethodInvocation dropUnitConversionFactor(J.MethodInvocation method, DurationUnits invocationUnits, ExecutionContext ctx) {
+            private J.MethodInvocation dropUnitConversionFactor(J.MethodInvocation method, DurationUnits invocationUnits) {
                 // Kotlin does not widen the remaining `Int` to the `Long` parameter
                 if (getCursor().firstEnclosing(J.CompilationUnit.class) == null) {
                     return method;
@@ -152,15 +146,19 @@ public class SimplifyDurationCreationUnits extends Recipe {
 
                 for (DurationUnits unit : DurationUnits.values()) {
                     if (unit != invocationUnits && unit.millisFactor == millis) {
-                        return maybeAutoFormat(
-                                method,
-                                JavaTemplate.builder("#{}(#{any(long)})").contextSensitive().build()
-                                        .apply(updateCursor(method), method.getCoordinates().replaceMethod(), unit.methodName, amount.unwrap()),
-                                ctx
-                        );
+                        return changeUnits(method, unit, "#{}(#{any(long)})", amount.unwrap());
                     }
                 }
                 return method;
+            }
+
+            private J.MethodInvocation changeUnits(J.MethodInvocation method, DurationUnits units, String template, Object amount) {
+                if (method.getSelect() == null) {
+                    maybeAddImport("java.time.Duration", units.methodName);
+                    maybeRemoveImport("java.time.Duration." + method.getSimpleName());
+                }
+                return JavaTemplate.builder(template).contextSensitive().build()
+                        .apply(updateCursor(method), method.getCoordinates().replaceMethod(), units.methodName, amount);
             }
         });
     }

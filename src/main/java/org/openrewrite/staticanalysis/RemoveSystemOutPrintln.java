@@ -23,6 +23,7 @@ import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
+import org.openrewrite.java.search.DeclaresMethod;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TypeUtils;
@@ -34,6 +35,9 @@ import static java.util.Collections.singleton;
 
 public class RemoveSystemOutPrintln extends Recipe {
     private static final MethodMatcher SYSTEM_OUT_PRINTLN = new MethodMatcher("java.io.PrintStream println(..)");
+    private static final MethodMatcher MAIN = new MethodMatcher("*..* main()");
+    private static final MethodMatcher MAIN_WITH_ARGS = new MethodMatcher("*..* main(String[])");
+    private static final MethodMatcher KOTLIN_MAIN_WITH_ARGS = new MethodMatcher("*..* main(kotlin.Array)");
 
     @Getter
     final String displayName = "Remove `System.out#println` and `System.err#println` statements";
@@ -41,7 +45,8 @@ public class RemoveSystemOutPrintln extends Recipe {
     @Getter
     final String description = "Print statements are often left accidentally after debugging an issue. " +
             "This recipe removes all `System.out#println` and `System.err#println` statements " +
-            "from the code. Production code should use a proper logging framework which provides " +
+            "from the code, except in files that declare a `main` method, where they are the output of the program. " +
+            "Production code should use a proper logging framework which provides " +
             "consistent formatting, configurable log levels, and centralized output control.";
 
     @Getter
@@ -52,7 +57,12 @@ public class RemoveSystemOutPrintln extends Recipe {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return Preconditions.check(new UsesMethod<>(SYSTEM_OUT_PRINTLN), new JavaVisitor<ExecutionContext>() {
+        return Preconditions.check(Preconditions.and(
+                new UsesMethod<>(SYSTEM_OUT_PRINTLN),
+                Preconditions.not(new DeclaresMethod<>(MAIN)),
+                Preconditions.not(new DeclaresMethod<>(MAIN_WITH_ARGS)),
+                Preconditions.not(new DeclaresMethod<>(KOTLIN_MAIN_WITH_ARGS))
+        ), new JavaVisitor<ExecutionContext>() {
 
             @Override
             public @Nullable J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {

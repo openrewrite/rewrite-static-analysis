@@ -25,6 +25,7 @@ import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.search.SemanticallyEqual;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markers;
+import org.openrewrite.staticanalysis.csharp.CSharpFileChecker;
 import org.openrewrite.staticanalysis.python.PythonFileChecker;
 
 import java.util.*;
@@ -51,7 +52,7 @@ public class CombineSemanticallyEqualCatchBlocks extends Recipe {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return Preconditions.check(Preconditions.not(new PythonFileChecker<>()), new CombineSemanticallyEqualCatchBlocksVisitor());
+        return Preconditions.check(Preconditions.not(Preconditions.or(new CSharpFileChecker<>(), new PythonFileChecker<>())), new CombineSemanticallyEqualCatchBlocksVisitor());
     }
 
     private static class CombineSemanticallyEqualCatchBlocksVisitor extends JavaVisitor<ExecutionContext> {
