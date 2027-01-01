@@ -68,11 +68,13 @@ public class MethodNameCasing extends ScanningRecipe<List<MethodNameCasing.Metho
     public TreeVisitor<?, ExecutionContext> getScanner(List<MethodNameChange> changes) {
         return new JavaIsoVisitor<ExecutionContext>() {
             UUID scope;
+            @Nullable List<JavaType.FullyQualified> classesInFile;
 
             @Override
             public J preVisit(J tree, ExecutionContext ctx) {
                 if (tree instanceof JavaSourceFile) {
                     scope = tree.getId();
+                    classesInFile = null;
                     JavaSourceFile cu = (JavaSourceFile) tree;
                     Optional<JavaSourceSet> sourceSet = cu.getMarkers().findFirst(JavaSourceSet.class);
                     if (!sourceSet.isPresent()) {
@@ -95,15 +97,14 @@ public class MethodNameCasing extends ScanningRecipe<List<MethodNameCasing.Metho
                     method.getMethodType() != null &&
                     enclosingClass.getType() != null &&
                     !method.isConstructor()) {
-                    String normalized = VariableNameUtils.normalizeName(simpleName);
-                    NamingService service = service(NamingService.class);
-                    String toName = service.standardizeMethodName(normalized);
+                    String toName = standardize(simpleName);
                     if (!StringUtils.isBlank(toName) &&
                         !toName.equals(simpleName) &&
                         !StringUtils.isNumeric(toName) &&
                         SourceVersion.isIdentifier(toName) &&
                         !SourceVersion.isKeyword(toName) &&
-                        !methodExists(method.getMethodType(), toName)) {
+                        !methodExists(method.getMethodType(), toName) &&
+                        !isNameTaken(method.getMethodType(), simpleName, toName)) {
                         changes.add(new MethodNameChange(
                                 scope,
                                 method.hasModifier(J.Modifier.Type.Private),
@@ -119,7 +120,9 @@ public class MethodNameCasing extends ScanningRecipe<List<MethodNameCasing.Metho
             }
 
             private boolean containsValidModifiers(J.MethodDeclaration method) {
-                if (method.hasModifier(J.Modifier.Type.Abstract) || implementsAbstractMethod(method.getMethodType()) ||
+                if (method.hasModifier(J.Modifier.Type.Abstract) ||
+                    // The library that implements a native method knows it by its name
+                    method.hasModifier(J.Modifier.Type.Native) || implementsAbstractMethod(method.getMethodType()) ||
                     method.getLeadingAnnotations().stream().anyMatch(annotation ->
                             "Override".equals(annotation.getSimpleName())) &&
                             !TypeUtils.findOverriddenMethod(method.getMethodType()).isPresent()) {
@@ -139,6 +142,79 @@ public class MethodNameCasing extends ScanningRecipe<List<MethodNameCasing.Metho
 
             private boolean methodExists(JavaType.Method method, String newName) {
                 return TypeUtils.findDeclaredMethod(method.getDeclaringType(), newName, method.getParameterTypes()).isPresent();
+            }
+
+            /**
+             * Whether a call could find another method once this one has the new name: an overload in the class or a
+             * supertype, or a method that a nested, an enclosing or a derived class of this file has under that name.
+             */
+            private boolean isNameTaken(JavaType.Method method, String oldName, String newName) {
+                JavaType.FullyQualified type = method.getDeclaringType();
+                if (hasMethod(type, oldName, newName, method)) {
+                    return true;
+                }
+                for (JavaType.FullyQualified outer = type.getOwningClass(); outer != null; outer = outer.getOwningClass()) {
+                    if (hasMethod(outer, oldName, newName, null)) {
+                        return true;
+                    }
+                }
+                String nestedPrefix = type.getFullyQualifiedName() + "$";
+                for (JavaType.FullyQualified other : classesInFile()) {
+                    if (!TypeUtils.isOfType(type, other) &&
+                        (other.getFullyQualifiedName().startsWith(nestedPrefix) || TypeUtils.isAssignableTo(type, other)) &&
+                        hasMethod(other, oldName, newName, null)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            private boolean hasMethod(JavaType.@Nullable FullyQualified type, String oldName, String newName, JavaType.@Nullable Method sameCall) {
+                if (type == null) {
+                    return false;
+                }
+                for (JavaType.Method candidate : type.getMethods()) {
+                    if (!candidate.isConstructor() && !candidate.getName().equals(oldName) &&
+                        // The other method may get the new name as well
+                        (candidate.getName().equals(newName) || standardize(candidate.getName()).equals(newName)) &&
+                        (sameCall == null || candidate.hasFlags(Flag.Varargs) || sameCall.hasFlags(Flag.Varargs) ||
+                         candidate.getParameterTypes().size() == sameCall.getParameterTypes().size())) {
+                        return true;
+                    }
+                }
+                return hasMethod(type.getSupertype(), oldName, newName, sameCall) ||
+                       type.getInterfaces().stream().anyMatch(i -> hasMethod(i, oldName, newName, sameCall));
+            }
+
+            private String standardize(String name) {
+                return service(NamingService.class).standardizeMethodName(VariableNameUtils.normalizeName(name));
+            }
+
+            private List<JavaType.FullyQualified> classesInFile() {
+                if (classesInFile == null) {
+                    classesInFile = new JavaIsoVisitor<List<JavaType.FullyQualified>>() {
+                        @Override
+                        public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, List<JavaType.FullyQualified> found) {
+                            add(classDecl.getType(), found);
+                            return super.visitClassDeclaration(classDecl, found);
+                        }
+
+                        @Override
+                        public J.NewClass visitNewClass(J.NewClass newClass, List<JavaType.FullyQualified> found) {
+                            if (newClass.getBody() != null) {
+                                add(TypeUtils.asFullyQualified(newClass.getType()), found);
+                            }
+                            return super.visitNewClass(newClass, found);
+                        }
+
+                        private void add(JavaType.@Nullable FullyQualified type, List<JavaType.FullyQualified> found) {
+                            if (type != null) {
+                                found.add(type);
+                            }
+                        }
+                    }.reduce(getCursor().firstEnclosingOrThrow(JavaSourceFile.class), new ArrayList<>());
+                }
+                return classesInFile;
             }
         };
     }
