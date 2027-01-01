@@ -105,6 +105,8 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
                 Statement statement = ((J.Block) body).getStatements().get(0);
                 if (statement instanceof J.Return) {
                     body = ((J.Return) statement).getExpression();
+                } else if (statement instanceof MethodCall && selectsOtherOverload((MethodCall) statement)) {
+                    return l;
                 } else {
                     body = statement;
                 }
@@ -284,6 +286,56 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
             }
 
             return l;
+        }
+
+        /**
+         * {@code submit(() -> { next(); })} can only call {@code submit(Runnable)}, as the lambda returns no value.
+         * If {@code next} returns one, {@code submit(this::next)} calls {@code submit(Callable)}.
+         */
+        private boolean selectsOtherOverload(MethodCall discarded) {
+            if (discarded.getType() == null || discarded.getType() == JavaType.Primitive.Void) {
+                return false;
+            }
+            Cursor argument = getCursor();
+            Cursor parent = argument.getParentTreeCursor();
+            while (parent.getValue() instanceof J.Parentheses) {
+                argument = parent;
+                parent = parent.getParentTreeCursor();
+            }
+            if (!(parent.getValue() instanceof MethodCall)) {
+                return false;
+            }
+            MethodCall call = parent.getValue();
+            JavaType.Method called = call.getMethodType();
+            Tree argumentTree = argument.getValue();
+            int index = 0;
+            while (index < call.getArguments().size() && !call.getArguments().get(index).isScope(argumentTree)) {
+                index++;
+            }
+            return called != null && index < called.getParameterTypes().size() &&
+                    hasOverloadWithOtherParameter(called.getDeclaringType(), called, index);
+        }
+
+        private boolean hasOverloadWithOtherParameter(JavaType.@Nullable FullyQualified type, JavaType.Method called, int index) {
+            if (type == null) {
+                return false;
+            }
+            JavaType.FullyQualified parameterType = TypeUtils.asFullyQualified(called.getParameterTypes().get(index));
+            for (JavaType.Method method : type.getMethods()) {
+                if (method.getName().equals(called.getName()) &&
+                        method.getParameterTypes().size() == called.getParameterTypes().size()) {
+                    JavaType.FullyQualified other = TypeUtils.asFullyQualified(method.getParameterTypes().get(index));
+                    if (parameterType != null && other != null &&
+                            !other.getFullyQualifiedName().equals(parameterType.getFullyQualifiedName())) {
+                        return true;
+                    }
+                }
+            }
+            if (called.isConstructor()) {
+                return false;
+            }
+            return hasOverloadWithOtherParameter(type.getSupertype(), called, index) ||
+                    type.getInterfaces().stream().anyMatch(i -> hasOverloadWithOtherParameter(i, called, index));
         }
 
         private boolean hasExplicitParametersAndWildcardTarget(J.Lambda lambda) {
