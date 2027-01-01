@@ -23,6 +23,7 @@ import org.openrewrite.test.RewriteTest;
 import static org.openrewrite.golang.Assertions.go;
 import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.java.Assertions.version;
 import static org.openrewrite.javascript.Assertions.typescript;
 import static org.openrewrite.kotlin.Assertions.kotlin;
 import static org.openrewrite.python.Assertions.python;
@@ -188,6 +189,116 @@ class MergeIdenticalBranchesTest implements RewriteTest {
               }
               """
           )
+        );
+    }
+
+    @Test
+    void parenthesizeConditionalAndAssignment() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int conditional(boolean a, boolean b, boolean c, boolean d) {
+                      if (a ? b : c) {
+                          return 1;
+                      } else if (d) {
+                          return 1;
+                      }
+                      return 2;
+                  }
+
+                  boolean assignment(boolean a, boolean b) {
+                      boolean r;
+                      if (r = a) {
+                          System.out.println("same");
+                      } else if (b) {
+                          System.out.println("same");
+                      }
+                      return r;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int conditional(boolean a, boolean b, boolean c, boolean d) {
+                      if ((a ? b : c) || d) {
+                          return 1;
+                      }
+                      return 2;
+                  }
+
+                  boolean assignment(boolean a, boolean b) {
+                      boolean r;
+                      if ((r = a) || b) {
+                          System.out.println("same");
+                      }
+                      return r;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotMergeWhenPatternVariableGoesOutOfScope() {
+        rewriteRun(
+          //language=java
+          version(java(
+            """
+              class Test {
+                  int used(Object o, Object p) {
+                      if (o instanceof String s) {
+                          return s.length();
+                      } else if (p instanceof String s) {
+                          return s.length();
+                      }
+                      return 0;
+                  }
+
+                  int sameName(Object o) {
+                      if (o instanceof String s) {
+                          return 1;
+                      } else if (o instanceof Integer s) {
+                          return 1;
+                      }
+                      return 0;
+                  }
+              }
+              """
+          ), 17)
+        );
+    }
+
+    @Test
+    void mergeWhenPatternVariableIsOnlyUsedInItsCondition() {
+        rewriteRun(
+          //language=java
+          version(java(
+            """
+              class Test {
+                  int test(Object o, boolean b) {
+                      if (o instanceof String s && s.isEmpty()) {
+                          return 1;
+                      } else if (b) {
+                          return 1;
+                      }
+                      return 0;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int test(Object o, boolean b) {
+                      if (o instanceof String s && s.isEmpty() || b) {
+                          return 1;
+                      }
+                      return 0;
+                  }
+              }
+              """
+          ), 17)
         );
     }
 
