@@ -31,6 +31,107 @@ class UseStandardCharsetTest implements RewriteTest {
         spec.recipe(new UseStandardCharset());
     }
 
+    @Test
+    void keepAnonymousOwnStaticQualifier() {
+        rewriteRun(
+          java(
+            """
+              import java.nio.charset.Charset;
+
+              class Test {
+                  Object make() {
+                      return new Object() {
+                          static Charset value;
+                          Charset field = value.forName("UTF8");
+                          Charset charset() {
+                              return value.forName("UTF8");
+                          }
+                      };
+                  }
+              }
+              """,
+            """
+              import java.nio.charset.Charset;
+              import java.nio.charset.StandardCharsets;
+
+              class Test {
+                  Object make() {
+                      return new Object() {
+                          static Charset value;
+                          Charset field = StandardCharsets.UTF_8;
+                          Charset charset() {
+                              return StandardCharsets.UTF_8;
+                          }
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveAnonymousEnclosingClassInitialization() {
+        rewriteRun(
+          java(
+            """
+              import java.nio.charset.Charset;
+
+              class Test {
+                  static int calls;
+                  static Charset value = initialize();
+                  static Charset initialize() {
+                      calls++;
+                      return null;
+                  }
+                  static Object make() {
+                      return new Object() {
+                          Charset charset() {
+                              return value.forName("UTF8");
+                          }
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepAnonymousConstructorArgumentRewrite() {
+        rewriteRun(
+          java(
+            """
+              import java.nio.charset.Charset;
+
+              class Test {
+                  static Charset value;
+                  Object make() {
+                      return new Helper(value.forName("UTF8")) {};
+                  }
+                  static class Helper {
+                      Helper(Charset charset) {}
+                  }
+              }
+              """,
+            """
+              import java.nio.charset.Charset;
+              import java.nio.charset.StandardCharsets;
+
+              class Test {
+                  static Charset value;
+                  Object make() {
+                      return new Helper(StandardCharsets.UTF_8) {};
+                  }
+                  static class Helper {
+                      Helper(Charset charset) {}
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @Test
     void changeCharsetForName() {

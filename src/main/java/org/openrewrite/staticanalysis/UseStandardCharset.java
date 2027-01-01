@@ -102,9 +102,7 @@ public class UseStandardCharset extends Recipe {
         if (SideEffects.mayHaveSideEffects(value) || SideEffects.mayThrow(value)) {
             return false;
         }
-        J.ClassDeclaration enclosing = cursor.firstEnclosing(J.ClassDeclaration.class);
-        String initializedOwner = enclosing == null || enclosing.getType() == null ? null :
-                enclosing.getType().getFullyQualifiedName();
+        String initializedOwner = currentClassName(cursor);
         AtomicBoolean observableRead = new AtomicBoolean();
         new JavaIsoVisitor<AtomicBoolean>() {
             @Override
@@ -122,6 +120,27 @@ public class UseStandardCharset extends Recipe {
             }
         }.visit(value, observableRead);
         return !observableRead.get();
+    }
+
+    private static @Nullable String currentClassName(Cursor cursor) {
+        Object child = null;
+        for (Cursor current = cursor; current != null; current = current.getParent()) {
+            Object tree = current.getValue();
+            JavaType.FullyQualified type;
+            if (tree instanceof J.ClassDeclaration) {
+                type = ((J.ClassDeclaration) tree).getType();
+            } else if (tree instanceof J.NewClass && ((J.NewClass) tree).getBody() != null &&
+                       ((J.NewClass) tree).getBody() == child) {
+                type = TypeUtils.asFullyQualified(((J.NewClass) tree).getType());
+            } else {
+                if (tree instanceof J) {
+                    child = tree;
+                }
+                continue;
+            }
+            return type == null ? null : type.getFullyQualifiedName();
+        }
+        return null;
     }
 
     /**
