@@ -766,6 +766,129 @@ class MethodNameCasingTest implements RewriteTest {
             );
         }
 
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void overloadHasTheNewName() {
+            rewriteRun(
+              srcMainJava(
+                //language=java
+                java(
+                  """
+                    class Test {
+                        String do_it(Object o) {
+                            return "object";
+                        }
+
+                        String doIt(String s) {
+                            return "string";
+                        }
+
+                        String test() {
+                            return do_it("a");
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void nestedClassHasTheNewName() {
+            rewriteRun(
+              srcMainJava(
+                //language=java
+                java(
+                  """
+                    class Test {
+                        int get_it() {
+                            return 1;
+                        }
+
+                        class Nested {
+                            int getIt() {
+                                return 2;
+                            }
+
+                            int test() {
+                                return get_it() + getIt();
+                            }
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void enclosingClassHasTheNewName() {
+            rewriteRun(
+              srcMainJava(
+                //language=java
+                java(
+                  """
+                    class Test {
+                        int getIt() {
+                            return 1;
+                        }
+
+                        class Nested {
+                            int get_it() {
+                                return 2;
+                            }
+
+                            int test() {
+                                return getIt();
+                            }
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void nativeMethod() {
+            rewriteRun(
+              srcMainJava(
+                //language=java
+                java(
+                  """
+                    class Test {
+                        native void do_it();
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+        @Test
+        void twoMethodsWouldGetTheSameName() {
+            rewriteRun(
+              srcMainJava(
+                //language=java
+                java(
+                  """
+                    class Test {
+                        void Do_it() {
+                        }
+
+                        void do_It() {
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
         @Test
         void newNameExists() {
             rewriteRun(
