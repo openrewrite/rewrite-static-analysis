@@ -374,6 +374,34 @@ class ReplaceTextBlockWithStringTest implements RewriteTest {
     }
 
     @Test
+    void operandOfTighterExpression() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int length = \"\"\"
+                          first
+                          second\"\"\".length();
+                  String formatted = \"\"\"
+                          one %s
+                          two
+                          \"\"\".formatted("a");
+              }
+              """,
+            """
+              class Test {
+                  int length = ("first\\n" +
+                          "second").length();
+                  String formatted = ("one %s\\n" +
+                          "two\\n").formatted("a");
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void doubleQuote() {
         rewriteRun(
           //language=java

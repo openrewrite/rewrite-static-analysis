@@ -32,6 +32,7 @@ import java.util.Set;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singleton;
+import static org.openrewrite.java.ParenthesizeVisitor.maybeParenthesize;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -70,7 +71,7 @@ public class ReplaceTextBlockWithString extends Recipe {
                         literals[i] = toLiteral(lines[i]).withPrefix(Space.build("\n", emptyList()));
                     }
                     Expression j = ChainStringBuilderAppendCalls.additiveExpression(literals);
-                    return j == null ? null : autoFormat(j, ctx);
+                    return j == null ? null : autoFormat(maybeParenthesize(j, getCursor()), ctx);
                 }
                 return literal;
             }
