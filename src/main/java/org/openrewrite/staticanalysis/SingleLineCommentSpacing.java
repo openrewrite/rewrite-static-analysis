@@ -22,16 +22,25 @@ import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
+import org.openrewrite.java.tree.JavaSourceFile;
 import org.openrewrite.java.tree.Space;
 import org.openrewrite.java.tree.TextComment;
+import org.openrewrite.staticanalysis.go.GoFileChecker;
 
 import java.time.Duration;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import static java.util.Collections.singleton;
 
 @Getter
 public class SingleLineCommentSpacing extends Recipe {
+
+    /**
+     * What {@code isDirective} of {@code go/ast} takes for a directive, such as {@code //go:build linux}.
+     * With a space after the slashes it is a plain comment.
+     */
+    private static final Pattern GO_DIRECTIVE = Pattern.compile("(line |extern |export |[a-z0-9]+:[a-z0-9]).*", Pattern.DOTALL);
 
     final String displayName = "Add space after `//` in single-line comments";
 
@@ -59,11 +68,17 @@ public class SingleLineCommentSpacing extends Recipe {
                             text.startsWith("language=") ||
                             text.startsWith("noinspection") ||
                             text.startsWith("region") ||
-                            text.startsWith("endregion")) {
+                            text.startsWith("endregion") ||
+                            GO_DIRECTIVE.matcher(text).matches() && isGo()) {
                         return comment;
                     }
                     return tc.withText(" " + text);
                 }));
+            }
+
+            private boolean isGo() {
+                JavaSourceFile sourceFile = getCursor().firstEnclosing(JavaSourceFile.class);
+                return new GoFileChecker<Integer>().visit(sourceFile, 0) != sourceFile;
             }
         };
     }
