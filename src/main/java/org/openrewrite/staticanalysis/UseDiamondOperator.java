@@ -26,10 +26,7 @@ import org.openrewrite.marker.Markers;
 import org.openrewrite.staticanalysis.java.JavaFileChecker;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
@@ -61,6 +58,10 @@ public class UseDiamondOperator extends Recipe {
     }
 
     private static class UseDiamondOperatorVisitor extends JavaIsoVisitor<ExecutionContext> {
+        private static final Set<String> STRING_TYPES = new HashSet<>(Arrays.asList(
+                "java.lang.String", "java.lang.CharSequence", "java.lang.Comparable", "java.lang.Object",
+                "java.io.Serializable", "java.lang.constant.Constable", "java.lang.constant.ConstantDesc"));
+
         @Override
         public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
             JavaVersion version = cu.getMarkers().findFirst(JavaVersion.class).orElse(null);
@@ -410,7 +411,7 @@ public class UseDiamondOperator extends Recipe {
             }
 
             if (!hasLambdaOrMethodRef) {
-                return false;
+                return selectsOtherConstructorWithDiamond(type, newClass.getArguments());
             }
 
             int argCount = newClass.getArguments().size();
@@ -426,6 +427,53 @@ public class UseDiamondOperator extends Recipe {
             }
 
             return false;
+        }
+
+        /**
+         * With {@code Box(T)} and {@code Box(CharSequence)}, {@code new Box<String>("a")} calls the first, as {@code String}
+         * is more specific than {@code CharSequence}. {@code new Box<>("a")} calls the second, as {@code T} is less specific.
+         */
+        private static boolean selectsOtherConstructorWithDiamond(JavaType.FullyQualified type, List<Expression> arguments) {
+            int applicable = 0;
+            boolean takesTypeVariable = false;
+            for (JavaType.Method method : type.getMethods()) {
+                if (method.isConstructor() && accepts(method.getParameterTypes(), arguments)) {
+                    applicable++;
+                    for (JavaType parameterType : method.getParameterTypes()) {
+                        takesTypeVariable |= parameterType instanceof JavaType.GenericTypeVariable;
+                    }
+                }
+            }
+            return applicable > 1 && takesTypeVariable;
+        }
+
+        private static boolean accepts(List<JavaType> parameterTypes, List<Expression> arguments) {
+            if (parameterTypes.size() != arguments.size()) {
+                return false;
+            }
+            for (int i = 0; i < arguments.size(); i++) {
+                JavaType parameterType = parameterTypes.get(i);
+                JavaType argumentType = arguments.get(i).getType();
+                if (parameterType instanceof JavaType.GenericTypeVariable || argumentType == null) {
+                    continue;
+                }
+                JavaType.FullyQualified parameterClass = TypeUtils.asFullyQualified(parameterType);
+                if (parameterClass == null) {
+                    if (!TypeUtils.isAssignableTo(parameterType, argumentType)) {
+                        return false;
+                    }
+                } else if (argumentType == JavaType.Primitive.String) {
+                    if (!STRING_TYPES.contains(parameterClass.getFullyQualifiedName())) {
+                        return false;
+                    }
+                } else if (argumentType instanceof JavaType.Primitive) {
+                    // null fits every class, and a boxed primitive fits `Object`, `Number` or `Comparable`
+                    continue;
+                } else if (!TypeUtils.isAssignableTo(parameterClass.getFullyQualifiedName(), argumentType)) {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 }

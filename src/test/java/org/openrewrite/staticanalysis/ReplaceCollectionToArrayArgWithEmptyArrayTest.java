@@ -58,7 +58,7 @@ class ReplaceCollectionToArrayArgWithEmptyArrayTest implements RewriteTest {
     }
 
     @Test
-    void replaceConstantValueWithZero() {
+    void dontChangeArrayOfAnotherSize() {
         rewriteRun(
           //language=java
           java(
@@ -66,17 +66,30 @@ class ReplaceCollectionToArrayArgWithEmptyArrayTest implements RewriteTest {
               import java.util.Collection;
 
               class A {
-                  void test(Collection<Integer> args){
-                      Integer[] array = args.toArray(new Integer[4]);
+                  void test(Collection<Integer> args, Collection<Integer> other, int n){
+                      Integer[] constant = args.toArray(new Integer[4]);
+                      Integer[] larger = args.toArray(new Integer[args.size() + 1]);
+                      Integer[] counted = args.toArray(new Integer[n++]);
+                      Integer[] others = args.toArray(new Integer[other.size()]);
                   }
               }
-              """,
+              """
+          )
+        );
+    }
+
+    @Test
+    void dontDropCallThatMayChangeSomething() {
+        rewriteRun(
+          //language=java
+          java(
             """
               import java.util.Collection;
+              import java.util.Queue;
 
               class A {
-                  void test(Collection<Integer> args){
-                      Integer[] array = args.toArray(new Integer[0]);
+                  void test(Queue<Collection<Integer>> queue){
+                      Integer[] array = queue.remove().toArray(new Integer[queue.remove().size()]);
                   }
               }
               """
