@@ -54,6 +54,25 @@ public class RemoveRedundantTypeCast extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(new JavaFileChecker<>(), new JavaVisitor<ExecutionContext>() {
+            /**
+             * {@code Object o = (String) value} throws when {@code value} is no {@code String}. Type arguments are
+             * not checked at run time, so they are left out.
+             */
+            private boolean mayFail(@Nullable JavaType castType, @Nullable JavaType expressionType) {
+                JavaType to = castType;
+                JavaType from = expressionType;
+                while (to instanceof JavaType.Array && from instanceof JavaType.Array) {
+                    to = ((JavaType.Array) to).getElemType();
+                    from = ((JavaType.Array) from).getElemType();
+                }
+                if (from instanceof JavaType.Primitive) {
+                    return false;
+                }
+                JavaType.FullyQualified toClass = TypeUtils.asFullyQualified(to);
+                return to instanceof JavaType.Array ||
+                        toClass != null && !TypeUtils.isAssignableTo(toClass.getFullyQualifiedName(), from);
+            }
+
             @Override
             public J visitTypeCast(J.TypeCast typeCast, ExecutionContext ctx) {
                 J visited = super.visitTypeCast(typeCast, ctx);
@@ -209,6 +228,10 @@ public class RemoveRedundantTypeCast extends Recipe {
                     // Not currently supported, this will be more accurate with dataflow analysis.
                     // The cast supplies the target type for the lambda or method reference; removing it
                     // can break compilation, e.g. when assigned to a `var` local.
+                    return visitedTypeCast;
+                }
+
+                if (mayFail(castType, expressionType)) {
                     return visitedTypeCast;
                 }
 
