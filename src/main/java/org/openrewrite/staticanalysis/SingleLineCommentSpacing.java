@@ -27,6 +27,7 @@ import org.openrewrite.java.tree.TextComment;
 
 import java.time.Duration;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import static java.util.Collections.singleton;
 
@@ -36,6 +37,14 @@ public class SingleLineCommentSpacing extends Recipe {
     final String displayName = "Add space after `//` in single-line comments";
 
     final String description = "Adds a space after `//` in single-line comments that do not start with one.";
+
+    /**
+     * The directives of a JBang script, such as {@code //DEPS info.picocli:picocli:4.6.3}. JBang does not read them
+     * with a space after the slashes.
+     */
+    private static final Pattern JBANG_DIRECTIVE = Pattern.compile("([A-Z]+:)?" +
+            "(CDS|COMPILE_OPTIONS|DEPS|DESCRIPTION|DOCS|FILES|GAV|GROOVY|JAVA|JAVAAGENT|JAVAC_OPTIONS|JAVA_OPTIONS|KOTLIN|" +
+            "MAIN|MANIFEST|MODULE|NATIVE_OPTIONS|NOINTEGRATIONS|PREVIEW|REPOS|RUNTIME_OPTIONS|SOURCES)(\\s.*)?");
 
     final Set<String> tags = singleton("formatting");
 
@@ -56,6 +65,7 @@ public class SingleLineCommentSpacing extends Recipe {
                     TextComment tc = (TextComment) comment;
                     String text = tc.getText();
                     if (text.isEmpty() || text.startsWith(" ") ||
+                            JBANG_DIRECTIVE.matcher(text).matches() ||
                             text.startsWith("language=") ||
                             text.startsWith("noinspection") ||
                             text.startsWith("region") ||

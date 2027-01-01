@@ -161,4 +161,33 @@ class SingleLineCommentSpacingTest implements RewriteTest {
             );
         }
     }
+
+    @Test
+    void keepsJBangDirectives() {
+        rewriteRun(
+            //language=java
+            java(
+                """
+                //JAVA 17+
+                //DEPS info.picocli:picocli:4.6.3
+                //SOURCES Other.java
+                //PREVIEW
+
+                //JAVADOC is missing
+                class Test {
+                }
+                """,
+                """
+                //JAVA 17+
+                //DEPS info.picocli:picocli:4.6.3
+                //SOURCES Other.java
+                //PREVIEW
+
+                // JAVADOC is missing
+                class Test {
+                }
+                """
+            )
+        );
+    }
 }
