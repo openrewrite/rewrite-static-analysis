@@ -250,6 +250,66 @@ class EqualsAvoidsNullTest implements RewriteTest {
     }
 
     @Test
+    void removeUnnecessaryNullCheckOfARepeatedRead() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.Map;
+
+              class A {
+                  interface Name {
+                      String getPrefix();
+                  }
+
+                  void check(Name name, Map<String, String> map) {
+                      if (name.getPrefix() != null && name.getPrefix().equals("xml")) {}
+                      if (map.get("k") != null && map.get("k").trim().equals("v")) {}
+                      if (map.get("k") != null && map.get("k").equals("v")) {}
+                  }
+              }
+              """,
+            """
+              import java.util.Map;
+
+              class A {
+                  interface Name {
+                      String getPrefix();
+                  }
+
+                  void check(Name name, Map<String, String> map) {
+                      if ("xml".equals(name.getPrefix())) {}
+                      if (map.get("k") != null && "v".equals(map.get("k").trim())) {}
+                      if ("v".equals(map.get("k"))) {}
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainNullCheckThatMovesOn() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.BufferedReader;
+              import java.io.IOException;
+              import java.util.Iterator;
+
+              class A {
+                  void check(Iterator<String> names, BufferedReader reader) throws IOException {
+                      if (names.next() != null && "b".equals(names.next())) {}
+                      if (reader.readLine() != null && "b".equals(reader.readLine())) {}
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void retainNullCheckBeforeContentEquals() {
         rewriteRun(
           //language=java

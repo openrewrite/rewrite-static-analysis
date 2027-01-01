@@ -24,6 +24,7 @@ import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 
 /**
  * Whether evaluating an expression might do something observable beyond producing its value. Recipes that
@@ -40,12 +41,22 @@ final class SideEffects {
     }
 
     static boolean mayHaveSideEffects(@Nullable J tree) {
+        return mayHaveSideEffects(tree, method -> false);
+    }
+
+    /**
+     * As {@link #mayHaveSideEffects(J)}, where a method invocation that {@code pure} accepts has no side effects itself.
+     */
+    static boolean mayHaveSideEffects(@Nullable J tree, Predicate<J.MethodInvocation> pure) {
         if (tree == null) {
             return false;
         }
         return new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean result) {
+                if (pure.test(method)) {
+                    return super.visitMethodInvocation(method, result);
+                }
                 result.set(true);
                 return method;
             }
