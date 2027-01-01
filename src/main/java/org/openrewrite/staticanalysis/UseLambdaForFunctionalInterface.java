@@ -506,6 +506,9 @@ public class UseLambdaForFunctionalInterface extends Recipe {
         if (usedAsStatement(cursor)) {
             return "used as a statement";
         }
+        if (usedAsObject(cursor)) {
+            return "used as an `Object`";
+        }
         if (fieldInitializerReferencingUninitializedField(cursor)) {
             return "initializes a field from an uninitialized field";
         }
@@ -631,6 +634,34 @@ public class UseLambdaForFunctionalInterface extends Recipe {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether the anonymous class is stored in or returned as an {@code Object}, which is no target type for a lambda.
+     * An argument is not reported, since the conversion adds a cast to it.
+     */
+    private static boolean usedAsObject(Cursor cursor) {
+        Cursor parent = cursor.getParentTreeCursor();
+        while (parent.getValue() instanceof J.Parentheses || parent.getValue() instanceof J.Ternary) {
+            parent = parent.getParentTreeCursor();
+        }
+        Object value = parent.getValue();
+        JavaType target = null;
+        if (value instanceof J.VariableDeclarations.NamedVariable) {
+            target = ((J.VariableDeclarations.NamedVariable) value).getType();
+        } else if (value instanceof J.Assignment) {
+            target = ((J.Assignment) value).getVariable().getType();
+        } else if (value instanceof J.NewArray) {
+            JavaType.Array array = TypeUtils.asArray(((J.NewArray) value).getType());
+            target = array == null ? null : array.getElemType();
+        } else if (value instanceof J.Return) {
+            Object method = parent.dropParentUntil(is -> is instanceof J.MethodDeclaration || is instanceof J.Lambda ||
+                                                         is == Cursor.ROOT_VALUE).getValue();
+            if (method instanceof J.MethodDeclaration && ((J.MethodDeclaration) method).getMethodType() != null) {
+                target = ((J.MethodDeclaration) method).getMethodType().getReturnType();
+            }
+        }
+        return TypeUtils.isObject(target);
     }
 
     private static boolean usedAsStatement(Cursor cursor) {

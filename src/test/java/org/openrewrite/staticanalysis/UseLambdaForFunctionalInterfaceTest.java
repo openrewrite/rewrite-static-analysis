@@ -1488,6 +1488,42 @@ class UseLambdaForFunctionalInterfaceTest implements RewriteTest {
 
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/961")
     @Test
+    void dontUseLambdaAsObject() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  Object field = new Runnable() {
+                      @Override
+                      public void run() {
+                      }
+                  };
+
+                  Object test(boolean b) {
+                      Object[] array = {new Runnable() {
+                          @Override
+                          public void run() {
+                          }
+                      }};
+                      field = b ? null : new Runnable() {
+                          @Override
+                          public void run() {
+                          }
+                      };
+                      return new Runnable() {
+                          @Override
+                          public void run() {
+                          }
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void dontUseLambdaWhenOverridingDefaultMethod() {
         rewriteRun(
           //language=java
