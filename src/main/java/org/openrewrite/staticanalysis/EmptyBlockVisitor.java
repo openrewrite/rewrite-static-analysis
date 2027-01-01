@@ -209,11 +209,18 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
 
     @Override
     public J.Switch visitSwitch(J.Switch switch_, P p) {
-        if (Boolean.TRUE.equals(emptyBlockStyle.getLiteralSwitch()) && isEmptyBlock(switch_.getCases())) {
+        if (Boolean.TRUE.equals(emptyBlockStyle.getLiteralSwitch()) && isEmptyBlock(switch_.getCases()) &&
+            !throwsOnNull(switch_.getSelector().getTree())) {
             replaceWithSideEffects(switch_, switch_.getSelector().getTree(), p);
         }
 
         return super.visitSwitch(switch_, p);
+    }
+
+    // In Java, a `switch` on a text or an enum throws if the value is null
+    private boolean throwsOnNull(Expression selector) {
+        return getCursor().firstEnclosing(SourceFile.class) instanceof J.CompilationUnit &&
+               (TypeUtils.isString(selector.getType()) || !(selector.getType() instanceof JavaType.Primitive));
     }
 
     private static boolean containsBoxedBoolean(Expression expression) {
