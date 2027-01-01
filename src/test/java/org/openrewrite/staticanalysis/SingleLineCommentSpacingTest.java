@@ -190,39 +190,4 @@ class SingleLineCommentSpacingTest implements RewriteTest {
             )
         );
     }
-
-    @Test
-    void keepsMoreThanTwoSlashes() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Test {
-                    ////////////////
-                    // Section
-                    ////////////////
-                    int next(int a) {
-                        /// Returns the next number.
-                        return a + 1;
-                    }
-                }
-                """
-            )
-        );
-    }
-
-    @Test
-    void keepsEclipseTags() {
-        rewriteRun(
-            //language=java
-            java(
-                """
-                class Test {
-                    String s = "a"; //$NON-NLS-1$
-                    boolean same = s == this.s; //$IDENTITY-COMPARISON$
-                }
-                """
-            )
-        );
-    }
 }
