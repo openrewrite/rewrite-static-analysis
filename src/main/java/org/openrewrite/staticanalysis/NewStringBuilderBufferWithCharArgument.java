@@ -62,9 +62,9 @@ public class NewStringBuilderBufferWithCharArgument extends Recipe {
                                 J.Literal l = (J.Literal) arg;
                                 l = l.withType(JavaType.Primitive.String).withValue(String.valueOf(l.getValue()));
                                 if (l.getValueSource() != null) {
-                                    // the character as written, which a string holds as is, except a double quote
+                                    // the character as written, which a string holds as is, except a double quote or its unicode escape
                                     String character = l.getValueSource().substring(1, l.getValueSource().length() - 1);
-                                    l = l.withValueSource("\"" + ("\"".equals(character) ? "\\\"" : character) + "\"");
+                                    l = l.withValueSource("\"" + ("\"".equals(l.getValue()) ? "\\\"" : character) + "\"");
                                 }
                                 return l;
                             }

@@ -91,4 +91,25 @@ class NewStringBuilderBufferWithCharArgumentTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void doubleQuoteAsUnicodeEscape() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  StringBuilder quote = new StringBuilder('\\u0022');
+                  StringBuilder letter = new StringBuilder('\\u0041');
+              }
+              """,
+            """
+              class Test {
+                  StringBuilder quote = new StringBuilder("\\"");
+                  StringBuilder letter = new StringBuilder("\\u0041");
+              }
+              """
+          )
+        );
+    }
 }
