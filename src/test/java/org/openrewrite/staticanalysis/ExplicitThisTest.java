@@ -465,6 +465,75 @@ class ExplicitThisTest implements RewriteTest {
     }
 
     @Test
+    void doNotQualifyConstantFields() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  final int one = 1;
+                  final String name = "a" + one;
+                  final int length = name.length();
+                  final int given;
+
+                  A(int given) {
+                      this.given = given;
+                  }
+
+                  String choose(int i) {
+                      switch (i) {
+                          case one:
+                              return name;
+                          default:
+                              return "other";
+                      }
+                  }
+
+                  byte narrow() {
+                      byte b = one;
+                      return b;
+                  }
+
+                  int notConstant() {
+                      return length + given;
+                  }
+              }
+              """,
+            """
+              class A {
+                  final int one = 1;
+                  final String name = "a" + one;
+                  final int length = name.length();
+                  final int given;
+
+                  A(int given) {
+                      this.given = given;
+                  }
+
+                  String choose(int i) {
+                      switch (i) {
+                          case one:
+                              return name;
+                          default:
+                              return "other";
+                      }
+                  }
+
+                  byte narrow() {
+                      byte b = one;
+                      return b;
+                  }
+
+                  int notConstant() {
+                      return this.length + this.given;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void unchangedWhenAlreadyQualified() {
         rewriteRun(
           //language=java
