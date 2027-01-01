@@ -190,4 +190,59 @@ class SimplifyCompoundStatementTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void doNotRemoveTargetWithSideEffect() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(boolean[] flags, int i) {
+                      flags[i++] &= true;
+                      flags[i++] |= false;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotRemoveTargetThatMayThrow() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  boolean flag;
+                  volatile boolean shared;
+
+                  void test(Test other) {
+                      other.flag &= true;
+                      shared |= false;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotChangeBoxedTarget() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  void test(Boolean b) {
+                      b &= true;
+                      b &= false;
+                      b |= true;
+                  }
+              }
+              """
+          )
+        );
+    }
 }
