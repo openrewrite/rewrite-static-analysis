@@ -69,7 +69,8 @@ public class SimplifyArraysAsList extends Recipe {
                             // Skip transformation if there's exactly one null element to avoid ambiguity
                             (elements.size() != 1 || !J.Literal.isLiteralValue(elements.get(0), null)) &&
                             !isSpreadAsVarargs(elements) &&
-                            keepsElementType(elements, arrayType.getElemType())) {
+                            !isNarrowedByArray(elements, arrayType.getElemType()) &&
+                            keepsElementType(mi, elements, arrayType.getElemType())) {
                         return mi.withArguments(newArray.getInitializer());
                     }
                 }
@@ -82,9 +83,20 @@ public class SimplifyArraysAsList extends Recipe {
                 return only != null && !(only.getElemType() instanceof JavaType.Primitive);
             }
 
+            // `new Byte[]{(byte) 1, 2}` narrows the `2`, which a varargs call boxes to an `Integer`
+            private boolean isNarrowedByArray(List<Expression> elements, JavaType elementType) {
+                JavaType.FullyQualified fq = TypeUtils.asFullyQualified(elementType);
+                JavaType.Primitive unboxed = fq == null ? null : JavaType.Primitive.fromClassName(fq.getFullyQualifiedName());
+                return unboxed != null && elements.stream().map(Expression::getType).anyMatch(type ->
+                        type instanceof JavaType.Primitive && type != unboxed && type != JavaType.Primitive.Null);
+            }
+
             // Without the array, the element type is inferred from the elements unless an assignment fixes it.
             // A list backed by a `String[]` rejects what one backed by an `Object[]` accepts.
-            private boolean keepsElementType(List<Expression> elements, JavaType elementType) {
+            private boolean keepsElementType(J.MethodInvocation asList, List<Expression> elements, JavaType elementType) {
+                if (asList.getTypeParameters() != null && !asList.getTypeParameters().isEmpty()) {
+                    return TypeUtils.isOfType(asList.getTypeParameters().get(0).getType(), elementType);
+                }
                 for (Expression element : elements) {
                     JavaType type = element.getType();
                     if (type instanceof JavaType.Primitive ?
