@@ -21,7 +21,9 @@ import org.openrewrite.*;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.MethodMatcher;
+import org.openrewrite.java.search.SemanticallyEqual;
 import org.openrewrite.java.search.UsesMethod;
+import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.MethodCall;
@@ -60,6 +62,7 @@ public class ReplaceCollectionToArrayArgWithEmptyArray extends Recipe {
     private static class ReplaceCollectionToArrayArgWithEmptyArrayVisitor<P> extends JavaIsoVisitor<P> {
         private static final MethodMatcher COLLECTION_TO_ARRAY =
                 new MethodMatcher("java.util.Collection toArray(..)");
+        private static final MethodMatcher SIZE = new MethodMatcher("java.util.Collection size()", true);
 
         @Override
         public J.NewArray visitNewArray(J.NewArray newArray, P p) {
@@ -68,7 +71,8 @@ public class ReplaceCollectionToArrayArgWithEmptyArray extends Recipe {
             Tree parent = getCursor().getParentTreeCursor().getValue();
             MethodCall call = parent instanceof MethodCall ? (MethodCall) parent : null;
             if (isInitializerEmpty && call != null && !call.getArguments().isEmpty() &&
-                    call.getArguments().get(0) == newArray && COLLECTION_TO_ARRAY.matches(call)) {
+                    call.getArguments().get(0) == newArray && COLLECTION_TO_ARRAY.matches(call) &&
+                    isSizedByCollection(newArray, call)) {
                 J.NewArray newArrayZero = newArray.withDimensions(ListUtils.mapFirst(newArray.getDimensions(), d -> {
                     if (d.getIndex() instanceof J.Literal && Integer.valueOf(0).equals(((J.Literal) d.getIndex()).getValue())) {
                         return d;
@@ -94,6 +98,26 @@ public class ReplaceCollectionToArrayArgWithEmptyArray extends Recipe {
                 return maybeAutoFormat(newArray, newArrayZero, p);
             }
             return super.visitNewArray(newArray, p);
+        }
+
+        /**
+         * Whether the array has the size of the collection, or is empty. An array that is larger than the collection
+         * is returned itself, with its own length, so replacing it would change the result.
+         */
+        private boolean isSizedByCollection(J.NewArray newArray, MethodCall toArray) {
+            if (newArray.getInitializer() != null) {
+                return true;
+            }
+            Expression index = newArray.getDimensions().get(0).getIndex();
+            if (!SIZE.matches(index) || !(toArray instanceof J.MethodInvocation)) {
+                return false;
+            }
+            Expression sized = ((J.MethodInvocation) index).getSelect();
+            Expression converted = ((J.MethodInvocation) toArray).getSelect();
+            if (sized == null || converted == null) {
+                return sized == converted;
+            }
+            return SemanticallyEqual.areEqual(sized, converted) && RepeatableNullCheck.isRepeatable(sized, getCursor());
         }
     }
 }
