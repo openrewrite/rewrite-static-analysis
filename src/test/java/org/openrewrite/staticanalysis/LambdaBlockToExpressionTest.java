@@ -337,6 +337,635 @@ class LambdaBlockToExpressionTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepLambdaBlockWhenStaticImportsHaveCompetingOverloads() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "consumer"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return action.apply("value"); }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              public class LambdaStaticImportsProbe {
+                  public static void main(String[] args) {
+                      System.out.println(choose(value -> {
+                          return value.trim();
+                      }));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepLambdaBlockWhenWildcardImportsCompete() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.*;
+              import static p.B.*;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          return value.trim();
+                      });
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifyWhenExplicitImportHidesWildcardOverload() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.*;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          return value.trim();
+                      });
+                  }
+              }
+              """,
+            """
+              import static p.A.*;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> value.trim());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifyWhenMemberMethodHidesStaticImports() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  static String choose(java.util.function.Function<String, String> action) { return "member"; }
+                  String call() {
+                      return choose(value -> {
+                          return value.trim();
+                      });
+                  }
+              }
+              """,
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  static String choose(java.util.function.Function<String, String> action) { return "member"; }
+                  String call() {
+                      return choose(value -> value.trim());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifyWhenOtherArgumentExcludesImportedOverload() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action, String text) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action, int number) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          value.trim();
+                      }, "text");
+                  }
+              }
+              """,
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value ->
+                          value.trim(), "text");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifyVoidCallWithStaticImports() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          System.out.println(value);
+                      });
+                  }
+              }
+              """,
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value ->
+                          System.out.println(value));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifyNonStatementReturnWithStaticImports() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, Integer> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          return value.length() + 1;
+                      });
+                  }
+              }
+              """,
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> value.length() + 1);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifyWhenImportedFunctionalParametersDiffer() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<Integer> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          return value.trim();
+                      });
+                  }
+              }
+              """,
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> value.trim());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepValueStatementsWhenImportedOverloadsCompete() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, Object> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  static int count;
+                  void test() {
+                      choose(value -> {
+                          return new String(value);
+                      });
+                      choose(value -> {
+                          return ++count;
+                      });
+                      choose(value -> {
+                          return count += 1;
+                      });
+                      choose(value -> {
+                          return count = 2;
+                      });
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifyNonStatementUnaryReturnWithImports() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, Integer> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          return -value.length();
+                      });
+                  }
+              }
+              """,
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> -value.length());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifyWhenImportedReturnTypeIsIncompatible() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, Integer> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          value.trim();
+                      });
+                  }
+              }
+              """,
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value ->
+                          value.trim());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifyWhenInheritedGenericReturnIsIncompatible() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public interface Result<R, Q> extends Function<String, Q> {}
+                  public static String choose(Result<String, ? extends Integer> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          value.trim();
+                      });
+                  }
+              }
+              """,
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value ->
+                          value.trim());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepDiscardedValueWhenImportedOverloadsCompete() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          value.trim();
+                      });
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepSimplifyingWhenConditionalHasASeparateTypedBranch() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "selected"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              import java.util.function.Function;
+              class Test {
+                  static Function<String, String> fallback = String::trim;
+                  String call(boolean flag) {
+                      return choose(flag ? value -> {
+                          return value.trim();
+                      } : fallback);
+                  }
+              }
+              """,
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              import java.util.function.Function;
+              class Test {
+                  static Function<String, String> fallback = String::trim;
+                  String call(boolean flag) {
+                      return choose(flag ? value -> value.trim() : fallback);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
         @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/162")

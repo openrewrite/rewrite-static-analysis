@@ -19,6 +19,7 @@ import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.java.JavaIsoVisitor;
+import org.openrewrite.java.trait.Scope;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.staticanalysis.java.JavaFileChecker;
 
@@ -59,7 +60,7 @@ public class LambdaBlockToExpression extends Recipe {
                         } else if (statement instanceof J.MethodInvocation) {
                             body = statement;
                         }
-                        return body == null || isArgumentOfAmbiguousOverload(getCursor()) ? l : l.withBody(body);
+                        return body == null || isArgumentOfAmbiguousOverload(getCursor(), body) ? l : l.withBody(body);
                     }
                 }
         );
@@ -68,11 +69,15 @@ public class LambdaBlockToExpression extends Recipe {
     /// An expression lambda can be both void- and value-compatible where the block it replaces was only one of the two,
     /// so it may no longer pick a single overload among those whose functional interfaces take as many parameters as
     /// the lambda, but differ in whether they return `void`.
-    private static boolean isArgumentOfAmbiguousOverload(Cursor cursor) {
+    private static boolean isArgumentOfAmbiguousOverload(Cursor cursor, J expression) {
         J.Lambda lambda = cursor.getValue();
         Object argument = lambda;
         Cursor parent = cursor.getParentTreeCursor();
+        boolean direct = true;
         while (true) {
+            if (parent.getValue() instanceof J.Ternary || parent.getValue() instanceof J.Case || parent.getValue() instanceof J.Yield) {
+                direct = false;
+            }
             if (parent.getValue() instanceof J.Case || parent.getValue() instanceof J.Yield) {
                 while (!(parent.getValue() instanceof J.SwitchExpression)) {
                     if (parent.isRoot()) {
@@ -112,19 +117,158 @@ public class LambdaBlockToExpression extends Recipe {
             return function == null || function.getParameterTypes().size() == arity &&
                     (targetFunction == null || (function.getReturnType() == JavaType.Primitive.Void) != (targetFunction.getReturnType() == JavaType.Primitive.Void));
         };
-        return declaresCompetingOverload(searchFrom == null ? methodType.getDeclaringType() : searchFrom,
-                methodType, call.getArguments().size(), index, competes, new HashSet<>());
+        if (declaresCompetingOverload(searchFrom == null ? methodType.getDeclaringType() : searchFrom,
+                methodType, call.getArguments().size(), index, competes, m -> true, new HashSet<>())) {
+            return true;
+        }
+        return direct && call instanceof J.MethodInvocation && ((J.MethodInvocation) call).getSelect() == null &&
+                target != null && targetFunction != null && valueStatement(expression) &&
+                competingStaticImport(parent, lambda, methodType, index, target, competes, (TypedTree) expression);
+    }
+
+    private static boolean valueStatement(J expression) {
+        if (expression instanceof J.MethodInvocation) {
+            JavaType.Method method = ((J.MethodInvocation) expression).getMethodType();
+            return method != null && method.getReturnType() != JavaType.Primitive.Void;
+        }
+        if (expression instanceof J.Assignment || expression instanceof J.AssignmentOperation || expression instanceof J.NewClass) {
+            return true;
+        }
+        if (expression instanceof J.Unary) {
+            J.Unary.Type operator = ((J.Unary) expression).getOperator();
+            return operator == J.Unary.Type.PreIncrement || operator == J.Unary.Type.PostIncrement ||
+                    operator == J.Unary.Type.PreDecrement || operator == J.Unary.Type.PostDecrement;
+        }
+        return false;
+    }
+
+    private static boolean competingStaticImport(Cursor cursor, J.Lambda lambda, JavaType.Method method,
+                                                  int index, JavaType.FullyQualified target,
+                                                  Predicate<JavaType.FullyQualified> competes, TypedTree expression) {
+        Scope.Binding binding = Scope.at(cursor).lookup(method.getName(), Scope.Namespace.METHOD).orElse(null);
+        if (binding != null && binding.getKind() != Scope.Kind.IMPORTED) {
+            return false;
+        }
+        JavaSourceFile source = cursor.firstEnclosing(JavaSourceFile.class);
+        if (source == null) {
+            return false;
+        }
+        boolean explicit = binding != null ? !"*".equals(((J.Import) binding.getTree()).getQualid().getSimpleName()) :
+                source.getImports().stream().anyMatch(i -> i.isStatic() && i.getQualid().getSimpleName().equals(method.getName()));
+        String fromPackage = source.getPackageDeclaration() == null ? "" : source.getPackageDeclaration().getPackageName();
+        List<JavaType> parameters = new ArrayList<>();
+        for (J parameter : lambda.getParameters().getParameters()) {
+            if (parameter instanceof J.Empty) {
+                continue;
+            }
+            JavaType type = parameter instanceof J.VariableDeclarations ?
+                    ((J.VariableDeclarations) parameter).getVariables().get(0).getType() :
+                    parameter instanceof TypedTree ? ((TypedTree) parameter).getType() : null;
+            if (type == null) {
+                return false;
+            }
+            parameters.add(type);
+        }
+        Predicate<JavaType.Method> eligible = other -> {
+            if (!other.hasFlags(Flag.Static) || other.hasFlags(Flag.Private) ||
+                !(other.hasFlags(Flag.Public) || other.getDeclaringType().getPackageName().equals(fromPackage)) ||
+                other.hasFlags(Flag.Varargs) != method.hasFlags(Flag.Varargs) ||
+                other.getParameterTypes().size() != method.getParameterTypes().size()) {
+                return false;
+            }
+            int lambdaParameter = Math.min(index, method.getParameterTypes().size() - 1);
+            for (int i = 0; i < method.getParameterTypes().size(); i++) {
+                if (i != lambdaParameter && !TypeUtils.isOfType(method.getParameterTypes().get(i), other.getParameterTypes().get(i))) {
+                    return false;
+                }
+            }
+            JavaType.FullyQualified functional = interfaceAt(other, index);
+            JavaType.Method function = functional == null ? null : functionalMethod(functional);
+            if (function == null || TypeUtils.isAssignableTo(target, functional) ||
+                TypeUtils.isAssignableTo(functional, target) ||
+                !TypeUtils.findDeclaredMethod(functional, function.getName(), parameters).isPresent()) {
+                return false;
+            }
+            JavaType result = functionalResult(functional, function, Collections.emptyMap(), new HashSet<>());
+            return result == JavaType.Primitive.Void || result != null && TypeUtils.isAssignableTo(result, expression.getType());
+        };
+        for (J.Import anImport : source.getImports()) {
+            String name = anImport.getQualid().getSimpleName();
+            if (!anImport.isStatic() || !(explicit ? method.getName().equals(name) : "*".equals(name))) {
+                continue;
+            }
+            JavaType.FullyQualified owner = TypeUtils.asFullyQualified(anImport.getQualid().getTarget().getType());
+            if (declaresCompetingOverload(owner, method, method.getParameterTypes().size(), index, competes, eligible, new HashSet<>())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static @Nullable JavaType functionalResult(JavaType.FullyQualified type, JavaType.Method function,
+                                                       Map<String, JavaType> inherited, Set<String> seen) {
+        if (!seen.add(type.getFullyQualifiedName())) {
+            return null;
+        }
+        Map<String, JavaType> bindings = new HashMap<>(inherited);
+        if (type instanceof JavaType.Parameterized) {
+            JavaType.Parameterized parameterized = (JavaType.Parameterized) type;
+            List<JavaType> declared = parameterized.getType().getTypeParameters();
+            for (int i = 0; i < Math.min(declared.size(), parameterized.getTypeParameters().size()); i++) {
+                if (declared.get(i) instanceof JavaType.GenericTypeVariable) {
+                    JavaType actual = boundResult(parameterized.getTypeParameters().get(i), inherited);
+                    String name = ((JavaType.GenericTypeVariable) declared.get(i)).getName();
+                    if (actual == null) {
+                        bindings.remove(name);
+                    } else {
+                        bindings.put(name, actual);
+                    }
+                }
+            }
+        }
+        if (type.getFullyQualifiedName().equals(function.getDeclaringType().getFullyQualifiedName())) {
+            return boundResult(function.getReturnType(), bindings);
+        }
+        for (JavaType.FullyQualified parent : type.getInterfaces()) {
+            JavaType result = functionalResult(parent, function, bindings, seen);
+            if (result != null) {
+                return result;
+            }
+        }
+        return null;
+    }
+
+    private static @Nullable JavaType boundResult(JavaType type, Map<String, JavaType> bindings) {
+        if (type instanceof JavaType.GenericTypeVariable) {
+            return bindings.get(((JavaType.GenericTypeVariable) type).getName());
+        }
+        if (type instanceof JavaType.Array) {
+            JavaType element = boundResult(((JavaType.Array) type).getElemType(), bindings);
+            return element == null ? null : ((JavaType.Array) type).withElemType(element);
+        }
+        if (type instanceof JavaType.Parameterized) {
+            List<JavaType> arguments = new ArrayList<>();
+            for (JavaType argument : ((JavaType.Parameterized) type).getTypeParameters()) {
+                JavaType resolved = boundResult(argument, bindings);
+                if (resolved == null) {
+                    return null;
+                }
+                arguments.add(resolved);
+            }
+            return ((JavaType.Parameterized) type).withTypeParameters(arguments);
+        }
+        return type;
     }
 
     private static boolean declaresCompetingOverload(JavaType.@Nullable FullyQualified type, JavaType.Method methodType,
                                                      int argumentCount, int index, Predicate<JavaType.FullyQualified> competes,
-                                                     Set<String> seen) {
+                                                     Predicate<JavaType.Method> eligible, Set<String> seen) {
         if (type == null || !seen.add(type.getFullyQualifiedName())) {
             return false;
         }
         for (JavaType.Method overload : type.getMethods()) {
             int parameterCount = overload.getParameterTypes().size();
-            if (overload.getName().equals(methodType.getName()) &&
+            if (eligible.test(overload) && overload.getName().equals(methodType.getName()) &&
                 (parameterCount == argumentCount || overload.hasFlags(Flag.Varargs) && argumentCount >= parameterCount - 1)) {
                 JavaType.FullyQualified other = interfaceAt(overload, index);
                 if (other != null && competes.test(other)) {
@@ -135,11 +279,11 @@ public class LambdaBlockToExpression extends Recipe {
         if (methodType.isConstructor()) {
             return false;
         }
-        if (declaresCompetingOverload(type.getSupertype(), methodType, argumentCount, index, competes, seen)) {
+        if (declaresCompetingOverload(type.getSupertype(), methodType, argumentCount, index, competes, eligible, seen)) {
             return true;
         }
         for (JavaType.FullyQualified anInterface : type.getInterfaces()) {
-            if (declaresCompetingOverload(anInterface, methodType, argumentCount, index, competes, seen)) {
+            if (declaresCompetingOverload(anInterface, methodType, argumentCount, index, competes, eligible, seen)) {
                 return true;
             }
         }
