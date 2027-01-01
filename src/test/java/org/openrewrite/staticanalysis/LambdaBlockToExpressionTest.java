@@ -917,6 +917,120 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     }
 
     @Test
+    void simplifyExplicitValueLambdasAndInapplicableImportedParameters() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "consumer"; }
+                  public static String choose(Runnable action) { return "runnable"; }
+                  public static String different(Consumer<String> action) { return "consumer"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              import java.util.function.Supplier;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "function"; }
+                  public static String choose(Supplier<String> action) { return "supplier"; }
+                  public static String different(Function<Object, String> action) { return "function"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              import static p.A.different;
+              import static p.B.different;
+              class Test {
+                  String explicitValue() {
+                      return choose((String value) -> {
+                          return value.trim();
+                      });
+                  }
+                  String noParameters() {
+                      return choose(() -> {
+                          return "value".trim();
+                      });
+                  }
+                  String differentParameterTypes() {
+                      return different((String value) -> {
+                          value.trim();
+                      });
+                  }
+              }
+              """,
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              import static p.A.different;
+              import static p.B.different;
+              class Test {
+                  String explicitValue() {
+                      return choose((String value) -> value.trim());
+                  }
+                  String noParameters() {
+                      return choose(() -> "value".trim());
+                  }
+                  String differentParameterTypes() {
+                      return different((String value) ->
+                          value.trim());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepExplicitVoidAndVarLambdasWhenImportedOverloadChanges() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class A {
+                  public static String choose(Consumer<String> action) { return "consumer"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "function"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.choose;
+              import static p.B.choose;
+              class Test {
+                  String explicitVoid() {
+                      return choose((String value) -> {
+                          value.trim();
+                      });
+                  }
+                  String inferredWithVar() {
+                      return choose((var value) -> {
+                          return value.trim();
+                      });
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void keepSimplifyingWhenConditionalHasASeparateTypedBranch() {
         rewriteRun(
           java(

@@ -123,7 +123,22 @@ public class LambdaBlockToExpression extends Recipe {
         }
         return direct && call instanceof J.MethodInvocation && ((J.MethodInvocation) call).getSelect() == null &&
                 target != null && targetFunction != null && valueStatement(expression) &&
+                (targetFunction.getReturnType() == JavaType.Primitive.Void || !hasExplicitParameterTypes(lambda)) &&
                 competingStaticImport(parent, lambda, methodType, index, target, competes, (TypedTree) expression);
+    }
+
+    private static boolean hasExplicitParameterTypes(J.Lambda lambda) {
+        // A typed value lambda still selects the value overload after its block is removed.
+        return lambda.getParameters().getParameters().stream().allMatch(parameter -> {
+            if (parameter instanceof J.Empty) {
+                return true;
+            }
+            if (!(parameter instanceof J.VariableDeclarations)) {
+                return false;
+            }
+            TypeTree type = ((J.VariableDeclarations) parameter).getTypeExpression();
+            return type != null && !(type instanceof J.Identifier && "var".equals(((J.Identifier) type).getSimpleName()));
+        });
     }
 
     private static boolean valueStatement(J expression) {
