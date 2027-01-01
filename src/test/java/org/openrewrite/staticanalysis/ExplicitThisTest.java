@@ -465,6 +465,61 @@ class ExplicitThisTest implements RewriteTest {
     }
 
     @Test
+    void privateMembersAreNotInherited() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Outer {
+                  private int secret;
+
+                  private int hidden() {
+                      return secret;
+                  }
+
+                  class Inner extends Outer {
+                      int read() {
+                          return secret + hidden();
+                      }
+                  }
+
+                  Outer anonymous() {
+                      return new Outer() {
+                          int read() {
+                              return secret + hidden();
+                          }
+                      };
+                  }
+              }
+              """,
+            """
+              class Outer {
+                  private int secret;
+
+                  private int hidden() {
+                      return this.secret;
+                  }
+
+                  class Inner extends Outer {
+                      int read() {
+                          return Outer.this.secret + Outer.this.hidden();
+                      }
+                  }
+
+                  Outer anonymous() {
+                      return new Outer() {
+                          int read() {
+                              return Outer.this.secret + Outer.this.hidden();
+                          }
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void unchangedWhenAlreadyQualified() {
         rewriteRun(
           //language=java

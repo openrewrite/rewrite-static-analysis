@@ -31,6 +31,7 @@ import org.openrewrite.staticanalysis.kotlin.KotlinFileChecker;
 import java.time.Duration;
 
 import static java.util.Collections.emptyList;
+import static java.util.Objects.requireNonNull;
 
 @Value
 @EqualsAndHashCode(callSuper = false)
@@ -157,7 +158,7 @@ public class ExplicitThis extends Recipe {
                 }
 
                 JavaType.FullyQualified methodOwnerType = methodType.getDeclaringType();
-                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, methodOwnerType);
+                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, methodOwnerType, methodType.hasFlags(Flag.Private));
                 if (thisExpression == null) {
                     return m;
                 }
@@ -210,7 +211,17 @@ public class ExplicitThis extends Recipe {
             }
 
             private @Nullable Expression createQualifiedThisExpression(
-                    JavaType.FullyQualified classType, boolean isAnonymous, JavaType.FullyQualified targetType) {
+                    JavaType.FullyQualified classType, boolean isAnonymous, JavaType.FullyQualified targetType, boolean isPrivate) {
+                if (isPrivate) {
+                    // A subclass does not inherit a private member, so `this` must be the declaring class itself
+                    String owner = targetType.getFullyQualifiedName();
+                    String ownerName = getSimpleClassName(owner);
+                    if (owner.equals(classType.getFullyQualifiedName()) && (!isAnonymous || isAnonymousClassName(ownerName))) {
+                        return JavaElementFactory.newThis(classType);
+                    }
+                    return isAnonymousClassName(ownerName) ? null : createOuterThisReference(targetType, ownerName);
+                }
+
                 if (TypeUtils.isOfType(classType, targetType) ||
                         TypeUtils.isAssignableTo(targetType.getFullyQualifiedName(), classType)) {
                     return JavaElementFactory.newThis(classType);
@@ -283,7 +294,8 @@ public class ExplicitThis extends Recipe {
                     return null;
                 }
 
-                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, fieldOwnerType);
+                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, fieldOwnerType,
+                        requireNonNull(identifier.getFieldType()).hasFlags(Flag.Private));
                 if (thisExpression == null) {
                     return null;
                 }
