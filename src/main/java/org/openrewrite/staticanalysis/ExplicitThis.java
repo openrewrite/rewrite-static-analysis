@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.java.tree.J.FieldAccess;
@@ -29,6 +30,8 @@ import org.openrewrite.marker.Markers;
 import org.openrewrite.staticanalysis.kotlin.KotlinFileChecker;
 
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 
 import static java.util.Collections.emptyList;
 
@@ -92,6 +95,10 @@ public class ExplicitThis extends Recipe {
 
                 String name = id.getSimpleName();
                 if ("this".equals(name) || "super".equals(name)) {
+                    return id;
+                }
+
+                if (mayBeConstant(fieldType)) {
                     return id;
                 }
 
@@ -163,6 +170,61 @@ public class ExplicitThis extends Recipe {
                 }
 
                 return m.withSelect(thisExpression);
+            }
+
+            /**
+             * {@code SIZE} can be a constant expression, as a {@code case} label needs, and {@code this.SIZE} never is one.
+             */
+            private boolean mayBeConstant(JavaType.Variable field) {
+                if (!field.hasFlags(Flag.Final) ||
+                    !(field.getType() instanceof JavaType.Primitive || TypeUtils.isString(field.getType()))) {
+                    return false;
+                }
+                Map<String, Boolean> declared = getCursor().dropParentUntil(p -> p instanceof JavaSourceFile || p == Cursor.ROOT_VALUE)
+                        .computeMessageIfAbsent("constantFields", k -> new HashMap<>());
+                if (declared.isEmpty()) {
+                    JavaSourceFile source = getCursor().firstEnclosing(JavaSourceFile.class);
+                    if (source != null) {
+                        new JavaIsoVisitor<Map<String, Boolean>>() {
+                            @Override
+                            public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, Map<String, Boolean> fields) {
+                                if (variable.getVariableType() != null && variable.getVariableType().getOwner() instanceof JavaType.FullyQualified) {
+                                    fields.put(key(variable.getVariableType()), isConstantExpression(variable.getInitializer()));
+                                }
+                                return super.visitVariable(variable, fields);
+                            }
+                        }.visit(source, declared);
+                    }
+                }
+                // The initializer of a field from another source file is not known
+                return declared.getOrDefault(key(field), true);
+            }
+
+            private String key(JavaType.Variable field) {
+                return field.getOwner() + "#" + field.getName();
+            }
+
+            private boolean isConstantExpression(@Nullable Expression expression) {
+                if (expression == null) {
+                    return false;
+                }
+                Expression e = expression.unwrap();
+                if (e instanceof J.Binary) {
+                    return isConstantExpression(((J.Binary) e).getLeft()) && isConstantExpression(((J.Binary) e).getRight());
+                }
+                if (e instanceof J.Unary) {
+                    return isConstantExpression(((J.Unary) e).getExpression());
+                }
+                if (e instanceof J.TypeCast) {
+                    return isConstantExpression(((J.TypeCast) e).getExpression());
+                }
+                if (e instanceof J.Ternary) {
+                    return isConstantExpression(((J.Ternary) e).getCondition()) &&
+                           isConstantExpression(((J.Ternary) e).getTruePart()) &&
+                           isConstantExpression(((J.Ternary) e).getFalsePart());
+                }
+                return e instanceof J.Literal && e.getType() != JavaType.Primitive.Null ||
+                       e instanceof Identifier || e instanceof FieldAccess;
             }
 
             private boolean isPartOfDeclaration() {
