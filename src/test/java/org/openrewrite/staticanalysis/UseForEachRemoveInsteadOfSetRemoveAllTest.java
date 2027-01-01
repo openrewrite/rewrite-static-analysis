@@ -182,4 +182,67 @@ class UseForEachRemoveInsteadOfSetRemoveAllTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void keepWhenResultIsUsed() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.List;
+              import java.util.Set;
+              import java.util.concurrent.ExecutorService;
+
+              class A {
+                  void method(ExecutorService executor, Set<String> set, List<String> list) {
+                      executor.submit(() -> set.removeAll(list));
+                      System.out.println(set.removeAll(list));
+                      System.out.println("Changed: " + set.removeAll(list));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void replaceStatementsWithoutBlock() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.List;
+              import java.util.Set;
+
+              class A {
+                  void method(Set<String> set, List<String> list, boolean b) {
+                      if (b) set.removeAll(list);
+                      else set.removeAll(list);
+                      while (!set.isEmpty()) set.removeAll(list);
+                      switch (list.size()) {
+                          case 1:
+                              set.removeAll(list);
+                      }
+                  }
+              }
+              """,
+            """
+              import java.util.List;
+              import java.util.Set;
+
+              class A {
+                  void method(Set<String> set, List<String> list, boolean b) {
+                      if (b) list.forEach(set::remove);
+                      else list.forEach(set::remove);
+                      while (!set.isEmpty()) list.forEach(set::remove);
+                      switch (list.size()) {
+                          case 1:
+                              list.forEach(set::remove);
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
 }
