@@ -1488,34 +1488,44 @@ class UseLambdaForFunctionalInterfaceTest implements RewriteTest {
 
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/961")
     @Test
-    void dontUseLambdaAsObject() {
+    void castKeepsOverloadBesideInterfaceWithInheritedMethod() {
         rewriteRun(
           //language=java
           java(
             """
-              class Test {
-                  Object field = new Runnable() {
-                      @Override
-                      public void run() {
-                      }
-                  };
+              import java.util.function.Function;
+              import java.util.function.UnaryOperator;
 
-                  Object test(boolean b) {
-                      Object[] array = {new Runnable() {
+              class Test {
+                  void call(UnaryOperator<String> operator) {
+                  }
+
+                  void call(Function<String, String> function) {
+                  }
+
+                  void test() {
+                      call(new Function<String, String>() {
                           @Override
-                          public void run() {
+                          public String apply(String s) {
+                              return s + "!";
                           }
-                      }};
-                      field = b ? null : new Runnable() {
-                          @Override
-                          public void run() {
-                          }
-                      };
-                      return new Runnable() {
-                          @Override
-                          public void run() {
-                          }
-                      };
+                      });
+                  }
+              }
+              """,
+            """
+              import java.util.function.Function;
+              import java.util.function.UnaryOperator;
+
+              class Test {
+                  void call(UnaryOperator<String> operator) {
+                  }
+
+                  void call(Function<String, String> function) {
+                  }
+
+                  void test() {
+                      call((Function<String, String>) s -> s + "!");
                   }
               }
               """
@@ -2417,6 +2427,43 @@ class UseLambdaForFunctionalInterfaceTest implements RewriteTest {
                               }
                           };
                       }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/961")
+    @Test
+    void dontUseLambdaAsObject() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  Object field = new Runnable() {
+                      @Override
+                      public void run() {
+                      }
+                  };
+
+                  Object test(boolean b) {
+                      Object[] array = {new Runnable() {
+                          @Override
+                          public void run() {
+                          }
+                      }};
+                      field = b ? null : new Runnable() {
+                          @Override
+                          public void run() {
+                          }
+                      };
+                      return new Runnable() {
+                          @Override
+                          public void run() {
+                          }
+                      };
                   }
               }
               """
