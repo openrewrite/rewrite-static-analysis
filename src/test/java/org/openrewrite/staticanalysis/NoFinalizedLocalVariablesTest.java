@@ -69,6 +69,34 @@ class NoFinalizedLocalVariablesTest implements RewriteTest {
     }
 
     @Test
+    void keepConstantThatIsNarrowed() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  Object conditional(boolean b) {
+                      final int i = 98;
+                      return b ? i : 'x';
+                  }
+
+                  byte narrowed() {
+                      final int i = 5;
+                      final int j = 6;
+                      final int k = 7;
+                      final int l = 8;
+                      byte b = i;
+                      b = j + 1;
+                      byte[] array = {k};
+                      return l;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void removeFinalWithoutConstantSensitiveUses() {
         rewriteRun(
           java(

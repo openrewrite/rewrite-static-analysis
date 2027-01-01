@@ -116,6 +116,10 @@ public class NoFinalizedLocalVariables extends Recipe {
                             }
                             break;
                         }
+                        if (child.getValue() instanceof Expression && isNarrowed(parent, child.getValue()) &&
+                            isConstant(child, new HashSet<>())) {
+                            return true;
+                        }
                         if (tree instanceof J.Binary && TypeUtils.isString(((J.Binary) tree).getType())) {
                             // An outer, nonconstant concatenation still creates a fresh String on both sides.
                             constantString = isConstant(parent, new HashSet<>());
@@ -144,6 +148,36 @@ public class NoFinalizedLocalVariables extends Recipe {
                     }
                 }
                 return false;
+            }
+
+            /**
+             * Java narrows an {@code int} to a {@code byte}, {@code short} or {@code char} without a cast only when it
+             * is a constant: in {@code byte b = i}, and in {@code condition ? i : 'x'}, which is a {@code char} then.
+             */
+            private boolean isNarrowed(Cursor parent, Expression child) {
+                Object tree = parent.getValue();
+                JavaType target = null;
+                if (tree instanceof J.VariableDeclarations.NamedVariable) {
+                    target = ((J.VariableDeclarations.NamedVariable) tree).getType();
+                } else if (tree instanceof J.Assignment) {
+                    target = ((J.Assignment) tree).getVariable().getType();
+                } else if (tree instanceof J.Ternary && ((J.Ternary) tree).getCondition() != child) {
+                    target = ((J.Ternary) tree).getType();
+                } else if (tree instanceof J.NewArray) {
+                    JavaType array = ((J.NewArray) tree).getType();
+                    target = array instanceof JavaType.Array ? ((JavaType.Array) array).getElemType() : null;
+                } else if (tree instanceof J.Return) {
+                    Object method = parent.dropParentUntil(is -> is instanceof J.MethodDeclaration ||
+                            is instanceof J.Lambda || is == Cursor.ROOT_VALUE).getValue();
+                    if (method instanceof J.MethodDeclaration && ((J.MethodDeclaration) method).getReturnTypeExpression() != null) {
+                        target = ((J.MethodDeclaration) method).getReturnTypeExpression().getType();
+                    }
+                }
+                JavaType.FullyQualified boxed = TypeUtils.asFullyQualified(target);
+                JavaType.Primitive narrow = boxed == null ? TypeUtils.asPrimitive(target) :
+                        JavaType.Primitive.fromClassName(boxed.getFullyQualifiedName());
+                return (narrow == JavaType.Primitive.Byte || narrow == JavaType.Primitive.Short ||
+                        narrow == JavaType.Primitive.Char) && child.getType() != narrow;
             }
 
             private boolean isConstant(Cursor cursor, Set<UUID> visited) {
