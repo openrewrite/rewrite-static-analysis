@@ -395,6 +395,24 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
         }
 
         @Test
+        void doNotRemoveFieldUsedInTheSameDeclaration() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      private int a = 1, b = a + 1;
+
+                      int next() {
+                          return b;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void doNotRemoveAnnotatedField() {
             rewriteRun(
               //language=java

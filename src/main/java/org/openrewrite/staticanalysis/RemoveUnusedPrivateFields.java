@@ -188,10 +188,10 @@ public class RemoveUnusedPrivateFields extends Recipe {
                                 }
 
                                 if (match != null) {
-                                    Cursor parentCursor = getCursor().dropParentUntil(is ->
-                                            is instanceof J.VariableDeclarations || is instanceof J.ClassDeclaration);
-
-                                    if (!(parentCursor.getValue() instanceof J.VariableDeclarations && parentCursor.getValue() == declarations)) {
+                                    // The name of the field and its own initializer are no use of it. The initializer
+                                    // of another field in the same declaration is, as in `int a = 1, b = a`.
+                                    J.VariableDeclarations.NamedVariable declared = match;
+                                    if (getCursor().getPathAsStream().noneMatch(is -> is == declared)) {
                                         if (declarations.getVariables().contains(match)) {
                                             identifiers.computeIfAbsent(match, k -> new ArrayList<>())
                                                     .add(identifier);
