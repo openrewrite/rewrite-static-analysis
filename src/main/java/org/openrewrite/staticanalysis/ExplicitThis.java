@@ -157,7 +157,7 @@ public class ExplicitThis extends Recipe {
                 }
 
                 JavaType.FullyQualified methodOwnerType = methodType.getDeclaringType();
-                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, methodOwnerType);
+                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, methodOwnerType, methodType.hasFlags(Flag.Private));
                 if (thisExpression == null) {
                     return m;
                 }
@@ -210,15 +210,15 @@ public class ExplicitThis extends Recipe {
             }
 
             private @Nullable Expression createQualifiedThisExpression(
-                    JavaType.FullyQualified classType, boolean isAnonymous, JavaType.FullyQualified targetType) {
+                    JavaType.FullyQualified classType, boolean isAnonymous, JavaType.FullyQualified targetType, boolean privateMember) {
                 if (TypeUtils.isOfType(classType, targetType) ||
-                        TypeUtils.isAssignableTo(targetType.getFullyQualifiedName(), classType)) {
+                        !privateMember && TypeUtils.isAssignableTo(targetType.getFullyQualifiedName(), classType)) {
                     return JavaElementFactory.newThis(classType);
                 }
 
                 // An intermediate enclosing class may inherit from the target type,
                 // e.g. inner class B extends outer class A — use B.this, not A.this
-                JavaType.FullyQualified nearestAssignable = findNearestEnclosingTypeAssignableTo(targetType);
+                JavaType.FullyQualified nearestAssignable = findNearestEnclosingTypeAssignableTo(targetType, privateMember);
                 if (nearestAssignable != null) {
                     targetType = nearestAssignable;
                 }
@@ -235,7 +235,7 @@ public class ExplicitThis extends Recipe {
                 return createOuterThisReference(targetType, simpleClassName);
             }
 
-            private JavaType.@Nullable FullyQualified findNearestEnclosingTypeAssignableTo(JavaType.FullyQualified targetType) {
+            private JavaType.@Nullable FullyQualified findNearestEnclosingTypeAssignableTo(JavaType.FullyQualified targetType, boolean privateMember) {
                 boolean skippedCurrent = false;
                 Cursor c = getCursor();
                 while (c != null) {
@@ -252,7 +252,8 @@ public class ExplicitThis extends Recipe {
                     if (type != null) {
                         if (!skippedCurrent) {
                             skippedCurrent = true;
-                        } else if (TypeUtils.isAssignableTo(targetType.getFullyQualifiedName(), type)) {
+                        } else if (TypeUtils.isOfType(type, targetType) ||
+                                !privateMember && TypeUtils.isAssignableTo(targetType.getFullyQualifiedName(), type)) {
                             return type;
                         }
                     }
@@ -283,7 +284,7 @@ public class ExplicitThis extends Recipe {
                     return null;
                 }
 
-                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, fieldOwnerType);
+                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, fieldOwnerType, identifier.getFieldType().hasFlags(Flag.Private));
                 if (thisExpression == null) {
                     return null;
                 }

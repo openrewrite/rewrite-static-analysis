@@ -312,6 +312,44 @@ class ExplicitThisTest implements RewriteTest {
     }
 
     @Test
+    void privateMembersBelongToTheEnclosingInstance() {
+        rewriteRun(
+          java(
+            """
+              class Outer {
+                  private int value;
+
+                  private int secret() {
+                      return value;
+                  }
+
+                  class Child extends Outer {
+                      int read() {
+                          return value + secret();
+                      }
+                  }
+              }
+              """,
+            """
+              class Outer {
+                  private int value;
+
+                  private int secret() {
+                      return this.value;
+                  }
+
+                  class Child extends Outer {
+                      int read() {
+                          return Outer.this.value + Outer.this.secret();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void innerClassExtendsOuterClass() {
         rewriteRun(
           //language=java
