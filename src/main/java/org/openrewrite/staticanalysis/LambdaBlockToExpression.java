@@ -213,7 +213,10 @@ public class LambdaBlockToExpression extends Recipe {
                 continue;
             }
             JavaType.FullyQualified owner = TypeUtils.asFullyQualified(anImport.getQualid().getTarget().getType());
-            if (declaresCompetingOverload(owner, method, method.getParameterTypes().size(), index, competes, eligible, new HashSet<>())) {
+            Predicate<JavaType.Method> imported = other -> eligible.test(other) &&
+                    (other.getDeclaringType().getKind() != JavaType.FullyQualified.Kind.Interface ||
+                     owner != null && owner.getFullyQualifiedName().equals(other.getDeclaringType().getFullyQualifiedName()));
+            if (declaresCompetingOverload(owner, method, method.getParameterTypes().size(), index, competes, imported, new HashSet<>())) {
                 return true;
             }
         }

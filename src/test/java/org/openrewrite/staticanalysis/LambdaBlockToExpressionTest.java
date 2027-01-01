@@ -917,6 +917,114 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     }
 
     @Test
+    void staticInterfaceMethodsAreImportedOnlyFromTheirDeclaringInterface() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public interface Parent {
+                  static String choose(Consumer<String> action) { return "consumer"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              public class A implements Parent {}
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "function"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.*;
+              import static p.B.*;
+              class NonInheritedInterfaceImport {
+                  String call() {
+                      return choose(value -> {
+                          return value.trim();
+                      });
+                  }
+              }
+              """,
+            """
+              import static p.A.*;
+              import static p.B.*;
+              class NonInheritedInterfaceImport {
+                  String call() {
+                      return choose(value -> value.trim());
+                  }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.Parent.*;
+              import static p.B.*;
+              class DirectInterfaceImport {
+                  String call() {
+                      return choose(value -> {
+                          return value.trim();
+                      });
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepLambdaWhenImportedClassInheritsCompetingStaticMethod() {
+        rewriteRun(
+          java(
+            """
+              package p;
+              import java.util.function.Consumer;
+              public class Parent {
+                  public static String choose(Consumer<String> action) { return "consumer"; }
+              }
+              """
+          ),
+          java(
+            """
+              package p;
+              public class A extends Parent {}
+              """
+          ),
+          java(
+            """
+              package p;
+              import java.util.function.Function;
+              public class B {
+                  public static String choose(Function<String, String> action) { return "function"; }
+              }
+              """
+          ),
+          java(
+            """
+              import static p.A.*;
+              import static p.B.*;
+              class Test {
+                  String call() {
+                      return choose(value -> {
+                          return value.trim();
+                      });
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void simplifyExplicitValueLambdasAndInapplicableImportedParameters() {
         rewriteRun(
           java(
