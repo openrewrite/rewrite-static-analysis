@@ -64,7 +64,7 @@ class ObjectFinalizeCallsSuperTest implements RewriteTest {
     }
 
     @Test
-    void keepFinalizerWhoseLastStatementJumps() {
+    void keepFinalizerThatNeverReachesItsEnd() {
         rewriteRun(
           //language=java
           java(
@@ -73,6 +73,15 @@ class ObjectFinalizeCallsSuperTest implements RewriteTest {
                   @Override
                   protected void finalize() throws Throwable {
                       throw new IllegalStateException();
+                  }
+              }
+
+              class H {
+                  @Override
+                  protected void finalize() throws Throwable {
+                      while (true) {
+                          Thread.sleep(1);
+                      }
                   }
               }
 

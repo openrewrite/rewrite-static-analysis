@@ -65,7 +65,8 @@ public class ObjectFinalizeCallsSuper extends Recipe {
                 J.MethodDeclaration md = super.visitMethodDeclaration(method, ctx);
                 JavaType.Method methodType = md.getMethodType();
                 J.Block body = md.getBody();
-                if (methodType == null || body == null || !FINALIZE_METHOD_MATCHER.matches(methodType) || hasSuperFinalizeMethodInvocation(md) || endsInJump(body)) {
+                if (methodType == null || body == null || !FINALIZE_METHOD_MATCHER.matches(methodType) || hasSuperFinalizeMethodInvocation(md) ||
+                    !Reachability.completesNormally(body)) {
                     return md;
                 }
                 JavaType.Method superFinalize = TypeUtils.findOverriddenMethod(methodType).orElse(null);
@@ -112,21 +113,6 @@ public class ObjectFinalizeCallsSuper extends Recipe {
                 }
                 return md.getPadding().withThrows(JContainer.build(Space.SINGLE_SPACE, declared, Markers.EMPTY))
                         .withMethodType(methodType.withThrownExceptions(exceptions));
-            }
-
-            /**
-             * Whether a statement added after this one could never run, which Java does not compile.
-             */
-            private boolean endsInJump(Statement statement) {
-                if (statement instanceof J.Block) {
-                    List<Statement> statements = ((J.Block) statement).getStatements();
-                    return !statements.isEmpty() && endsInJump(statements.get(statements.size() - 1));
-                }
-                if (statement instanceof J.If) {
-                    J.If.Else elsePart = ((J.If) statement).getElsePart();
-                    return elsePart != null && endsInJump(((J.If) statement).getThenPart()) && endsInJump(elsePart.getBody());
-                }
-                return statement instanceof J.Return || statement instanceof J.Throw;
             }
 
             private boolean hasSuperFinalizeMethodInvocation(J.MethodDeclaration md) {
