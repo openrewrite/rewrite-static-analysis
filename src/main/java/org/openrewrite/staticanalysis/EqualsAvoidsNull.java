@@ -158,7 +158,9 @@ public class EqualsAvoidsNull extends Recipe {
                         }
                         if (firstArgument instanceof J.Identifier) {
                             JavaType.Variable fieldType = ((J.Identifier) firstArgument).getFieldType();
-                            return fieldType != null && fieldType.hasFlags(Flag.Static, Flag.Final);
+                            // Another class has its own equals, and no contentEquals
+                            return fieldType != null && fieldType.hasFlags(Flag.Static, Flag.Final) &&
+                                   TypeUtils.isString(fieldType.getType());
                         }
                         return false;
                     }
