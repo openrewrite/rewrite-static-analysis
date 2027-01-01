@@ -112,8 +112,32 @@ public class LambdaBlockToExpression extends Recipe {
             return function == null || function.getParameterTypes().size() == arity &&
                     (targetFunction == null || (function.getReturnType() == JavaType.Primitive.Void) != (targetFunction.getReturnType() == JavaType.Primitive.Void));
         };
+        Set<String> seen = new HashSet<>();
+        if (call instanceof J.MethodInvocation && ((J.MethodInvocation) call).getSelect() == null) {
+            // The method can be inherited, and the class that inherits it can declare the other overload
+            for (Cursor c = parent; c != null; c = c.getParent()) {
+                if (declaresCompetingOverload(classType(c.getValue()), methodType, call.getArguments().size(), index, competes, seen)) {
+                    return true;
+                }
+            }
+        }
         return declaresCompetingOverload(searchFrom == null ? methodType.getDeclaringType() : searchFrom,
-                methodType, call.getArguments().size(), index, competes, new HashSet<>());
+                methodType, call.getArguments().size(), index, competes, seen);
+    }
+
+    private static JavaType.@Nullable FullyQualified classType(Object tree) {
+        if (tree instanceof J.ClassDeclaration) {
+            return ((J.ClassDeclaration) tree).getType();
+        }
+        if (tree instanceof J.NewClass && ((J.NewClass) tree).getBody() != null) {
+            // The type of the expression is the superclass, and only the members know the anonymous class
+            for (Statement member : ((J.NewClass) tree).getBody().getStatements()) {
+                if (member instanceof J.MethodDeclaration && ((J.MethodDeclaration) member).getMethodType() != null) {
+                    return ((J.MethodDeclaration) member).getMethodType().getDeclaringType();
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean declaresCompetingOverload(JavaType.@Nullable FullyQualified type, JavaType.Method methodType,
