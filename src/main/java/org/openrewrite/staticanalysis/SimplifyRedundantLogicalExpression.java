@@ -20,13 +20,16 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.search.SemanticallyEqual;
+import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.Set;
 
 import static java.util.Collections.singleton;
@@ -61,7 +64,8 @@ public class SimplifyRedundantLogicalExpression extends Recipe {
                     case BitAnd:
                     case BitOr:
                         if (SemanticallyEqual.areEqual(b.getLeft(), b.getRight()) &&
-                                !mayHaveSideEffects(b.getLeft()) && !isConverted(b.getLeft().getType(), b.getType())) {
+                                !mayHaveSideEffects(b.getLeft()) && !isConverted(b.getLeft().getType(), b.getType()) &&
+                                patternVariables(b.getLeft()).containsAll(patternVariables(b.getRight()))) {
                             return maybeParenthesize(b.getLeft().unwrap().withPrefix(b.getPrefix()), getCursor());
                         }
                         break;
@@ -69,6 +73,25 @@ public class SimplifyRedundantLogicalExpression extends Recipe {
                         break;
                 }
                 return b;
+            }
+
+            // `o instanceof String s && o instanceof String t` declares `t`, which later code may read
+            private Set<String> patternVariables(Expression expression) {
+                return new JavaIsoVisitor<Set<String>>() {
+                    @Override
+                    public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, Set<String> names) {
+                        if (instanceOf.getPattern() instanceof J.Identifier) {
+                            names.add(((J.Identifier) instanceOf.getPattern()).getSimpleName());
+                        }
+                        return super.visitInstanceOf(instanceOf, names);
+                    }
+
+                    @Override
+                    public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, Set<String> names) {
+                        names.add(variable.getSimpleName());
+                        return super.visitVariable(variable, names);
+                    }
+                }.reduce(expression, new HashSet<>());
             }
 
             // `c & c` is an int even for a char, and `i & i` unboxes an Integer, so dropping the operation would change the type
