@@ -501,4 +501,89 @@ class NoFinalizedLocalVariablesTest implements RewriteTest {
             );
         }
     }
+
+    @Test
+    void keepConstantThatMakesALoopEndless() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int first(int n) {
+                      final boolean more = true;
+                      while (more) {
+                          if (n++ > 20) {
+                              return n;
+                          }
+                      }
+                  }
+
+                  int second(int n) {
+                      final boolean more = true;
+                      do {
+                          if (n++ > 20) {
+                              return n;
+                          }
+                      } while (more);
+                  }
+
+                  int third(int n) {
+                      final int one = 1;
+                      for (; one == 1; n++) {
+                          if (n > 20) {
+                              return n;
+                          }
+                      }
+                  }
+
+                  int fourth(int n) {
+                      final int limit = 20;
+                      while (n < limit) {
+                          n++;
+                      }
+                      return n;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int first(int n) {
+                      final boolean more = true;
+                      while (more) {
+                          if (n++ > 20) {
+                              return n;
+                          }
+                      }
+                  }
+
+                  int second(int n) {
+                      final boolean more = true;
+                      do {
+                          if (n++ > 20) {
+                              return n;
+                          }
+                      } while (more);
+                  }
+
+                  int third(int n) {
+                      final int one = 1;
+                      for (; one == 1; n++) {
+                          if (n > 20) {
+                              return n;
+                          }
+                      }
+                  }
+
+                  int fourth(int n) {
+                      int limit = 20;
+                      while (n < limit) {
+                          n++;
+                      }
+                      return n;
+                  }
+              }
+              """
+          )
+        );
+    }
 }

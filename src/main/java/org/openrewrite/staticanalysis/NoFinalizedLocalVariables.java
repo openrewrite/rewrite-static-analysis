@@ -116,6 +116,9 @@ public class NoFinalizedLocalVariables extends Recipe {
                             }
                             break;
                         }
+                        if (isLoopCondition(parent, child.getValue()) && isConstant(child, new HashSet<>())) {
+                            return true;
+                        }
                         if (child.getValue() instanceof Expression && isNarrowed(parent, child.getValue()) &&
                             isConstant(child, new HashSet<>())) {
                             return true;
@@ -180,10 +183,23 @@ public class NoFinalizedLocalVariables extends Recipe {
                         narrow == JavaType.Primitive.Char) && child.getType() != narrow;
             }
 
+            /**
+             * Java knows that {@code while (t) { }} does not complete only when {@code t} is a constant. Otherwise it asks
+             * for a {@code return} after the loop.
+             */
+            private boolean isLoopCondition(Cursor parent, Tree child) {
+                Object tree = parent.getValue();
+                return tree instanceof J.WhileLoop && ((J.WhileLoop) tree).getCondition() == child ||
+                       tree instanceof J.DoWhileLoop && ((J.DoWhileLoop) tree).getWhileCondition() == child ||
+                       tree instanceof J.ForLoop.Control && ((J.ForLoop.Control) tree).getCondition() == child;
+            }
+
             private boolean isConstant(Cursor cursor, Set<UUID> visited) {
                 Object tree = cursor.getValue();
                 if (tree instanceof J.Literal) {
                     return ((J.Literal) tree).getValue() != null;
+                } else if (tree instanceof J.ControlParentheses) {
+                    return isConstant(new Cursor(cursor, ((J.ControlParentheses<?>) tree).getTree()), visited);
                 } else if (tree instanceof J.Parentheses) {
                     return isConstant(new Cursor(cursor, ((J.Parentheses<?>) tree).getTree()), visited);
                 } else if (tree instanceof J.Unary) {
