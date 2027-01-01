@@ -532,6 +532,94 @@ class DefaultComesLastTest implements RewriteTest {
         );
     }
 
+    @Test
+    void addNoBreakAfterBranchesThatAllReturn() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int branches(int n, boolean a) {
+                      switch (n) {
+                          default:
+                              n++;
+                              break;
+                          case 1:
+                              if (a) {
+                                  return 1;
+                              } else {
+                                  return 2;
+                              }
+                      }
+                      return n;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int branches(int n, boolean a) {
+                      switch (n) {
+                          case 1:
+                              if (a) {
+                                  return 1;
+                              } else {
+                                  return 2;
+                              }
+                          default:
+                              n++;
+                      }
+                      return n;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void addNoBreakAfterAnEndlessLoop() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int loop(int n, boolean a) {
+                      switch (n) {
+                          default:
+                              n++;
+                              break;
+                          case 1:
+                              while (true) {
+                                  if (n++ > 5) {
+                                      return n;
+                                  }
+                              }
+                      }
+                      return n;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int loop(int n, boolean a) {
+                      switch (n) {
+                          case 1:
+                              while (true) {
+                                  if (n++ > 5) {
+                                      return n;
+                                  }
+                              }
+                          default:
+                              n++;
+                      }
+                      return n;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
