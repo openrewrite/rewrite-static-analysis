@@ -110,7 +110,7 @@ public class RemoveUnusedPrivateFields extends Recipe {
                     Map<J.VariableDeclarations.NamedVariable, List<J.Identifier>> inUse =
                             VariableUses.find(checkField.declarations, outer);
                     for (Map.Entry<J.VariableDeclarations.NamedVariable, List<J.Identifier>> entry : inUse.entrySet()) {
-                        if (entry.getValue().isEmpty()) {
+                        if (entry.getValue().isEmpty() && !hasObservableInitializer(entry.getKey())) {
                             AtomicBoolean declarationDeleted = new AtomicBoolean();
                             J.VariableDeclarations.NamedVariable fieldToRemove = entry.getKey();
                             cd = (J.ClassDeclaration) new RemoveUnusedField(fieldToRemove).visitNonNull(cd, declarationDeleted);
@@ -126,6 +126,10 @@ public class RemoveUnusedPrivateFields extends Recipe {
                 }
 
                 return cd;
+            }
+
+            private boolean hasObservableInitializer(J.VariableDeclarations.NamedVariable field) {
+                return SideEffects.mayHaveSideEffects(field.getInitializer()) || SideEffects.mayThrow(field.getInitializer());
             }
 
             private boolean unusedWarningsSuppressed() {
