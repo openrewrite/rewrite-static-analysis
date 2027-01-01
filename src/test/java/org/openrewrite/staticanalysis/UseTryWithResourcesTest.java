@@ -106,43 +106,6 @@ class UseTryWithResourcesTest implements RewriteTest {
     }
 
     @Test
-    void tryCatchWrappedClose() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.io.*;
-
-              class Test {
-                  void method() throws IOException {
-                      InputStream in = new FileInputStream("file.txt");
-                      try {
-                          int data = in.read();
-                      } finally {
-                          try {
-                              in.close();
-                          } catch (IOException ignored) {
-                          }
-                      }
-                  }
-              }
-              """,
-            """
-              import java.io.*;
-
-              class Test {
-                  void method() throws IOException {
-                      try (InputStream in = new FileInputStream("file.txt")) {
-                          int data = in.read();
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void preservesCatchBlocks() {
         rewriteRun(
           //language=java
@@ -772,6 +735,46 @@ class UseTryWithResourcesTest implements RewriteTest {
                       void method() throws IOException {
                           try (InputStream in = new FileInputStream("file.txt")) {
                               int data = in.read();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeCloseWhoseExceptionIsCaught() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.io.*;
+
+                  class Test {
+                      int read(InputStream stream) {
+                          InputStream in = new BufferedInputStream(stream);
+                          try {
+                              return in.hashCode();
+                          } finally {
+                              try {
+                                  in.close();
+                              } catch (IOException ignored) {
+                              }
+                          }
+                      }
+
+                      int readUnlessNull(InputStream stream) {
+                          InputStream in = new BufferedInputStream(stream);
+                          try {
+                              return in.hashCode();
+                          } finally {
+                              if (in != null) {
+                                  try {
+                                      in.close();
+                                  } catch (IOException ignored) {
+                                  }
+                              }
                           }
                       }
                   }
