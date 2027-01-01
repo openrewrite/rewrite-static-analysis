@@ -514,7 +514,8 @@ public class InlineVariable extends Recipe {
                     }
                     J.VariableDeclarations remaining = varDec.withVariables(ListUtils.filter(varDec.getVariables(), v ->
                             !(TypeUtils.isOfType(requireNonNull(variable.getFieldType()), v.getVariableType()) &&
-                                    !SideEffects.mayHaveSideEffects(v.getInitializer()))));
+                                    !SideEffects.mayHaveSideEffects(v.getInitializer()) &&
+                                    !SideEffects.mayThrow(v.getInitializer(), v.getType() instanceof JavaType.Primitive))));
                     if (remaining.getVariables().isEmpty()) {
                         return varDec.getComments().isEmpty() ? null : statement;
                     }
