@@ -31,6 +31,7 @@ import org.openrewrite.staticanalysis.groovy.GroovyFileChecker;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
@@ -330,6 +331,10 @@ public class RemoveInstanceOfPatternMatch extends Recipe {
             if (instanceOf != null && TypeUtils.isOfType(identifier.getFieldType(),
                     ((J.Identifier) instanceOf.getPattern()).getFieldType())) {
                 J parentTree = parentTrees.get(instanceOf);
+                if (!isRepeatable(instanceOf, parentTree)) {
+                    variableUsage.kept.add(instanceOf);
+                    return identifier;
+                }
                 switch (getUsageContext(parentTree)) {
                     case NONE:
                         variableUsage.kept.add(instanceOf);
@@ -354,6 +359,65 @@ public class RemoveInstanceOfPatternMatch extends Recipe {
                 }
             }
             return identifier;
+        }
+
+        /**
+         * The variable holds the value that the `instanceof` tested. Without it, the expression is evaluated again at
+         * each use, so it must have no effect and still give that value.
+         */
+        private boolean isRepeatable(J.InstanceOf instanceOf, J parentTree) {
+            Expression expression = instanceOf.getExpression().unwrap();
+            if (expression instanceof J.MethodInvocation &&
+                "toString".equals(((J.MethodInvocation) expression).getSimpleName()) &&
+                ((J.MethodInvocation) expression).getSelect() != null &&
+                ((J.MethodInvocation) expression).getArguments().stream().allMatch(J.Empty.class::isInstance)) {
+                expression = ((J.MethodInvocation) expression).getSelect();
+            }
+            return RepeatableNullCheck.isRepeatable(expression, getCursor()) &&
+                   !isReassigned(expression, parentTree instanceof J.If ? ((J.If) parentTree).getIfCondition() : parentTree);
+        }
+
+        private boolean isReassigned(Expression expression, J scope) {
+            Set<String> names = new HashSet<>();
+            new JavaIsoVisitor<Set<String>>() {
+                @Override
+                public J.Identifier visitIdentifier(J.Identifier identifier, Set<String> found) {
+                    found.add(identifier.getSimpleName());
+                    return identifier;
+                }
+            }.visit(expression, names);
+            return new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean found) {
+                    check(assignment.getVariable(), found);
+                    return super.visitAssignment(assignment, found);
+                }
+
+                @Override
+                public J.AssignmentOperation visitAssignmentOperation(J.AssignmentOperation assignment, AtomicBoolean found) {
+                    check(assignment.getVariable(), found);
+                    return super.visitAssignmentOperation(assignment, found);
+                }
+
+                @Override
+                public J.Unary visitUnary(J.Unary unary, AtomicBoolean found) {
+                    if (unary.getOperator().isModifying()) {
+                        check(unary.getExpression(), found);
+                    }
+                    return super.visitUnary(unary, found);
+                }
+
+                private void check(Expression target, AtomicBoolean found) {
+                    Expression variable = target.unwrap();
+                    if (variable instanceof J.ArrayAccess) {
+                        variable = ((J.ArrayAccess) variable).getIndexed().unwrap();
+                    }
+                    if (variable instanceof J.Identifier && names.contains(((J.Identifier) variable).getSimpleName()) ||
+                        variable instanceof J.FieldAccess && names.contains(((J.FieldAccess) variable).getSimpleName())) {
+                        found.set(true);
+                    }
+                }
+            }.reduce(scope, new AtomicBoolean()).get();
         }
 
         private UsageContext getUsageContext(J parentTree) {
