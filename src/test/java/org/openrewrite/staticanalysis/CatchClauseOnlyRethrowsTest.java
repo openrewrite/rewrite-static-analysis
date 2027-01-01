@@ -25,6 +25,7 @@ import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
+import org.openrewrite.test.TypeValidation;
 
 import java.util.List;
 
@@ -527,6 +528,41 @@ class CatchClauseOnlyRethrowsTest implements RewriteTest {
                           } catch (IOException | ArrayIndexOutOfBoundsException e) {
                               throw new IOException("another message", e);
                           }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unknownSupertypePreservedWhenAWiderCatchFollows() {
+            rewriteRun(
+              spec -> spec.typeValidationOptions(TypeValidation.none()),
+              //language=java
+              java(
+                """
+                  import org.example.missing.ProtocolException;
+
+                  class AuthenticationException extends ProtocolException {
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo() throws Exception {
+                          try {
+                              prepare();
+                          } catch (AuthenticationException e) {
+                              throw e;
+                          } catch (Exception e) {
+                              throw new IllegalStateException("wrapped", e);
+                          }
+                      }
+
+                      void prepare() throws Exception {
                       }
                   }
                   """
