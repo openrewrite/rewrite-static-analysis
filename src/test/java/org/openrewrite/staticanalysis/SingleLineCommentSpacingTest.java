@@ -21,6 +21,7 @@ import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static org.openrewrite.golang.Assertions.go;
 import static org.openrewrite.java.Assertions.java;
 
 class SingleLineCommentSpacingTest implements RewriteTest {
@@ -50,6 +51,64 @@ class SingleLineCommentSpacingTest implements RewriteTest {
                         // Hello
                         int a = 1;
                     }
+                }
+                """
+            )
+        );
+    }
+
+    @Test
+    void keepsGoDirectives() {
+        rewriteRun(
+            //language=go
+            go(
+                """
+                //go:build linux
+
+                package main
+
+                //go:generate stringer -type=Pill
+
+                //Adds one.
+                //
+                //go:noinline
+                func next(a int) int {
+                	return a + 1
+                }
+                """,
+                """
+                //go:build linux
+
+                package main
+
+                //go:generate stringer -type=Pill
+
+                // Adds one.
+                //
+                //go:noinline
+                func next(a int) int {
+                	return a + 1
+                }
+                """
+            )
+        );
+    }
+
+    @Test
+    void addsSpaceToJavaCommentWithColon() {
+        rewriteRun(
+            //language=java
+            java(
+                """
+                class Test {
+                    //todo:later
+                    int a;
+                }
+                """,
+                """
+                class Test {
+                    // todo:later
+                    int a;
                 }
                 """
             )
