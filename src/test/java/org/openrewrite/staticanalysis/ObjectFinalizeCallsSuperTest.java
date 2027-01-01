@@ -64,6 +64,67 @@ class ObjectFinalizeCallsSuperTest implements RewriteTest {
     }
 
     @Test
+    void keepFinalizerWhoseLastStatementJumps() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class F {
+                  @Override
+                  protected void finalize() throws Throwable {
+                      throw new IllegalStateException();
+                  }
+              }
+
+              class G {
+                  Object o = new Object();
+
+                  @Override
+                  protected void finalize() throws Throwable {
+                      if (o == null) {
+                          return;
+                      } else {
+                          o = null;
+                          return;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void finalizingAnotherObjectDoesNotCallSuper() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class F {
+                  F other;
+
+                  @Override
+                  protected void finalize() throws Throwable {
+                      other.finalize();
+                  }
+              }
+              """,
+            """
+              class F {
+                  F other;
+
+                  @Override
+                  protected void finalize() throws Throwable {
+                      other.finalize();
+                      super.finalize();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void addsThrowsThrowableToEmptyBody() {
         rewriteRun(
           //language=java

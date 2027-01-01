@@ -65,7 +65,7 @@ public class ObjectFinalizeCallsSuper extends Recipe {
                 J.MethodDeclaration md = super.visitMethodDeclaration(method, ctx);
                 JavaType.Method methodType = md.getMethodType();
                 J.Block body = md.getBody();
-                if (methodType == null || body == null || !FINALIZE_METHOD_MATCHER.matches(methodType) || hasSuperFinalizeMethodInvocation(md)) {
+                if (methodType == null || body == null || !FINALIZE_METHOD_MATCHER.matches(methodType) || hasSuperFinalizeMethodInvocation(md) || endsInJump(body)) {
                     return md;
                 }
                 JavaType.Method superFinalize = TypeUtils.findOverriddenMethod(methodType).orElse(null);
@@ -114,12 +114,28 @@ public class ObjectFinalizeCallsSuper extends Recipe {
                         .withMethodType(methodType.withThrownExceptions(exceptions));
             }
 
+            /**
+             * Whether a statement added after this one could never run, which Java does not compile.
+             */
+            private boolean endsInJump(Statement statement) {
+                if (statement instanceof J.Block) {
+                    List<Statement> statements = ((J.Block) statement).getStatements();
+                    return !statements.isEmpty() && endsInJump(statements.get(statements.size() - 1));
+                }
+                if (statement instanceof J.If) {
+                    J.If.Else elsePart = ((J.If) statement).getElsePart();
+                    return elsePart != null && endsInJump(((J.If) statement).getThenPart()) && endsInJump(elsePart.getBody());
+                }
+                return statement instanceof J.Return || statement instanceof J.Throw;
+            }
+
             private boolean hasSuperFinalizeMethodInvocation(J.MethodDeclaration md) {
                 return new JavaIsoVisitor<AtomicBoolean>() {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean exists) {
                         J.MethodInvocation mi = super.visitMethodInvocation(method, exists);
-                        if (FINALIZE_METHOD_MATCHER.matches(mi)) {
+                        if (FINALIZE_METHOD_MATCHER.matches(mi) && mi.getSelect() instanceof J.Identifier &&
+                            "super".equals(((J.Identifier) mi.getSelect()).getSimpleName())) {
                             exists.set(true);
                         }
                         return mi;
