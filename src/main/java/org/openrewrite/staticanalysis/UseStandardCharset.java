@@ -100,7 +100,8 @@ public class UseStandardCharset extends Recipe {
         }
         Expression value = select.unwrap();
         // Groovy value qualifiers can call property getters or throw when the receiver is null.
-        if (GROOVY_AVAILABLE && cursor.firstEnclosing(G.CompilationUnit.class) != null && !isGroovyTypeOrThis(value) && !isGroovyNonNullLocal(value, cursor)) {
+        if (GROOVY_AVAILABLE && cursor.firstEnclosing(G.CompilationUnit.class) != null && !isGroovyTypeOrThis(value) &&
+            !isStandardCharsetConstant(value) && !isGroovyNonNullLocal(value, cursor)) {
             return false;
         }
         if (cursor.firstEnclosing(J.CompilationUnit.class) != null) {
@@ -174,9 +175,13 @@ public class UseStandardCharset extends Recipe {
             "this".equals(((J.Identifier) initializer).getSimpleName())) {
             return true;
         }
-        JavaType.Variable field = initializer instanceof J.FieldAccess ?
-                ((J.FieldAccess) initializer).getName().getFieldType() :
-                initializer instanceof J.Identifier ? ((J.Identifier) initializer).getFieldType() : null;
+        return isStandardCharsetConstant(initializer);
+    }
+
+    private static boolean isStandardCharsetConstant(Expression value) {
+        JavaType.Variable field = value instanceof J.FieldAccess ?
+                ((J.FieldAccess) value).getName().getFieldType() :
+                value instanceof J.Identifier ? ((J.Identifier) value).getFieldType() : null;
         JavaType.FullyQualified owner = field == null ? null : TypeUtils.asFullyQualified(field.getOwner());
         return owner != null && "java.nio.charset.StandardCharsets".equals(owner.getFullyQualifiedName()) &&
                field.hasFlags(Flag.Static) && field.hasFlags(Flag.Final);

@@ -33,6 +33,44 @@ class UseStandardCharsetTest implements RewriteTest {
     }
 
     @Test
+    void keepGroovyStandardCharsetFieldQualifiers() {
+        rewriteRun(
+          groovy(
+            """
+              import java.nio.charset.Charset
+              import java.nio.charset.StandardCharsets
+
+              import static java.nio.charset.StandardCharsets.UTF_8
+
+              class Test {
+                  Charset read() {
+                      StandardCharsets.UTF_8.forName("UTF-8")
+                  }
+                  Charset imported() {
+                      UTF_8.forName("UTF-8")
+                  }
+              }
+              """,
+            """
+              import java.nio.charset.Charset
+              import java.nio.charset.StandardCharsets
+
+              import static java.nio.charset.StandardCharsets.UTF_8
+
+              class Test {
+                  Charset read() {
+                      StandardCharsets.UTF_8
+                  }
+                  Charset imported() {
+                      StandardCharsets.UTF_8
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void keepGroovyInitializedLocalQualifier() {
         rewriteRun(
           groovy(
