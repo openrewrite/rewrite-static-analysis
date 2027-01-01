@@ -188,7 +188,10 @@ public class DefaultComesLastVisitor<P> extends JavaIsoVisitor<P> {
 
     private List<J.Case> addBreakToLastCase(List<J.Case> cases, P p) {
         return ListUtils.mapLast(cases, e -> {
-            if (isFallthroughCase(e.getStatements())) {
+            List<Statement> statements = e.getStatements();
+            // A `break` that can't be reached does not compile
+            if (isFallthroughCase(statements) &&
+                (statements.isEmpty() || Reachability.completesNormally(statements.get(statements.size() - 1)))) {
                 return addBreak(e, p);
             }
             return e;

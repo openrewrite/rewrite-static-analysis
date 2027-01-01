@@ -1746,6 +1746,114 @@ class TernaryOperatorsShouldNotBeNestedTest {
             }
 
             @Test
+            void doReplaceWithIfWhenNoSwitchCanSelectOnTheType() {
+                rewriteRun(
+                  //language=java
+                  java(
+                    """
+                      class Test {
+                        String ofLong(long a) {
+                            return a == 1 ? "x" : a == 2 ? "y" : "z";
+                        }
+
+                        String ofDouble(double a) {
+                            return a == 1 ? "x" : a == 2 ? "y" : "z";
+                        }
+
+                        String ofObject(Object a) {
+                            return a.equals("p") ? "x" : a.equals("q") ? "y" : "z";
+                        }
+                      }
+                      """,
+                    """
+                      class Test {
+                        String ofLong(long a) {
+                            if (a == 1) {
+                                return "x";
+                            }
+                            return a == 2 ? "y" : "z";
+                        }
+
+                        String ofDouble(double a) {
+                            if (a == 1) {
+                                return "x";
+                            }
+                            return a == 2 ? "y" : "z";
+                        }
+
+                        String ofObject(Object a) {
+                            if (a.equals("p")) {
+                                return "x";
+                            }
+                            return a.equals("q") ? "y" : "z";
+                        }
+                      }
+                      """
+                  )
+                );
+            }
+
+            @Test
+            void doReplaceWithIfWhenAReferenceComparisonOfStringsIsNoSwitch() {
+                rewriteRun(
+                  //language=java
+                  java(
+                    """
+                      class Test {
+                        String ofString(String a) {
+                            return a == "p" ? "x" : a == "q" ? "y" : "z";
+                        }
+                      }
+                      """,
+                    """
+                      class Test {
+                        String ofString(String a) {
+                            if (a == "p") {
+                                return "x";
+                            }
+                            return a == "q" ? "y" : "z";
+                        }
+                      }
+                      """
+                  )
+                );
+            }
+
+            @Test
+            void doReplaceWithIfWhenALabelIsNoConstant() {
+                rewriteRun(
+                  //language=java
+                  java(
+                    """
+                      class Test {
+                        String ofInt(int a) {
+                            return a == 1 ? "x" : a == next() ? "y" : "z";
+                        }
+
+                        int next() {
+                            return 2;
+                        }
+                      }
+                      """,
+                    """
+                      class Test {
+                        String ofInt(int a) {
+                            if (a == 1) {
+                                return "x";
+                            }
+                            return a == next() ? "y" : "z";
+                        }
+
+                        int next() {
+                            return 2;
+                        }
+                      }
+                      """
+                  )
+                );
+            }
+
+            @Test
             void doNotReplaceMixedNumericTernaryReturningObjectWithSwitch() {
                 rewriteRun(
                   //language=java
