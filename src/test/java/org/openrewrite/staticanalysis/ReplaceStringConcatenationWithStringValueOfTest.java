@@ -198,6 +198,45 @@ class ReplaceStringConcatenationWithStringValueOfTest implements RewriteTest {
     }
 
     @Test
+    void replaceInFinalVariablesThatAreNotConstant() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  final String field = "" + hashCode();
+
+                  String method(int n, final Integer boxed) {
+                      final String local = "" + n;
+                      switch (local) {
+                          case "a":
+                              return "" + boxed;
+                          default:
+                              return local;
+                      }
+                  }
+              }
+              """,
+            """
+              class Test {
+                  final String field = String.valueOf(hashCode());
+
+                  String method(int n, final Integer boxed) {
+                      final String local = String.valueOf(n);
+                      switch (local) {
+                          case "a":
+                              return String.valueOf(boxed);
+                          default:
+                              return local;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void replaceExpressionConcatenation() {
         rewriteRun(
           //language=java
@@ -268,6 +307,37 @@ class ReplaceStringConcatenationWithStringValueOfTest implements RewriteTest {
 
     @Nested
     class NoChange {
+
+        @Test
+        void doNotChangeConstants() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      static final int K = 7;
+                      static final String FIELD = "" + K;
+                      static final String NEGATED = ("" + -(K + 1));
+
+                      @SuppressWarnings({"" + K, "a"})
+                      int method(String s) {
+                          final String local = "" + 1;
+                          switch (s) {
+                              case "" + 2:
+                                  return 2;
+                              case FIELD:
+                                  return 7;
+                              case local:
+                                  return 1;
+                              default:
+                                  return 0;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
 
         @Test
         void doNotChangeStringConcatenation() {
