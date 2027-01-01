@@ -61,11 +61,12 @@ public class UseJavaStyleArrayDeclarations extends Recipe {
                 JavaType type = varDecls.getType();
                 for (JLeftPadded<Space> dim : dimensions) {
                     type = new JavaType.Array(null, type, null);
+                    // The space before the type stands before the whole array type, or `final int[] a[]` loses it
                     typeExpression = new J.ArrayType(
                             Tree.randomId(),
-                            Space.EMPTY,
+                            typeExpression.getPrefix(),
                             Markers.EMPTY,
-                            typeExpression,
+                            typeExpression.withPrefix(Space.EMPTY),
                             null,
                             dim,
                             type
