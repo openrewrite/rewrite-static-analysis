@@ -1488,6 +1488,61 @@ class UseLambdaForFunctionalInterfaceTest implements RewriteTest {
 
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/961")
     @Test
+    void dontUseLambdaWhenInitializerReadsFieldDeclaredLater() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  static final Runnable PRINT = new Runnable() {
+                      @Override
+                      public void run() {
+                          System.out.println(TEXT);
+                      }
+                  };
+                  static final String TEXT = "a".trim();
+
+                  Runnable print = new Runnable() {
+                      @Override
+                      public void run() {
+                          System.out.println(text);
+                      }
+                  };
+                  String text = "b";
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void useLambdaWhenInitializerReadsStaticFieldDeclaredLater() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  Runnable print = new Runnable() {
+                      @Override
+                      public void run() {
+                          System.out.println(TEXT);
+                      }
+                  };
+                  static final String TEXT = "a".trim();
+              }
+              """,
+            """
+              class Test {
+                  Runnable print = () ->
+                          System.out.println(TEXT);
+                  static final String TEXT = "a".trim();
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void dontUseLambdaWhenOverridingDefaultMethod() {
         rewriteRun(
           //language=java
