@@ -128,6 +128,64 @@ class RemoveUnneededAssertionTest implements RewriteTest {
         }
 
         @Test
+        void keepAssertionWhoseMessageDoesSomething() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
+              //language=java
+              java(
+                """
+                  import static org.junit.jupiter.api.Assertions.assertFalse;
+                  import static org.junit.jupiter.api.Assertions.assertTrue;
+
+                  public class A {
+                      int count;
+
+                      String next() {
+                          return "message " + ++count;
+                      }
+
+                      public void m() {
+                          assertTrue(true, next());
+                          assertFalse(false, "message " + count++);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void removeAssertionWhoseMessageIsALambda() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
+              //language=java
+              java(
+                """
+                  import static org.junit.jupiter.api.Assertions.assertTrue;
+
+                  public class A {
+                      int count;
+
+                      public void m() {
+                          System.out.println("Hello");
+                          assertTrue(true, () -> "message " + count++);
+                      }
+                  }
+                  """,
+                """
+                  public class A {
+                      int count;
+
+                      public void m() {
+                          System.out.println("Hello");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void assertTrueWithTrueArgumentAndMessage() {
             rewriteRun(
               spec -> spec.parser(JavaParser.fromJavaVersion().classpath("junit-jupiter-api")),
