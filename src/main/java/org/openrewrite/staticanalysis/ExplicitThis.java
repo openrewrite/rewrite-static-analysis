@@ -211,7 +211,8 @@ public class ExplicitThis extends Recipe {
 
             private @Nullable Expression createQualifiedThisExpression(
                     JavaType.FullyQualified classType, boolean isAnonymous, JavaType.FullyQualified targetType, boolean privateMember) {
-                if (TypeUtils.isOfType(classType, targetType) ||
+                privateMember = privateMember && isWithinCurrentClassBody();
+                if (TypeUtils.isOfClassType(classType, targetType.getFullyQualifiedName()) ||
                         !privateMember && TypeUtils.isAssignableTo(targetType.getFullyQualifiedName(), classType)) {
                     return JavaElementFactory.newThis(classType);
                 }
@@ -235,6 +236,21 @@ public class ExplicitThis extends Recipe {
                 return createOuterThisReference(targetType, simpleClassName);
             }
 
+            private boolean isWithinCurrentClassBody() {
+                Cursor cursor = getCursor();
+                while (cursor.getParent() != null) {
+                    Object parent = cursor.getParent().getValue();
+                    if (parent instanceof J.NewClass && ((J.NewClass) parent).getBody() != null) {
+                        return cursor.getValue() == ((J.NewClass) parent).getBody();
+                    }
+                    if (parent instanceof J.ClassDeclaration) {
+                        return true;
+                    }
+                    cursor = cursor.getParent();
+                }
+                return true;
+            }
+
             private JavaType.@Nullable FullyQualified findNearestEnclosingTypeAssignableTo(JavaType.FullyQualified targetType, boolean privateMember) {
                 boolean skippedCurrent = false;
                 Cursor c = getCursor();
@@ -252,7 +268,7 @@ public class ExplicitThis extends Recipe {
                     if (type != null) {
                         if (!skippedCurrent) {
                             skippedCurrent = true;
-                        } else if (TypeUtils.isOfType(type, targetType) ||
+                        } else if (TypeUtils.isOfClassType(type, targetType.getFullyQualifiedName()) ||
                                 !privateMember && TypeUtils.isAssignableTo(targetType.getFullyQualifiedName(), type)) {
                             return type;
                         }

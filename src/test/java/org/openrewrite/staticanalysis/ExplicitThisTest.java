@@ -312,6 +312,68 @@ class ExplicitThisTest implements RewriteTest {
     }
 
     @Test
+    void keepPrivateMembersOnTheCurrentGenericInstance() {
+        rewriteRun(
+          java(
+            """
+              class Builder<B extends Builder<B>> {
+                  private int value;
+                  protected int read() {
+                      return value;
+                  }
+              }
+              """,
+            """
+              class Builder<B extends Builder<B>> {
+                  private int value;
+                  protected int read() {
+                      return this.value;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepCurrentReceiverInAnonymousConstructorArguments() {
+        rewriteRun(
+          java(
+            """
+              class Outer {
+                  private int value;
+                  Outer(int value) {
+                      this.value = value;
+                  }
+                  Outer copy() {
+                      return new Outer(value) {
+                          int read() {
+                              return value;
+                          }
+                      };
+                  }
+              }
+              """,
+            """
+              class Outer {
+                  private int value;
+                  Outer(int value) {
+                      this.value = value;
+                  }
+                  Outer copy() {
+                      return new Outer(this.value) {
+                          int read() {
+                              return Outer.this.value;
+                          }
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void privateMembersBelongToTheEnclosingInstance() {
         rewriteRun(
           java(
