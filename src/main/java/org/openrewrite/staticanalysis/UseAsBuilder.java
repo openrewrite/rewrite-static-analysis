@@ -29,6 +29,7 @@ import java.util.*;
 
 import static org.openrewrite.Validated.notBlank;
 import static org.openrewrite.java.format.TabsAndIndents.formatTabsAndIndents;
+import static org.openrewrite.staticanalysis.SideEffects.mayHaveSideEffects;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -75,12 +76,127 @@ public class UseAsBuilder extends Recipe {
 
                 Map<String, List<Statement>> builderCalls = collectBuilderMethodsByVariable(b);
 
-                if (builderCalls.values().stream().map(List::size).max(Integer::sum).orElse(0) > 1) {
+                builderCalls.entrySet().removeIf(calls -> !canBeChained(calls.getKey(), calls.getValue(), block.getStatements()));
+
+                if (!builderCalls.isEmpty()) {
                     List<Statement> statements = consolidateAllBuilderCalls(block, builderCalls);
                     return b.withStatements(statements);
                 }
 
                 return b;
+            }
+
+            /**
+             * Chaining moves the declaration of the builder, and every call but the last, below the statements between
+             * them. That is safe only for calls on the builder itself, and past statements that neither use the builder
+             * nor change what the calls read.
+             */
+            private boolean canBeChained(String builder, List<Statement> calls, List<Statement> statements) {
+                if (calls.size() < 2 || !(calls.get(0) instanceof J.VariableDeclarations) ||
+                    ((J.VariableDeclarations) calls.get(0)).getVariables().size() != 1) {
+                    return false;
+                }
+                List<Expression> moved = argumentsOf(((J.VariableDeclarations) calls.get(0)).getVariables().get(0).getInitializer());
+                int next = 1;
+                for (Statement statement : statements.subList(statements.indexOf(calls.get(0)) + 1, statements.size())) {
+                    if (statement == calls.get(next)) {
+                        List<Expression> arguments = argumentsOfCallOn(builder, statement);
+                        if (arguments == null) {
+                            return false;
+                        }
+                        moved.addAll(arguments);
+                        if (++next == calls.size()) {
+                            return true;
+                        }
+                    } else if (names(statement, false).contains(builder) ||
+                               mayHaveSideEffects(statement) && !moved.stream().allMatch(m -> isUnaffectedBy(statement, m))) {
+                        return false;
+                    }
+                }
+                return false;
+            }
+
+            /**
+             * The arguments of a call on the builder, or {@code null} if the statement calls a method of something else,
+             * or if its arguments use the builder.
+             */
+            private @Nullable List<Expression> argumentsOfCallOn(String builder, Statement statement) {
+                J call = statement instanceof J.Assignment ? ((J.Assignment) statement).getAssignment() : statement;
+                if (!(call instanceof J.MethodInvocation)) {
+                    return null;
+                }
+                Expression select = ((J.MethodInvocation) call).getSelect();
+                List<Expression> arguments = ((J.MethodInvocation) call).getArguments();
+                return select instanceof J.Identifier && builder.equals(((J.Identifier) select).getSimpleName()) &&
+                       arguments.stream().noneMatch(a -> names(a, false).contains(builder)) ? arguments : null;
+            }
+
+            /**
+             * The arguments of the calls that create the builder.
+             */
+            private List<Expression> argumentsOf(@Nullable Expression creation) {
+                List<Expression> arguments = new ArrayList<>();
+                Expression e = creation;
+                while (e instanceof J.MethodInvocation) {
+                    arguments.addAll(((J.MethodInvocation) e).getArguments());
+                    e = ((J.MethodInvocation) e).getSelect();
+                }
+                if (e instanceof J.NewClass) {
+                    arguments.addAll(((J.NewClass) e).getArguments());
+                }
+                return arguments;
+            }
+
+            /**
+             * Whether an argument has the same value after a statement that does something: it is a literal, or a local
+             * variable that holds a primitive or a String and that the statement does not assign.
+             */
+            private boolean isUnaffectedBy(Statement statement, Expression argument) {
+                if (argument instanceof J.Literal || argument instanceof J.Empty) {
+                    return true;
+                }
+                if (!(argument instanceof J.Identifier)) {
+                    return false;
+                }
+                JavaType.Variable variable = ((J.Identifier) argument).getFieldType();
+                return variable != null && variable.getOwner() instanceof JavaType.Method &&
+                       (variable.getType() instanceof JavaType.Primitive || TypeUtils.isString(variable.getType())) &&
+                       !names(statement, true).contains(((J.Identifier) argument).getSimpleName());
+            }
+
+            /**
+             * The simple names that a tree uses, or only those that it assigns.
+             */
+            private Set<String> names(J tree, boolean onlyAssigned) {
+                return new JavaIsoVisitor<Set<String>>() {
+                    @Override
+                    public J.Identifier visitIdentifier(J.Identifier identifier, Set<String> names) {
+                        if (!onlyAssigned) {
+                            names.add(identifier.getSimpleName());
+                        }
+                        return identifier;
+                    }
+
+                    @Override
+                    public J.Assignment visitAssignment(J.Assignment assignment, Set<String> names) {
+                        names.addAll(names(assignment.getVariable(), false));
+                        return super.visitAssignment(assignment, names);
+                    }
+
+                    @Override
+                    public J.AssignmentOperation visitAssignmentOperation(J.AssignmentOperation assignOp, Set<String> names) {
+                        names.addAll(names(assignOp.getVariable(), false));
+                        return super.visitAssignmentOperation(assignOp, names);
+                    }
+
+                    @Override
+                    public J.Unary visitUnary(J.Unary unary, Set<String> names) {
+                        if (unary.getOperator().isModifying()) {
+                            names.addAll(names(unary.getExpression(), false));
+                        }
+                        return super.visitUnary(unary, names);
+                    }
+                }.reduce(tree, new HashSet<>());
             }
 
             private List<Statement> consolidateAllBuilderCalls(J.Block block, Map<String, List<Statement>> builderCalls) {

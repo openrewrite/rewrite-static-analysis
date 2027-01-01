@@ -77,4 +77,242 @@ class UseAsBuilderTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void keepEveryCallOfAChain() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Buildable {
+                  public static Builder builder() {
+                      return new Builder();
+                  }
+
+                  public static class Builder {
+                      public Builder option(String option) {
+                          return this;
+                      }
+
+                      public String build() {
+                          return "";
+                      }
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              class Test {
+                  void test() {
+                      Buildable.Builder builder = Buildable.builder();
+                      builder = builder.option("a").option("b");
+                      builder = builder.option("c");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepArgumentThatChangesBetweenCalls() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Buildable {
+                  public static Builder builder() {
+                      return new Builder();
+                  }
+
+                  public static class Builder {
+                      public Builder option(String option) {
+                          return this;
+                      }
+
+                      public String build() {
+                          return "";
+                      }
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              class Test {
+                  void test() {
+                      String name = "a";
+                      Buildable.Builder builder = Buildable.builder();
+                      builder = builder.option(name);
+                      name = "b";
+                      builder = builder.option(name);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepFieldThatAMethodMayChangeBetweenCalls() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Buildable {
+                  public static Builder builder() {
+                      return new Builder();
+                  }
+
+                  public static class Builder {
+                      public Builder option(String option) {
+                          return this;
+                      }
+
+                      public String build() {
+                          return "";
+                      }
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              class Test {
+                  String name = "a";
+
+                  void next() {
+                      name += "a";
+                  }
+
+                  void test() {
+                      Buildable.Builder builder = Buildable.builder();
+                      builder = builder.option(name);
+                      next();
+                      builder = builder.option(name);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepStatementThatUsesTheBuilder() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Buildable {
+                  public static Builder builder() {
+                      return new Builder();
+                  }
+
+                  public static class Builder {
+                      public Builder option(String option) {
+                          return this;
+                      }
+
+                      public String build() {
+                          return "";
+                      }
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              class Test {
+                  void test() {
+                      Buildable.Builder builder = Buildable.builder();
+                      builder = builder.option("a");
+                      System.out.println(builder);
+                      builder = builder.option("b");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepBuildersDeclaredTogether() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Buildable {
+                  public static Builder builder() {
+                      return new Builder();
+                  }
+
+                  public static class Builder {
+                      public Builder option(String option) {
+                          return this;
+                      }
+
+                      public String build() {
+                          return "";
+                      }
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              class Test {
+                  void test() {
+                      Buildable.Builder builder = Buildable.builder(), other = Buildable.builder();
+                      builder = builder.option("a");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepCallOnAnotherBuilder() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Buildable {
+                  public static Builder builder() {
+                      return new Builder();
+                  }
+
+                  public static class Builder {
+                      public Builder option(String option) {
+                          return this;
+                      }
+
+                      public String build() {
+                          return "";
+                      }
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              class Test {
+                  Buildable.Builder other = Buildable.builder().option("b");
+
+                  void test() {
+                      Buildable.Builder builder = Buildable.builder();
+                      builder = other.option("a");
+                  }
+              }
+              """
+          )
+        );
+    }
 }
