@@ -333,17 +333,23 @@ public class TernaryOperatorsShouldNotBeNested extends Recipe {
                         result = (J.Identifier) inv.getSelect();
                         other = inv.getArguments().get(0);
                     }
-                    if (inv.getArguments().get(0) instanceof J.Identifier) {
+                    if (isVariable(inv.getArguments().get(0))) {
                         result = (J.Identifier) inv.getArguments().get(0);
                         other = inv.getSelect();
                     }
-                    if (!isConstant(other)) {
+                    if (result == null || !isConstant(other) ||
+                        !isSwitchable(result.getType()) && !TypeUtils.isString(result.getType())) {
                         return Optional.empty();
                     }
                 }
             } else if (isEqualsBinary(ternary.getCondition())) {
                 J.Binary bin = (J.Binary) ternary.getCondition();
                 result = xorVariable(bin.getLeft(), bin.getRight());
+                // A switch compares strings with `equals`, where `==` compares references
+                if (result == null || !isSwitchable(result.getType()) ||
+                    !isConstant(result == bin.getLeft() ? bin.getRight() : bin.getLeft())) {
+                    return Optional.empty();
+                }
             }
             return Optional.ofNullable(result);
 
@@ -377,21 +383,36 @@ public class TernaryOperatorsShouldNotBeNested extends Recipe {
             return !identifier.getFieldType().hasFlags(Flag.Final) || !identifier.getFieldType().hasFlags(Flag.Static);
         }
 
-        private static boolean isConstant(@Nullable J maybeConstant) {
-            if (maybeConstant == null) {
-                return false;
+        /**
+         * Whether a switch can select on the type and compares its values as `==` does.
+         */
+        private static boolean isSwitchable(@Nullable JavaType type) {
+            JavaType.FullyQualified fullyQualified = TypeUtils.asFullyQualified(type);
+            if (fullyQualified != null && fullyQualified.getKind() == JavaType.FullyQualified.Kind.Enum) {
+                return true;
             }
+            JavaType.Primitive primitive = type instanceof JavaType.Primitive ? (JavaType.Primitive) type :
+                    fullyQualified != null ? JavaType.Primitive.fromClassName(fullyQualified.getFullyQualifiedName()) : null;
+            return primitive == JavaType.Primitive.Int || primitive == JavaType.Primitive.Short ||
+                   primitive == JavaType.Primitive.Byte || primitive == JavaType.Primitive.Char;
+        }
+
+        private static boolean isConstant(@Nullable J maybeConstant) {
             if (maybeConstant instanceof J.Literal) {
                 return true;
             }
-            if (!(maybeConstant instanceof J.Identifier)) {
-                return false;
+            if (maybeConstant instanceof J.Parentheses) {
+                return isConstant(((J.Parentheses<?>) maybeConstant).getTree());
             }
-            J.Identifier identifier = (J.Identifier) maybeConstant;
-            if (identifier.getFieldType() == null) {
-                return false;
+            if (maybeConstant instanceof J.Unary) {
+                return !((J.Unary) maybeConstant).getOperator().isModifying() && isConstant(((J.Unary) maybeConstant).getExpression());
             }
-            return !identifier.getFieldType().hasFlags(Flag.Final) || !identifier.getFieldType().hasFlags(Flag.Static);
+            if (maybeConstant instanceof J.Binary) {
+                return isConstant(((J.Binary) maybeConstant).getLeft()) && isConstant(((J.Binary) maybeConstant).getRight());
+            }
+            JavaType.Variable field = maybeConstant instanceof J.Identifier ? ((J.Identifier) maybeConstant).getFieldType() :
+                    maybeConstant instanceof J.FieldAccess ? ((J.FieldAccess) maybeConstant).getName().getFieldType() : null;
+            return field != null && field.hasFlags(Flag.Final, Flag.Static);
         }
 
         private static boolean isObjectsEquals(J.MethodInvocation inv) {

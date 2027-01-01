@@ -863,6 +863,75 @@ class InlineVariableTest implements RewriteTest {
 
 
     @Test
+    void keepDeclarationWhoseInitializerMayThrow() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  String cast(Object o) {
+                      String s = (String) o;
+                      s = "x";
+                      return s;
+                  }
+
+                  int divide(int a) {
+                      int n = 6 / a;
+                      n = 3;
+                      return n;
+                  }
+
+                  int read(int[] cells) {
+                      int n = cells[5];
+                      n = 3;
+                      return n;
+                  }
+
+                  int unbox(Integer a) {
+                      int n = a;
+                      n = 3;
+                      return n;
+                  }
+
+                  Integer copy(Integer a, Integer b) {
+                      Integer n = a;
+                      n = b;
+                      return n;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  String cast(Object o) {
+                      String s = (String) o;
+                      return "x";
+                  }
+
+                  int divide(int a) {
+                      int n = 6 / a;
+                      return 3;
+                  }
+
+                  int read(int[] cells) {
+                      int n = cells[5];
+                      return 3;
+                  }
+
+                  int unbox(Integer a) {
+                      int n = a;
+                      return 3;
+                  }
+
+                  Integer copy(Integer a, Integer b) {
+                      return b;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void preserveCommentsOnAssignment() {
         rewriteRun(
           //language=java
