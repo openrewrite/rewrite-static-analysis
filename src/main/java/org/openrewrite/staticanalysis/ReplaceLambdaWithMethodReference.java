@@ -242,6 +242,9 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
                                 containingType = selectType;
                             }
                         }
+                        if (!TypeAccess.isAccessible(containingType, getCursor())) {
+                            return l;
+                        }
                         J.MemberReference updated = newInstanceMethodReference(className(containingType, true), methodType, lambda.getType()).withPrefix(lambda.getPrefix());
                         doAfterVisit(service(ImportService.class).shortenFullyQualifiedTypeReferencesIn(updated));
                         return updated;

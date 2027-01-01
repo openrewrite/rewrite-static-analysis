@@ -2317,4 +2317,59 @@ class ReplaceLambdaWithMethodReferenceTest implements RewriteTest {
             );
         }
     }
+
+    @Test
+    void keepWhenDeclaringClassIsNotVisible() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              package a;
+
+              class Base {
+                  public static int next() {
+                      return 2;
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              package a;
+
+              public class Derived extends Base {
+                  public static int own() {
+                      return 3;
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              package b;
+
+              import a.Derived;
+              import java.util.function.IntSupplier;
+
+              class Test {
+                  IntSupplier next = () -> Derived.next();
+                  IntSupplier own = () -> Derived.own();
+              }
+              """,
+            """
+              package b;
+
+              import a.Derived;
+              import java.util.function.IntSupplier;
+
+              class Test {
+                  IntSupplier next = () -> Derived.next();
+                  IntSupplier own = Derived::own;
+              }
+              """
+          )
+        );
+    }
 }
