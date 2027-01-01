@@ -142,11 +142,16 @@ public class ExplicitLambdaArgumentTypes extends Recipe {
                         if (typeParameters == null) {
                             return null;
                         }
+                        JavaType.FullyQualified importedType = fq;
+                        while (importedType.getOwningClass() != null) {
+                            importedType = importedType.getOwningClass();
+                        }
+                        maybeAddImport(importedType);
                         return new J.ParameterizedType(
                                 Tree.randomId(),
                                 space,
                                 Markers.EMPTY,
-                                identifier,
+                                buildTypeName((JavaType.FullyQualified) identifier.getType(), space),
                                 typeParameters,
                                 new JavaType.Parameterized(null, fq, fq.getTypeParameters())
                         );
@@ -222,6 +227,20 @@ public class ExplicitLambdaArgumentTypes extends Recipe {
                     );
                 }
                 return null;
+            }
+
+            private TypeTree buildTypeName(JavaType.FullyQualified type, Space space) {
+                JavaType.FullyQualified owner = type.getOwningClass();
+                if (owner == null) {
+                    return new J.Identifier(Tree.randomId(), space, Markers.EMPTY, emptyList(),
+                            type.getClassName(), type, null);
+                }
+                String className = type.getClassName();
+                String simpleName = className.substring(className.lastIndexOf('.') + 1);
+                return new J.FieldAccess(Tree.randomId(), space, Markers.EMPTY,
+                        (Expression) buildTypeName(owner, Space.EMPTY),
+                        JLeftPadded.build(new J.Identifier(Tree.randomId(), Space.EMPTY, Markers.EMPTY,
+                                emptyList(), simpleName, type, null)), type);
             }
 
             private @Nullable JContainer<Expression> buildTypeParameters(List<JavaType> typeParameters, Set<JavaType> recursionGuard) {
