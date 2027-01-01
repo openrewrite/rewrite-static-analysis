@@ -112,7 +112,8 @@ public class DefaultComesLastVisitor<P> extends JavaIsoVisitor<P> {
             }
         }
 
-        if (declaresNameUsedIn(defaultCases, cases.subList(cases.lastIndexOf(defaultCases.get(defaultCases.size() - 1)) + 1, cases.size()))) {
+        List<J.Case> following = cases.subList(cases.lastIndexOf(defaultCases.get(defaultCases.size() - 1)) + 1, cases.size());
+        if (declaresNameUsedIn(defaultCases, following) || declaresNameUsedIn(following, defaultCases)) {
             return null;
         }
 
@@ -122,11 +123,12 @@ public class DefaultComesLastVisitor<P> extends JavaIsoVisitor<P> {
     }
 
     /**
-     * The cases of a switch share one scope, so a case that uses a name the default case declares has to stay after it.
+     * The cases of a switch share one scope, which starts at the declaration of a name. So two cases have to keep their order
+     * if one of them uses a name that the other declares.
      */
-    private static boolean declaresNameUsedIn(List<J.Case> defaultCases, List<J.Case> following) {
+    private static boolean declaresNameUsedIn(List<J.Case> declaring, List<J.Case> using) {
         Set<String> names = new HashSet<>();
-        for (J.Case aCase : defaultCases) {
+        for (J.Case aCase : declaring) {
             for (Statement statement : aCase.getStatements()) {
                 if (statement instanceof J.VariableDeclarations) {
                     for (J.VariableDeclarations.NamedVariable variable : ((J.VariableDeclarations) statement).getVariables()) {
@@ -138,14 +140,21 @@ public class DefaultComesLastVisitor<P> extends JavaIsoVisitor<P> {
             }
         }
         AtomicBoolean used = new AtomicBoolean();
-        for (J.Case aCase : following) {
+        for (J.Case aCase : using) {
             new JavaIsoVisitor<AtomicBoolean>() {
                 @Override
                 public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
-                    if (names.contains(identifier.getSimpleName())) {
+                    if (names.contains(identifier.getSimpleName()) && !isMember(identifier)) {
                         found.set(true);
                     }
                     return identifier;
+                }
+
+                // The name in `this.x` or `x()` is never one of a local variable or class
+                private boolean isMember(J.Identifier identifier) {
+                    Object parent = getCursor().getParentTreeCursor().getValue();
+                    return parent instanceof J.FieldAccess && ((J.FieldAccess) parent).getName() == identifier ||
+                           parent instanceof J.MethodInvocation && ((J.MethodInvocation) parent).getName() == identifier;
                 }
             }.visit(aCase, used);
         }
@@ -188,10 +197,7 @@ public class DefaultComesLastVisitor<P> extends JavaIsoVisitor<P> {
 
     private List<J.Case> addBreakToLastCase(List<J.Case> cases, P p) {
         return ListUtils.mapLast(cases, e -> {
-            List<Statement> statements = e.getStatements();
-            // A `break` that can't be reached does not compile
-            if (isFallthroughCase(statements) &&
-                (statements.isEmpty() || Reachability.completesNormally(statements.get(statements.size() - 1)))) {
+            if (isFallthroughCase(e.getStatements())) {
                 return addBreak(e, p);
             }
             return e;
