@@ -532,6 +532,56 @@ class DefaultComesLastTest implements RewriteTest {
         );
     }
 
+    @Test
+    void moveDefaultThatUsesAMemberNamedAsALaterVariable() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int x;
+
+                  void set(int n) {
+                      switch (n) {
+                          default:
+                              this.x = x();
+                              break;
+                          case 2:
+                              int x = 1;
+                              System.out.println(x);
+                              break;
+                      }
+                  }
+
+                  int x() {
+                      return 3;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int x;
+
+                  void set(int n) {
+                      switch (n) {
+                          case 2:
+                              int x = 1;
+                              System.out.println(x);
+                              break;
+                          default:
+                              this.x = x();
+                      }
+                  }
+
+                  int x() {
+                      return 3;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -850,6 +900,32 @@ class DefaultComesLastTest implements RewriteTest {
                                   break;
                           }
                           return n + this.x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotMoveAUseBelowADeclarationOfTheSameName() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int x;
+
+                      void set(int n) {
+                          switch (n) {
+                              default:
+                                  x = 5;
+                                  break;
+                              case 2:
+                                  int x = 1;
+                                  System.out.println(x);
+                                  break;
+                          }
                       }
                   }
                   """
