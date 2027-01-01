@@ -327,6 +327,45 @@ class EqualsAvoidsNullTest implements RewriteTest {
     }
 
     @Test
+    void parenthesizeNullLiteralInsideOtherOperators() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  String concatenate(String s) {
+                      return "is null: " + s.equals(null);
+                  }
+
+                  boolean negate(String s) {
+                      return !s.equals(null);
+                  }
+
+                  boolean and(String s, boolean b) {
+                      return b && s.equals(null);
+                  }
+              }
+              """,
+            """
+              class A {
+                  String concatenate(String s) {
+                      return "is null: " + (s == null);
+                  }
+
+                  boolean negate(String s) {
+                      return !(s == null);
+                  }
+
+                  boolean and(String s, boolean b) {
+                      return b && s == null;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void preserveSelectedObjectEqualsDispatch() {
         rewriteRun(
           java(

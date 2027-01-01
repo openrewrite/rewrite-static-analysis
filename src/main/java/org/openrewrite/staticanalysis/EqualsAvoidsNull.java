@@ -35,6 +35,7 @@ import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
 import static java.util.Objects.requireNonNull;
 
+import static org.openrewrite.java.ParenthesizeVisitor.maybeParenthesize;
 import static org.openrewrite.java.search.SemanticallyEqual.areEqual;
 import static org.openrewrite.java.tree.J.Literal.isLiteralValue;
 
@@ -173,14 +174,14 @@ public class EqualsAvoidsNull extends Recipe {
                         return false;
                     }
 
-                    private J.Binary literalsFirstInComparisonsNull(J.MethodInvocation m, Expression firstArgument) {
-                        return new J.Binary(Tree.randomId(),
+                    private J literalsFirstInComparisonsNull(J.MethodInvocation m, Expression firstArgument) {
+                        return maybeParenthesize(new J.Binary(Tree.randomId(),
                                 m.getPrefix(),
                                 Markers.EMPTY,
                                 requireNonNull(m.getSelect()),
                                 JLeftPadded.build(J.Binary.Type.Equal).withBefore(Space.SINGLE_SPACE),
                                 firstArgument.withPrefix(Space.SINGLE_SPACE),
-                                JavaType.Primitive.Boolean);
+                                JavaType.Primitive.Boolean), getCursor());
                     }
 
                     private J.MethodInvocation literalsFirstInComparisons(J.MethodInvocation m,
