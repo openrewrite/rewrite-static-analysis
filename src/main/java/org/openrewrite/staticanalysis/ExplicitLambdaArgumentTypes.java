@@ -137,7 +137,7 @@ public class ExplicitLambdaArgumentTypes extends Recipe {
                             null
                     );
 
-                    if (!fq.getTypeParameters().isEmpty()) {
+                    if (type instanceof JavaType.Parameterized && !fq.getTypeParameters().isEmpty()) {
                         JContainer<Expression> typeParameters = buildTypeParameters(fq.getTypeParameters(), recursionGuard);
                         if (typeParameters == null) {
                             return null;

@@ -16,6 +16,7 @@
 package org.openrewrite.staticanalysis;
 
 import lombok.Getter;
+import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Recipe;
 import org.openrewrite.SourceFile;
@@ -59,7 +60,7 @@ public class SimplifyElseBranch extends Recipe {
                     J.Block block = (J.Block) body;
                     if (block.getStatements().size() == 1) {
                         Statement firstStatement = block.getStatements().get(0);
-                        if (firstStatement instanceof J.If) {
+                        if (firstStatement instanceof J.If && !(endsWithIfWithoutElse(firstStatement) && isBeforeOuterElse())) {
                             List<Comment> comments = ListUtils.concatAll(block.getComments(), firstStatement.getComments());
                             if (IS_PYTHON_AVAILABLE && getCursor().firstEnclosing(Py.CompilationUnit.class) != null) {
                                 // Python renders `else` + `if` as a single `elif` keyword, so the `if` keeps an empty
@@ -79,6 +80,34 @@ public class SimplifyElseBranch extends Recipe {
                     }
                 }
                 return elseStatement;
+            }
+
+            // In `if (a) if (b) x(); else { if (c) y(); } else z();` the braces keep the last `else` off `if (c)`
+            private boolean isBeforeOuterElse() {
+                Cursor child = getCursor().getParentTreeCursor();
+                for (Cursor parent = child.getParentTreeCursor(); ; child = parent, parent = parent.getParentTreeCursor()) {
+                    Object value = parent.getValue();
+                    if (value instanceof J.If) {
+                        J.If outer = (J.If) value;
+                        if (outer.getElsePart() != null && outer.getThenPart().isScope(child.getValue())) {
+                            return true;
+                        }
+                    } else if (!(value instanceof J.If.Else || value instanceof J.Label || value instanceof J.WhileLoop ||
+                            value instanceof J.ForLoop || value instanceof J.ForEachLoop)) {
+                        return false;
+                    }
+                }
+            }
+
+            private boolean endsWithIfWithoutElse(Statement s) {
+                if (s instanceof J.If) {
+                    J.If.Else elsePart = ((J.If) s).getElsePart();
+                    return elsePart == null || endsWithIfWithoutElse(elsePart.getBody());
+                }
+                return s instanceof J.Label && endsWithIfWithoutElse(((J.Label) s).getStatement()) ||
+                        s instanceof J.WhileLoop && endsWithIfWithoutElse(((J.WhileLoop) s).getBody()) ||
+                        s instanceof J.ForLoop && endsWithIfWithoutElse(((J.ForLoop) s).getBody()) ||
+                        s instanceof J.ForEachLoop && endsWithIfWithoutElse(((J.ForEachLoop) s).getBody());
             }
         };
     }

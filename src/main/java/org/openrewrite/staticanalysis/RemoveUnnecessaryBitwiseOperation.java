@@ -263,7 +263,7 @@ public class RemoveUnnecessaryBitwiseOperation extends Recipe {
     }
 
     // Targets that can neither throw nor have side effects, unlike `a[i++]`
-    private static boolean isPure(Expression target) {
+    static boolean isPure(Expression target) {
         if (target instanceof J.FieldAccess && ((J.FieldAccess) target).getTarget() instanceof J.Identifier) {
             J.Identifier owner = (J.Identifier) ((J.FieldAccess) target).getTarget();
             JavaType.Variable field = ((J.FieldAccess) target).getName().getFieldType();

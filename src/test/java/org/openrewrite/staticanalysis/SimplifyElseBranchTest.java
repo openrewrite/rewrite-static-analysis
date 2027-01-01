@@ -67,6 +67,83 @@ class SimplifyElseBranchTest implements RewriteTest {
     }
 
     @Test
+    void keepsBracesBeforeOuterElse() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              class A {
+                  void a(boolean a, boolean b, boolean c, int n) {
+                      if (a)
+                          if (b) System.out.println(1);
+                          else {
+                              if (c) System.out.println(2);
+                          }
+                      else System.out.println(3);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsBracesBeforeOuterElseOfLoop() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              class A {
+                  void a(boolean a, boolean b, boolean c, int n) {
+                      if (a)
+                          while (n-- > 0)
+                              if (b) System.out.println(1);
+                              else {
+                                  if (c) System.out.println(2);
+                                  else for (int i = 0; i < n; i++) if (b) System.out.println(i);
+                              }
+                      else System.out.println(3);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void simplifiesBeforeOuterElseWhenInnerIfHasElse() {
+        rewriteRun(
+          // language=java
+          java(
+            """
+              class A {
+                  void a(boolean a, boolean b, boolean c, int n) {
+                      if (a)
+                          if (b) System.out.println(1);
+                          else {
+                              if (c) System.out.println(2);
+                              else System.out.println(3);
+                          }
+                      else System.out.println(4);
+                  }
+              }
+              """,
+            """
+              class A {
+                  void a(boolean a, boolean b, boolean c, int n) {
+                      if (a)
+                          if (b) System.out.println(1);
+                          else if (c) System.out.println(2);
+                          else System.out.println(3);
+                      else System.out.println(4);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void noSimplifyWithTwoStatementsInElseBranch() {
         rewriteRun(
           // language=java

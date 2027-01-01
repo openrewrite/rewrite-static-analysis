@@ -439,5 +439,24 @@ class UnnecessaryReturnAsLastStatementTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotAttachOuterElseToInnerIf() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      void test(boolean a, boolean b) {
+                          if (a)
+                              if (b) System.out.println("x");
+                              else return;
+                          else System.out.println("y");
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

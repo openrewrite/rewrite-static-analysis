@@ -714,6 +714,14 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
             }
         }
 
+        // A framework picks the implementation it injects from the declared type, such as a `HashSet` for a `Set`
+        private boolean mayBeInjected(J.VariableDeclarations multiVariable) {
+            return getCursor().getParentTreeCursor().getParentTreeCursor().getValue() instanceof J.ClassDeclaration &&
+                   multiVariable.getVariables().stream().allMatch(variable -> variable.getInitializer() == null) &&
+                   multiVariable.getLeadingAnnotations().stream()
+                           .anyMatch(annotation -> !annotation.getSimpleName().toLowerCase(Locale.ROOT).contains("null"));
+        }
+
         @Override
         public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
             if (isReplaceable(multiVariable.getType())) {
@@ -722,7 +730,7 @@ public class UseCollectionInterfaces extends ScanningRecipe<UseCollectionInterfa
                     keys.add(variableKey(variable.getVariableType()));
                 }
                 if (mayWiden && isEligible(multiVariable) && !hasGeneratedAccessor() &&
-                    !declaresArray(multiVariable) && !mustMatchContext()) {
+                    !declaresArray(multiVariable) && !mustMatchContext() && !mayBeInjected(multiVariable)) {
                     addCandidates(keys, multiVariable.getType());
                     // Variables that share a type expression are widened together or not at all
                     for (String key : keys) {

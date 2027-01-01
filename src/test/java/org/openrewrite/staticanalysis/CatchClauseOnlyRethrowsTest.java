@@ -25,6 +25,7 @@ import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
+import org.openrewrite.test.TypeValidation;
 
 import java.util.List;
 
@@ -68,6 +69,39 @@ class CatchClauseOnlyRethrowsTest implements RewriteTest {
               class A {
                   void foo() throws IOException {
                       new FileReader("").read();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeRethrowOfCodeThatThrows() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  int foo(int[] values, int index, int divisor) {
+                      try {
+                          return values[index] / divisor;
+                      } catch (ArithmeticException e) {
+                          throw e;
+                      } catch (ArrayIndexOutOfBoundsException e) {
+                          return -1;
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  int foo(int[] values, int index, int divisor) {
+                      try {
+                          return values[index] / divisor;
+                      } catch (ArrayIndexOutOfBoundsException e) {
+                          return -1;
+                      }
                   }
               }
               """
@@ -494,6 +528,41 @@ class CatchClauseOnlyRethrowsTest implements RewriteTest {
                           } catch (IOException | ArrayIndexOutOfBoundsException e) {
                               throw new IOException("another message", e);
                           }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unknownSupertypePreservedWhenAWiderCatchFollows() {
+            rewriteRun(
+              spec -> spec.typeValidationOptions(TypeValidation.none()),
+              //language=java
+              java(
+                """
+                  import org.example.missing.ProtocolException;
+
+                  class AuthenticationException extends ProtocolException {
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo() throws Exception {
+                          try {
+                              prepare();
+                          } catch (AuthenticationException e) {
+                              throw e;
+                          } catch (Exception e) {
+                              throw new IllegalStateException("wrapped", e);
+                          }
+                      }
+
+                      void prepare() throws Exception {
                       }
                   }
                   """

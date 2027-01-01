@@ -98,4 +98,33 @@ class UseListSortTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void doNotCallAnotherSortOfTheList() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.ArrayList;
+              import java.util.Collections;
+              import java.util.Comparator;
+
+              class T {
+                  interface ByName extends Comparator<String> {
+                  }
+
+                  static class Names extends ArrayList<String> {
+                      void sort(ByName c) {
+                      }
+                  }
+
+                  void sortNames(Names names, ByName byName) {
+                      Collections.sort(names);
+                      Collections.sort(names, byName);
+                  }
+              }
+              """
+          )
+        );
+    }
 }

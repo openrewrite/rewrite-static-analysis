@@ -21,9 +21,15 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
-import org.openrewrite.java.tree.J;
+import org.openrewrite.java.trait.Scope;
+import org.openrewrite.java.trait.VariableAccess;
+import org.openrewrite.java.tree.*;
 
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -80,6 +86,10 @@ public class NoFinalizedLocalVariables extends Recipe {
             }
 
             private J.VariableDeclarations removeFinal(J.VariableDeclarations mv) {
+                if (mv.getVariables().stream().anyMatch(variable -> Scope.bindingOf(getCursor(), variable)
+                        .map(binding -> needsConstant(binding, new HashSet<>())).orElse(false))) {
+                    return mv;
+                }
                 J.VariableDeclarations v = mv.withModifiers(ListUtils.filter(mv.getModifiers(),
                         m -> m.getType() != J.Modifier.Type.Final));
                 if (v.getModifiers().isEmpty() && v.getTypeExpression() != null) {
@@ -87,6 +97,95 @@ public class NoFinalizedLocalVariables extends Recipe {
                             .withWhitespace(v.getLeadingAnnotations().isEmpty() ? "" : " ")));
                 }
                 return v;
+            }
+
+            private boolean needsConstant(Scope.Binding binding, Set<UUID> visited) {
+                if (!visited.add(binding.getTree().getId())) {
+                    return false;
+                }
+                for (Cursor reference : (Iterable<Cursor>) binding.references()::iterator) {
+                    boolean constantString = false;
+                    Cursor child = reference;
+                    for (Cursor parent = reference.getParentTreeCursor(); parent != null;
+                         child = parent, parent = parent.getParentTreeCursor()) {
+                        Object tree = parent.getValue();
+                        if (tree instanceof J.Case) {
+                            Tree label = child.getValue();
+                            if (((J.Case) tree).getCaseLabels().stream().anyMatch(value -> value.isScope(label))) {
+                                return true;
+                            }
+                            break;
+                        }
+                        if (tree instanceof J.Binary && TypeUtils.isString(((J.Binary) tree).getType())) {
+                            // An outer, nonconstant concatenation still creates a fresh String on both sides.
+                            constantString = isConstant(parent, new HashSet<>());
+                        }
+                        if (tree instanceof J.VariableDeclarations.NamedVariable) {
+                            if (constantString) {
+                                return true;
+                            }
+                            J.VariableDeclarations.NamedVariable alias = (J.VariableDeclarations.NamedVariable) tree;
+                            if (((J.VariableDeclarations) parent.getParentTreeCursor().getValue()).hasModifier(J.Modifier.Type.Final) &&
+                                alias.getInitializer() != null && isConstant(new Cursor(parent, alias.getInitializer()), new HashSet<>())) {
+                                Optional<Scope.Binding> target = Scope.bindingOf(parent, alias);
+                                if (target.isPresent() && needsConstant(target.get(), visited)) {
+                                    return true;
+                                }
+                            }
+                            break;
+                        }
+                        if (tree instanceof J.MethodInvocation || tree instanceof J.NewClass || tree instanceof J.Return ||
+                            tree instanceof J.Assignment || tree instanceof J.Block || tree instanceof J.Lambda) {
+                            break;
+                        }
+                    }
+                    if (constantString) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            private boolean isConstant(Cursor cursor, Set<UUID> visited) {
+                Object tree = cursor.getValue();
+                if (tree instanceof J.Literal) {
+                    return ((J.Literal) tree).getValue() != null;
+                } else if (tree instanceof J.Parentheses) {
+                    return isConstant(new Cursor(cursor, ((J.Parentheses<?>) tree).getTree()), visited);
+                } else if (tree instanceof J.Unary) {
+                    J.Unary unary = (J.Unary) tree;
+                    return !unary.getOperator().isModifying() && isConstant(new Cursor(cursor, unary.getExpression()), visited);
+                } else if (tree instanceof J.Binary) {
+                    J.Binary binary = (J.Binary) tree;
+                    return isConstant(new Cursor(cursor, binary.getLeft()), new HashSet<>(visited)) &&
+                           isConstant(new Cursor(cursor, binary.getRight()), new HashSet<>(visited));
+                } else if (tree instanceof J.Ternary) {
+                    J.Ternary ternary = (J.Ternary) tree;
+                    return isConstant(new Cursor(cursor, ternary.getCondition()), new HashSet<>(visited)) &&
+                           isConstant(new Cursor(cursor, ternary.getTruePart()), new HashSet<>(visited)) &&
+                           isConstant(new Cursor(cursor, ternary.getFalsePart()), new HashSet<>(visited));
+                } else if (tree instanceof J.TypeCast) {
+                    J.TypeCast cast = (J.TypeCast) tree;
+                    return (cast.getType() instanceof JavaType.Primitive || TypeUtils.isString(cast.getType())) &&
+                           isConstant(new Cursor(cursor, cast.getExpression()), visited);
+                } else if (tree instanceof J.FieldAccess) {
+                    return isConstant(new Cursor(cursor, ((J.FieldAccess) tree).getName()), visited);
+                } else if (tree instanceof J.Identifier) {
+                    Optional<Scope.Binding> binding = new VariableAccess(cursor).getBinding();
+                    if (!binding.isPresent() || binding.get().getKind() == Scope.Kind.PARAMETER ||
+                        !visited.add(binding.get().getTree().getId())) {
+                        return false;
+                    }
+                    Optional<Cursor> declaration = binding.get().getDeclaration();
+                    if (declaration.isPresent() && declaration.get().getValue() instanceof J.VariableDeclarations.NamedVariable) {
+                        J.VariableDeclarations.NamedVariable variable = declaration.get().getValue();
+                        return (variable.getType() instanceof JavaType.Primitive || TypeUtils.isString(variable.getType())) &&
+                               ((J.VariableDeclarations) declaration.get().getParentTreeCursor().getValue()).hasModifier(J.Modifier.Type.Final) &&
+                               variable.getInitializer() != null &&
+                               isConstant(new Cursor(declaration.get(), variable.getInitializer()), visited);
+                    }
+                }
+                return false;
             }
         };
     }

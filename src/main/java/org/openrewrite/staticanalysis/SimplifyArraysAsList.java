@@ -67,11 +67,45 @@ public class SimplifyArraysAsList extends Recipe {
                             // A primitive array is a single element of a `List<int[]>`, not varargs
                             arrayType != null && !(arrayType.getElemType() instanceof JavaType.Primitive) &&
                             // Skip transformation if there's exactly one null element to avoid ambiguity
-                            (elements.size() != 1 || !J.Literal.isLiteralValue(elements.get(0), null))) {
+                            (elements.size() != 1 || !J.Literal.isLiteralValue(elements.get(0), null)) &&
+                            !isSpreadAsVarargs(elements) &&
+                            keepsElementType(elements, arrayType.getElemType())) {
                         return mi.withArguments(newArray.getInitializer());
                     }
                 }
                 return mi;
+            }
+
+            // A lone `String[]` in `new Object[]{strings}` would become the varargs array itself
+            private boolean isSpreadAsVarargs(List<Expression> elements) {
+                JavaType.Array only = elements.size() == 1 ? TypeUtils.asArray(elements.get(0).getType()) : null;
+                return only != null && !(only.getElemType() instanceof JavaType.Primitive);
+            }
+
+            // Without the array, the element type is inferred from the elements unless an assignment fixes it.
+            // A list backed by a `String[]` rejects what one backed by an `Object[]` accepts.
+            private boolean keepsElementType(List<Expression> elements, JavaType elementType) {
+                for (Expression element : elements) {
+                    JavaType type = element.getType();
+                    if (type instanceof JavaType.Primitive ?
+                            TypeUtils.isOfClassType(elementType, ((JavaType.Primitive) type).getClassName()) :
+                            TypeUtils.isOfType(elementType, type)) {
+                        return true;
+                    }
+                }
+                Object parent = getCursor().getParentTreeCursor().getValue();
+                JavaType target = null;
+                if (parent instanceof J.VariableDeclarations.NamedVariable) {
+                    J.VariableDeclarations declarations = getCursor().firstEnclosing(J.VariableDeclarations.class);
+                    if (declarations != null && declarations.getTypeExpression() instanceof J.ParameterizedType) {
+                        target = ((J.VariableDeclarations.NamedVariable) parent).getType();
+                    }
+                } else if (parent instanceof J.Assignment) {
+                    target = ((J.Assignment) parent).getVariable().getType();
+                }
+                return target instanceof JavaType.Parameterized &&
+                        ((JavaType.Parameterized) target).getTypeParameters().size() == 1 &&
+                        TypeUtils.isOfType(((JavaType.Parameterized) target).getTypeParameters().get(0), elementType);
             }
         });
     }
