@@ -17,16 +17,21 @@ package org.openrewrite.staticanalysis;
 
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
+import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.TypeUtils;
 
 import java.nio.charset.Charset;
 import java.nio.charset.IllegalCharsetNameException;
@@ -34,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.charset.UnsupportedCharsetException;
 import java.time.Duration;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.util.Collections.singleton;
 
@@ -61,7 +67,8 @@ public class UseStandardCharset extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
-                if (CHARSET_FOR_NAME.matches(m) && !StatementRemoval.needsStatementExpression(getCursor())) {
+                if (CHARSET_FOR_NAME.matches(m) && !StatementRemoval.needsStatementExpression(getCursor()) &&
+                    canDiscardSelect(m.getSelect(), getCursor())) {
                     Expression charsetName = m.getArguments().get(0);
                     if (!(charsetName instanceof J.Literal)) {
                         return m;
@@ -79,6 +86,42 @@ public class UseStandardCharset extends Recipe {
                 return m;
             }
         });
+    }
+
+    private static boolean canDiscardSelect(@Nullable Expression select, Cursor cursor) {
+        if (select == null) {
+            return true;
+        }
+        Expression value = select.unwrap();
+        if (cursor.firstEnclosing(J.CompilationUnit.class) != null) {
+            while (value instanceof J.TypeCast && value.getType() != null &&
+                   TypeUtils.isOfType(value.getType(), ((J.TypeCast) value).getExpression().getType())) {
+                value = ((J.TypeCast) value).getExpression().unwrap();
+            }
+        }
+        if (SideEffects.mayHaveSideEffects(value) || SideEffects.mayThrow(value)) {
+            return false;
+        }
+        J.ClassDeclaration enclosing = cursor.firstEnclosing(J.ClassDeclaration.class);
+        String initializedOwner = enclosing == null || enclosing.getType() == null ? null :
+                enclosing.getType().getFullyQualifiedName();
+        AtomicBoolean observableRead = new AtomicBoolean();
+        new JavaIsoVisitor<AtomicBoolean>() {
+            @Override
+            public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                JavaType.Variable field = identifier.getFieldType();
+                if (field != null) {
+                    JavaType.FullyQualified owner = TypeUtils.asFullyQualified(field.getOwner());
+                    if (field.hasFlags(Flag.Volatile) || field.hasFlags(Flag.Static) &&
+                        (owner == null || !owner.getFullyQualifiedName().equals(initializedOwner) &&
+                         !"java.nio.charset.StandardCharsets".equals(owner.getFullyQualifiedName()))) {
+                        found.set(true);
+                    }
+                }
+                return super.visitIdentifier(identifier, found);
+            }
+        }.visit(value, observableRead);
+        return !observableRead.get();
     }
 
     /**

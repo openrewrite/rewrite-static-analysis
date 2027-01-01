@@ -95,8 +95,177 @@ class UseStandardCharsetTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepInertQualifiedRewrites() {
+        rewriteRun(
+          java(
+            """
+              import java.nio.charset.Charset;
+              import java.nio.charset.StandardCharsets;
+
+              class Test {
+                  Charset value;
+
+                  Charset local(Charset charset) {
+                      return charset.forName("UTF8");
+                  }
+
+                  Charset cast(Charset charset) {
+                      return ((Charset) charset).forName("UTF8");
+                  }
+
+                  Charset field() {
+                      return this.value.forName("UTF8");
+                  }
+
+                  Charset standard() {
+                      return StandardCharsets.US_ASCII.forName("UTF8");
+                  }
+
+                  Charset qualified() {
+                      return java.nio.charset.Charset.forName("UTF8");
+                  }
+              }
+              """,
+            """
+              import java.nio.charset.Charset;
+              import java.nio.charset.StandardCharsets;
+
+              class Test {
+                  Charset value;
+
+                  Charset local(Charset charset) {
+                      return StandardCharsets.UTF_8;
+                  }
+
+                  Charset cast(Charset charset) {
+                      return StandardCharsets.UTF_8;
+                  }
+
+                  Charset field() {
+                      return StandardCharsets.UTF_8;
+                  }
+
+                  Charset standard() {
+                      return StandardCharsets.UTF_8;
+                  }
+
+                  Charset qualified() {
+                      return StandardCharsets.UTF_8;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
+
+        @Test
+        void preserveQualifierClassInitialization() {
+            rewriteRun(
+              java(
+                """
+                  import java.nio.charset.Charset;
+
+                  class Test {
+                      static int calls;
+
+                      static class Holder {
+                          static final Charset VALUE = create();
+
+                          static Charset create() {
+                              calls++;
+                              return null;
+                          }
+                      }
+
+                      Charset charset() {
+                          return Holder.VALUE.forName("UTF8");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveQualifierCast() {
+            rewriteRun(
+              java(
+                """
+                  import java.nio.charset.Charset;
+
+                  class Test {
+                      Charset charset(Object value) {
+                          return ((Charset) value).forName("UTF8");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveQualifierArrayAccess() {
+            rewriteRun(
+              java(
+                """
+                  import java.nio.charset.Charset;
+
+                  class Test {
+                      Charset charset(Charset[] values) {
+                          return values[0].forName("UTF8");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveVolatileQualifierRead() {
+            rewriteRun(
+              java(
+                """
+                  import java.nio.charset.Charset;
+
+                  class Test {
+                      volatile Charset value;
+
+                      Charset charset() {
+                          return value.forName("UTF8");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void preserveQualifierEvaluation() {
+            rewriteRun(
+              java(
+                """
+                  import java.nio.charset.Charset;
+
+                  class Test {
+                      static int calls;
+
+                      static Charset touch() {
+                          calls++;
+                          return null;
+                      }
+
+                      Charset charset() {
+                          return touch().forName("UTF8");
+                      }
+                  }
+                  """
+              )
+            );
+        }
 
         @Test
         void notAStandardCharset() {
