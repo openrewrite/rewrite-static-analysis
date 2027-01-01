@@ -34,6 +34,7 @@ import java.util.Set;
 import static java.util.Collections.singleton;
 
 import static org.openrewrite.staticanalysis.SideEffects.mayHaveSideEffects;
+import static org.openrewrite.staticanalysis.SideEffects.mayThrow;
 
 @Getter
 public class RemoveUnconditionalValueOverwrite extends Recipe {
@@ -80,7 +81,8 @@ public class RemoveUnconditionalValueOverwrite extends Recipe {
 
                     if (SemanticallyEqual.areEqual(key, nextKey) &&
                         SemanticallyEqual.areEqual(receiver, nextReceiver) &&
-                        !discardsSideEffects(stmt)) {
+                        !discardsSideEffects(stmt) &&
+                        !mayDependOnFirstWrite(next)) {
                         return null;
                     }
                     return stmt;
@@ -107,6 +109,16 @@ public class RemoveUnconditionalValueOverwrite extends Recipe {
                     }
                 }
                 return false;
+            }
+
+            /**
+             * The second value is evaluated after the first write. It may read what was written, as in
+             * {@code a[i] = a[i] + 1}, and if it throws, the first value stays.
+             */
+            private boolean mayDependOnFirstWrite(Statement next) {
+                Expression value = next instanceof J.Assignment ? ((J.Assignment) next).getAssignment() :
+                        ((J.MethodInvocation) next).getArguments().get(1);
+                return mayHaveSideEffects(value) || mayThrow(value);
             }
 
             private Expression extractMapPutKey(Statement stmt) {

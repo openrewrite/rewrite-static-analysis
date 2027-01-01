@@ -32,6 +32,7 @@ import java.util.Set;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singleton;
+import static org.openrewrite.java.ParenthesizeVisitor.maybeParenthesize;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -59,8 +60,7 @@ public class ReplaceTextBlockWithString extends Recipe {
                     literal.getValueSource().startsWith("\"\"\"")) {
                     String[] lines = ((String) literal.getValue()).split("\n", -1);
                     boolean lastLineIsEmpty = lines[lines.length - 1].isEmpty();
-                    int n = lastLineIsEmpty && lines.length == 1 ? 1 : lines.length - 1;
-                    for (int i = 0; i < n; i++) {
+                    for (int i = 0; i < lines.length - 1; i++) {
                         lines[i] += "\n";
                     }
                     int linesNumber = !lastLineIsEmpty || lines.length == 1 ? lines.length : lines.length - 1;
@@ -70,7 +70,7 @@ public class ReplaceTextBlockWithString extends Recipe {
                         literals[i] = toLiteral(lines[i]).withPrefix(Space.build("\n", emptyList()));
                     }
                     Expression j = ChainStringBuilderAppendCalls.additiveExpression(literals);
-                    return j == null ? null : autoFormat(j, ctx);
+                    return j == null ? null : autoFormat(maybeParenthesize(j, getCursor()), ctx);
                 }
                 return literal;
             }

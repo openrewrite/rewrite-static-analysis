@@ -557,6 +557,57 @@ class CompareEnumsWithEqualityOperatorTest implements RewriteTest {
         );
     }
 
+    @Test
+    void parenthesizeNegatedComparisonInsideOtherOperators() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  enum A {FOO, BAR}
+
+                  String concatenate(A a, Object b) {
+                      return "differs: " + !a.equals(b);
+                  }
+
+                  boolean compare(A a, A b, boolean c) {
+                      return c == !a.equals(b);
+                  }
+
+                  Object cast(A a, A b) {
+                      return (Object) !a.equals(b);
+                  }
+
+                  boolean and(A a, A b, boolean c) {
+                      return c && !a.equals(b);
+                  }
+              }
+              """,
+            """
+              class Test {
+                  enum A {FOO, BAR}
+
+                  String concatenate(A a, Object b) {
+                      return "differs: " + (a != b);
+                  }
+
+                  boolean compare(A a, A b, boolean c) {
+                      return c == (a != b);
+                  }
+
+                  Object cast(A a, A b) {
+                      return (Object) (a != b);
+                  }
+
+                  boolean and(A a, A b, boolean c) {
+                      return c && a != b;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 

@@ -798,6 +798,69 @@ class UseDiamondOperatorTest implements RewriteTest {
 
     @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/214")
     @Test
+    void doNotSelectAnotherConstructor() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Box<T> {
+                  Box(T value) {
+                  }
+
+                  Box(CharSequence name) {
+                  }
+
+                  static Box<String> test() {
+                      Box<String> box = new Box<String>("a");
+                      box = new Box<String>("b");
+                      return new Box<String>("c");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void useDiamondWhereNoOtherConstructorTakesTheArguments() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.*;
+
+              class Box<T> {
+                  Box(T value) {
+                  }
+
+                  Box(List<T> values) {
+                  }
+
+                  Box<String> box = new Box<String>("a");
+                  List<String> copy = new ArrayList<String>(Arrays.asList("a"));
+                  SortedSet<String> sorted = new TreeSet<String>(new TreeSet<String>());
+              }
+              """,
+            """
+              import java.util.*;
+
+              class Box<T> {
+                  Box(T value) {
+                  }
+
+                  Box(List<T> values) {
+                  }
+
+                  Box<String> box = new Box<>("a");
+                  List<String> copy = new ArrayList<>(Arrays.asList("a"));
+                  SortedSet<String> sorted = new TreeSet<>(new TreeSet<String>());
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void preserveTypeAnnotations() {
         rewriteRun(
           spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
