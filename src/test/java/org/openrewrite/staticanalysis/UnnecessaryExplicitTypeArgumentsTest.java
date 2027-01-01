@@ -590,6 +590,70 @@ class UnnecessaryExplicitTypeArgumentsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void retainTypeArgumentThatSelectsTheVarargsArray() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.*;
+
+              class Test {
+                  static <T> T[] array(T... elements) {
+                      return elements;
+                  }
+
+                  static void print(List<?> values) {
+                  }
+
+                  static Object[] test() {
+                      Object[] assigned = Test.<Object>array("a");
+                      print(Arrays.<Object>asList("a"));
+                      return Test.<Object>array("a");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeTypeArgumentThatKeepsTheVarargsArray() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.*;
+
+              class Test {
+                  static <T> T[] array(T... elements) {
+                      return elements;
+                  }
+
+                  static String[] test() {
+                      List<Object> objects = Arrays.<Object>asList("a", 1);
+                      return Test.<String>array("a");
+                  }
+              }
+              """,
+            """
+              import java.util.*;
+
+              class Test {
+                  static <T> T[] array(T... elements) {
+                      return elements;
+                  }
+
+                  static String[] test() {
+                      List<Object> objects = Arrays.asList("a", 1);
+                      return Test.array("a");
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class StaticMethods {
         static final SourceSpecs GENERIC_CLASS_SOURCE = java(
