@@ -2410,6 +2410,50 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
         }
 
         @Test
+        void unchangedWhenCallerWouldInferAnotherLambdaOrVarargsType() {
+            rewriteRun(
+              spec -> spec.recipe(new DeclarationSiteTypeVariance(
+                List.of("java.util.function.Consumer<IN>", "java.util.function.Function<IN, OUT>", "java.util.function.Predicate<IN>"),
+                List.of("java.lang.*"),
+                null
+              )),
+              //language=java
+              java(
+                """
+                  import java.util.function.Consumer;
+                  import java.util.function.Function;
+                  import java.util.function.Predicate;
+
+                  class Test {
+                      static <T> void accept(Consumer<T> consumer, T t, Function<T, String> function) {
+                          consumer.accept(t);
+                          function.apply(t);
+                      }
+
+                      @SafeVarargs
+                      static <T> Class<?> arrayType(Predicate<T> predicate, T... ts) {
+                          return ts.getClass();
+                      }
+
+                      static String print(Object o) {
+                          return "Object";
+                      }
+
+                      static String print(CharSequence s) {
+                          return "CharSequence";
+                      }
+
+                      void caller(Consumer<Object> consumer, Predicate<Object> predicate) {
+                          accept(consumer, "", o -> print(o)); // `o` is an `Object`
+                          arrayType(predicate, ""); // creates an `Object[]`
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void unchangedWhenCallerMayInferResultFromExplicitlyTypedLambda() {
             rewriteRun(
               spec -> spec.recipe(new DeclarationSiteTypeVariance(
