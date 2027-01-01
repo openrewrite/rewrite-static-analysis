@@ -466,6 +466,65 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
         );
     }
 
+    @Test
+    void receiverOfOverriddenMethod() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class K {
+                  static class A {
+                      int f = 1;
+                      static int st() { return 1; }
+                      private int pr() { return 1; }
+                      int ov(long n) { return 1; }
+                      int same(int n) { return 1; }
+                      A self() { return this; }
+                  }
+                  static class B extends A {
+                      int f = 2;
+                      static int st() { return 2; }
+                      private int pr() { return 2; }
+                      int ov(int n) { return 2; }
+                      int same(int n) { return 2; }
+                      B self() { return this; }
+                  }
+                  static void one(int n) {}
+                  void m(B b) {
+                      ((A) b).same(1);
+                      ((A) b).toString();
+                  }
+              }
+              """,
+            """
+              class K {
+                  static class A {
+                      int f = 1;
+                      static int st() { return 1; }
+                      private int pr() { return 1; }
+                      int ov(long n) { return 1; }
+                      int same(int n) { return 1; }
+                      A self() { return this; }
+                  }
+                  static class B extends A {
+                      int f = 2;
+                      static int st() { return 2; }
+                      private int pr() { return 2; }
+                      int ov(int n) { return 2; }
+                      int same(int n) { return 2; }
+                      B self() { return this; }
+                  }
+                  static void one(int n) {}
+                  void m(B b) {
+                      b.same(1);
+                      b.toString();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -1392,6 +1451,43 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
                       }
                   }
                   """
+              )
+            );
+        }
+
+        @Test
+        void castSelectsMemberOfSupertype() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class K {
+                      static class A {
+                          int f = 1;
+                          static int st() { return 1; }
+                          private int pr() { return 1; }
+                          int ov(long n) { return 1; }
+                          int same(int n) { return 1; }
+                          A self() { return this; }
+                      }
+                      static class B extends A {
+                          int f = 2;
+                          static int st() { return 2; }
+                          private int pr() { return 2; }
+                          int ov(int n) { return 2; }
+                          int same(int n) { return 2; }
+                          B self() { return this; }
+                      }
+                      static void one(int n) {}
+                      void m(B b) {
+                          one(((A) b).f);
+                          ((A) b).st();
+                          ((A) b).pr();
+                          ((A) b).ov(1);
+                          ((A) b).self().pr();
+                      }
+                  }
+                """
               )
             );
         }
