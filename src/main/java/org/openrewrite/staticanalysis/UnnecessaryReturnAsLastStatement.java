@@ -80,6 +80,10 @@ public class UnnecessaryReturnAsLastStatement extends Recipe {
                 if (s instanceof J.If) {
                     J.If ifStatement = (J.If) s;
                     Statement trimmedThen = maybeRemoveReturn(ifStatement.getThenPart());
+                    // In `if (a) if (b) x(); else return; else y();` the inner `else` keeps the outer one off `if (b)`
+                    if (ifStatement.getElsePart() != null && trimmedThen != null && endsWithIfWithoutElse(trimmedThen)) {
+                        trimmedThen = ifStatement.getThenPart();
+                    }
                     if (trimmedThen != ifStatement.getThenPart() && trimmedThen != null) {
                         ifStatement = ifStatement.withThenPart(trimmedThen);
                     }
@@ -95,6 +99,11 @@ public class UnnecessaryReturnAsLastStatement extends Recipe {
                     return ifStatement;
                 }
                 return s;
+            }
+
+            private boolean endsWithIfWithoutElse(Statement s) {
+                return s instanceof J.If && (((J.If) s).getElsePart() == null ||
+                        endsWithIfWithoutElse(((J.If) s).getElsePart().getBody()));
             }
         };
     }
