@@ -65,7 +65,12 @@ public class SingleLineCommentSpacing extends Recipe {
                     TextComment tc = (TextComment) comment;
                     String text = tc.getText();
                     if (text.isEmpty() || text.startsWith(" ") ||
+                            // `/// Returns x`, `//////////` and the `///usr/bin/env jbang` that starts a script
+                            text.startsWith("/") ||
                             JBANG_DIRECTIVE.matcher(text).matches() ||
+                            // Eclipse reads these two tags only directly after the slashes
+                            text.startsWith("$NON-NLS-") ||
+                            text.startsWith("$IDENTITY-COMPARISON$") ||
                             text.startsWith("language=") ||
                             text.startsWith("noinspection") ||
                             text.startsWith("region") ||
