@@ -421,6 +421,140 @@ class ReplaceDuplicateStringLiteralsTest implements RewriteTest {
         );
     }
 
+    @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
+    @Test
+    void constantOfInnerClassIsNotInScope() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  final String val1 = "value";
+                  final String val2 = "value";
+                  final String val3 = "value";
+
+                  private static class B {
+                      private static final String CONSTANT = "value";
+                  }
+              }
+              """,
+            """
+              class A {
+                  private static final String VALUE = "value";
+                  final String val1 = VALUE;
+                  final String val2 = VALUE;
+                  final String val3 = VALUE;
+
+                  private static class B {
+                      private static final String CONSTANT = "value";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void innerClassHasAnotherConstantOfThisName() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  private static final String NAME = "value";
+
+                  private static class B {
+                      private static final String NAME = "other";
+                      final String val1 = "value";
+                      final String val2 = "value";
+                      final String val3 = "value";
+                      final String val4 = NAME;
+                  }
+              }
+              """,
+            """
+              class A {
+                  private static final String NAME_1 = "value";
+
+                  private static class B {
+                      private static final String NAME = "other";
+                      final String val1 = NAME_1;
+                      final String val2 = NAME_1;
+                      final String val3 = NAME_1;
+                      final String val4 = NAME;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void parameterHasTheNameOfTheConstant() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  private static final String NAME = "value";
+
+                  String method(String NAME) {
+                      return String.join("value", "value", "value", NAME);
+                  }
+              }
+              """,
+            """
+              class A {
+                  private static final String NAME_1 = "value";
+
+                  String method(String NAME) {
+                      return String.join(NAME_1, NAME_1, NAME_1, NAME);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void innerClassInheritsTheNameOfTheConstant() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  private static final String NAME = "value";
+
+                  private static class B implements C {
+                      final String val1 = "value";
+                      final String val2 = "value";
+                      final String val3 = "value";
+                  }
+              }
+
+              interface C {
+                  Object NAME = new Object();
+              }
+              """,
+            """
+              class A {
+                  private static final String NAME_1 = "value";
+
+                  private static class B implements C {
+                      final String val1 = NAME_1;
+                      final String val2 = NAME_1;
+                      final String val3 = NAME_1;
+                  }
+              }
+
+              interface C {
+                  Object NAME = new Object();
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void preventNamespaceShadowingOnExistingConstant() {
         rewriteRun(

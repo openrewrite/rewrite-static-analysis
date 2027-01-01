@@ -98,4 +98,31 @@ class UseJavaStyleArrayDeclarationsTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void mixedDimensionsAfterModifier() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  final int[] a[] = {{1}};
+
+                  static int test(final int[] p[]) {
+                      return p[0][0];
+                  }
+              }
+              """,
+            """
+              class Test {
+                  final int[][] a = {{1}};
+
+                  static int test(final int[][] p) {
+                      return p[0][0];
+                  }
+              }
+              """
+          )
+        );
+    }
 }

@@ -66,6 +66,45 @@ class RemoveCallsToSystemGcTest implements RewriteTest {
     }
 
     @Test
+    void keepCallThatFindsTheRuntime() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              public class A {
+                  int count;
+
+                  Runtime runtime() {
+                      count++;
+                      return Runtime.getRuntime();
+                  }
+
+                  void test(Runtime runtime) {
+                      runtime().gc();
+                      runtime.gc();
+                      Runtime.getRuntime().gc();
+                  }
+              }
+              """,
+            """
+              public class A {
+                  int count;
+
+                  Runtime runtime() {
+                      count++;
+                      return Runtime.getRuntime();
+                  }
+
+                  void test(Runtime runtime) {
+                      runtime().gc();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void cleanUpOnlyWhatTheRemovalEmptied() {
         rewriteRun(
           //language=java

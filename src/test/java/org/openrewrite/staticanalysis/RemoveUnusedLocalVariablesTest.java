@@ -980,6 +980,104 @@ class RemoveUnusedLocalVariablesTest implements RewriteTest {
     }
 
     @Test
+    void keepVariableWhoseAssignmentIsUsedAsValue() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  int chained() {
+                      int a, b;
+                      b = a = 1;
+                      return b;
+                  }
+
+                  int initializer() {
+                      int a;
+                      int b = 2 + (a = 3);
+                      return b;
+                  }
+
+                  int returned() {
+                      int a;
+                      return a = 1;
+                  }
+
+                  int compound() {
+                      int a = 1;
+                      int b = a += 2;
+                      return b;
+                  }
+
+                  int arrayElement() {
+                      int a;
+                      int[] b = {a = 1, 2};
+                      return b[0];
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepVariableThatConvertsTheAssignedValue() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  String foo() {
+                      long a;
+                      return bar(a = 3);
+                  }
+
+                  String bar(int i) {
+                      return "int";
+                  }
+
+                  String bar(long l) {
+                      return "long";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void assignmentWithinNestedInvocation() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  int foo() {
+                      int a;
+                      return bar(bar(a = 4));
+                  }
+
+                  int bar(int i) {
+                      return i;
+                  }
+              }
+              """,
+            """
+              class A {
+                  int foo() {
+                      return bar(bar(4));
+                  }
+
+                  int bar(int i) {
+                      return i;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void assignmentWithinExpressionSubBlock() {
         rewriteRun(
           //language=java

@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.MethodMatcher;
+import org.openrewrite.java.search.SemanticallyEqual;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markers;
@@ -145,14 +146,24 @@ public class ChainStringBuilderAppendCalls extends Recipe {
         while (builder instanceof J.MethodInvocation && ((J.MethodInvocation) builder).getSelect() != null) {
             builder = ((J.MethodInvocation) builder).getSelect().unwrap();
         }
-        String name = builder instanceof J.Identifier ? ((J.Identifier) builder).getSimpleName() :
-                builder instanceof J.FieldAccess ? ((J.FieldAccess) builder).getSimpleName() : null;
-        if (name == null) {
+        if (builder == null || builder instanceof J.NewClass) {
             return false;
         }
+        String name = builder instanceof J.Identifier ? ((J.Identifier) builder).getSimpleName() :
+                builder instanceof J.FieldAccess ? ((J.FieldAccess) builder).getSimpleName() : null;
+        Expression root = builder;
         AtomicBoolean reads = new AtomicBoolean();
-        for (Expression operand : operands) {
+        // The first operand is evaluated before anything is appended, in both forms
+        for (Expression operand : operands.subList(1, operands.size())) {
             new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public Expression visitExpression(Expression expression, AtomicBoolean found) {
+                    if (name == null && SemanticallyEqual.areEqual(root, expression)) {
+                        found.set(true);
+                    }
+                    return super.visitExpression(expression, found);
+                }
+
                 @Override
                 public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
                     if (identifier.getSimpleName().equals(name) &&
@@ -161,9 +172,48 @@ public class ChainStringBuilderAppendCalls extends Recipe {
                     }
                     return identifier;
                 }
+
+                @Override
+                public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean found) {
+                    if (canReachMember(method, root)) {
+                        found.set(true);
+                    }
+                    return super.visitMethodInvocation(method, found);
+                }
             }.visit(operand, reads);
         }
         return reads.get();
+    }
+
+    /**
+     * Whether a method belongs to the class that holds the builder. In {@code out.append("(" + child() + ")")},
+     * {@code child()} can itself append to the field {@code out}.
+     */
+    private static boolean canReachMember(J.MethodInvocation method, Expression builder) {
+        JavaType.FullyQualified owner = null;
+        boolean isStatic = false;
+        if (builder instanceof J.MethodInvocation) {
+            JavaType.Method getter = ((J.MethodInvocation) builder).getMethodType();
+            if (getter != null) {
+                owner = getter.getDeclaringType();
+                isStatic = getter.hasFlags(Flag.Static);
+            }
+        } else {
+            JavaType.Variable field = builder instanceof J.Identifier ? ((J.Identifier) builder).getFieldType() :
+                    builder instanceof J.FieldAccess ? ((J.FieldAccess) builder).getName().getFieldType() : null;
+            if (field != null && field.getOwner() instanceof JavaType.FullyQualified) {
+                owner = (JavaType.FullyQualified) field.getOwner();
+                isStatic = field.hasFlags(Flag.Static);
+            }
+        }
+        JavaType.Method called = method.getMethodType();
+        if (owner == null || called == null || called.hasFlags(Flag.Static) && !isStatic) {
+            return false;
+        }
+        JavaType.FullyQualified declaring = called.getDeclaringType();
+        return !TypeUtils.isObject(declaring) &&
+               (TypeUtils.isAssignableTo(owner.getFullyQualifiedName(), declaring) ||
+                TypeUtils.isAssignableTo(declaring.getFullyQualifiedName(), owner));
     }
 
     public static J.Binary concatAdditionBinary(Expression left, Expression right) {
