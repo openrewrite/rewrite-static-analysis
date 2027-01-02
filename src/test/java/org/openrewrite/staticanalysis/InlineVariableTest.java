@@ -1602,6 +1602,7 @@ class InlineVariableTest implements RewriteTest {
               java(
                 """
                   import java.util.Optional;
+                  import java.util.function.LongSupplier;
                   import java.util.function.Supplier;
 
                   class Test {
@@ -1625,6 +1626,22 @@ class InlineVariableTest implements RewriteTest {
                           run(() -> {
                               Object o = "a";
                               return o;
+                          });
+                      }
+
+                      static void count(LongSupplier s) {
+                      }
+
+                      static void count(Supplier<?> s) {
+                      }
+
+                      void switched(int i) {
+                          count(() -> {
+                              long l = switch (i) {
+                                  case 1 -> 2;
+                                  default -> 3L;
+                              };
+                              return l;
                           });
                       }
 

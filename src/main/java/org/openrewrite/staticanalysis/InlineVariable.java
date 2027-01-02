@@ -118,7 +118,7 @@ public class InlineVariable extends Recipe {
             private boolean preservesDeclarationContext(@Nullable JavaType variableType, @Nullable Expression value,
                                                         Statement last) {
                 if (last instanceof J.Return && value != null && value.unwrap() instanceof J.SwitchExpression &&
-                        !TypeUtils.isOfType(variableType, returnTargetType())) {
+                        (!TypeUtils.isOfType(variableType, returnTargetType()) || isInLambdaArgument())) {
                     // A switch expression gives each of its results the type it is assigned to
                     return false;
                 }
