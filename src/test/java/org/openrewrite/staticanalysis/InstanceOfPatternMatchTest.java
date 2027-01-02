@@ -2789,6 +2789,85 @@ class InstanceOfPatternMatchTest implements RewriteTest {
     }
 
     @Test
+    void keepCastAfterItsVariableIsAssigned() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  String test(Object o) {
+                      if (o instanceof String) {
+                          String s = (String) o;
+                          String before = ((String) o).trim();
+                          s = s + before;
+                          return s + (String) o;
+                      }
+                      return null;
+                  }
+
+                  String loop(Object o) {
+                      if (o instanceof String) {
+                          String s = (String) o;
+                          for (int i = 0; i < 2; i++) {
+                              System.out.println((String) o);
+                              s = "";
+                          }
+                          return s;
+                      }
+                      return null;
+                  }
+
+                  String onlyItsDeclaration(Object o) {
+                      if (o instanceof String) {
+                          String s = (String) o;
+                          for (int i = 0; i < 2; i++) {
+                              s += i;
+                          }
+                          return s;
+                      }
+                      return null;
+                  }
+              }
+              """,
+            """
+              class A {
+                  String test(Object o) {
+                      if (o instanceof String s) {
+                          String before = s.trim();
+                          s = s + before;
+                          return s + (String) o;
+                      }
+                      return null;
+                  }
+
+                  String loop(Object o) {
+                      if (o instanceof String) {
+                          String s = (String) o;
+                          for (int i = 0; i < 2; i++) {
+                              System.out.println((String) o);
+                              s = "";
+                          }
+                          return s;
+                      }
+                      return null;
+                  }
+
+                  String onlyItsDeclaration(Object o) {
+                      if (o instanceof String s) {
+                          for (int i = 0; i < 2; i++) {
+                              s += i;
+                          }
+                          return s;
+                      }
+                      return null;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void keepPrimitiveCastThatDecidesWhatRuns() {
         rewriteRun(
           //language=java
