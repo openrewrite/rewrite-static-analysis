@@ -31,6 +31,126 @@ class SimplifyDurationCreationUnitsTest implements RewriteTest {
         spec.recipe(new SimplifyDurationCreationUnits());
     }
 
+    @Test
+    void preserveOverflowingIntProduct() {
+        rewriteRun(
+          java(
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration duration = Duration.ofMillis(1000 * 1000 * 1000 * 1000);
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveIntOverflowBeforeLongWidening() {
+        rewriteRun(
+          java(
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration duration = Duration.ofMillis(50000 * 50000 * 1000L);
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveParenthesizedIntOverflow() {
+        rewriteRun(
+          java(
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration outer = Duration.ofMillis((1000 * 1000 * 1000 * 1000));
+                  Duration inner = Duration.ofMillis((50000 * 50000) * 1000L);
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepLongLiteralSuffixWhenTheResultExceedsInt() {
+        rewriteRun(
+          java(
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration duration = Duration.ofMillis(2500000000000L);
+              }
+              """,
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration duration = Duration.ofSeconds(2500000000L);
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveOverflowingUnitConversion() {
+        rewriteRun(
+          java(
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration duration = Duration.ofSeconds(2305843009213694012L);
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveThrowingDurationCreation() {
+        rewriteRun(
+          java(
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration duration = Duration.ofMinutes(2305843009213694012L);
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepCorrectRewriteOfWrappedZero() {
+        rewriteRun(
+          java(
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration duration = Duration.ofHours(524288 * 524288 * 524288);
+              }
+              """,
+            """
+              import java.time.Duration;
+
+              class Test {
+                  Duration duration = Duration.ofDays(0);
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @Test
     void simplifyLiteralMillisToSeconds() {

@@ -16,6 +16,7 @@
 package org.openrewrite.staticanalysis;
 
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
@@ -81,6 +82,7 @@ public class IsEmptyCallOnCollections extends Recipe {
                         if (maybeSizeCall instanceof J.MethodInvocation) {
                             J.MethodInvocation maybeSizeCallMethod = (J.MethodInvocation) maybeSizeCall;
                             if (COLLECTION_SIZE.matches(maybeSizeCallMethod) && maybeSizeCallMethod.getMethodType() != null &&
+                                !isSuper(maybeSizeCallMethod.getSelect()) &&
                                 !mocks.isMock(maybeSizeCallMethod.getSelect(), getCursor())) {
                                 return newIsEmptyCall(maybeSizeCallMethod, binary.getCoordinates().replace(), binary.getOperator() != J.Binary.Type.Equal)
                                         .withPrefix(binary.getPrefix());
@@ -97,6 +99,7 @@ public class IsEmptyCallOnCollections extends Recipe {
                         if (maybeSizeCall instanceof J.MethodInvocation) {
                             J.MethodInvocation maybeSizeCallMethod = (J.MethodInvocation) maybeSizeCall;
                             if (COLLECTION_SIZE.matches(maybeSizeCallMethod) && maybeSizeCallMethod.getMethodType() != null &&
+                                !isSuper(maybeSizeCallMethod.getSelect()) &&
                                 !mocks.isMock(maybeSizeCallMethod.getSelect(), getCursor())) {
                                 return newIsEmptyCall(maybeSizeCallMethod, binary.getCoordinates().replace(),
                                         binary.getOperator() == J.Binary.Type.GreaterThanOrEqual || binary.getOperator() == J.Binary.Type.LessThanOrEqual)
@@ -121,6 +124,12 @@ public class IsEmptyCallOnCollections extends Recipe {
                 return isEmpty.apply(getCursor(), coordinates, negate ? "!" : "", method.getSelect());
             }
         });
+    }
+
+    // `isEmpty()` of the superclass can call the `size()` that this class overrides, unlike `super.size()`
+    private static boolean isSuper(@Nullable Expression select) {
+        return select instanceof J.Identifier && "super".equals(((J.Identifier) select).getSimpleName()) ||
+               select instanceof J.FieldAccess && "super".equals(((J.FieldAccess) select).getSimpleName());
     }
 
     private static boolean isZero(Expression expression) {

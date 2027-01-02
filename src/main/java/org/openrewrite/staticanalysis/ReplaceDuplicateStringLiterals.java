@@ -32,6 +32,7 @@ import java.util.*;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singleton;
+import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toSet;
 
 import static org.openrewrite.Tree.randomId;
@@ -97,7 +98,7 @@ public class ReplaceDuplicateStringLiterals extends Recipe {
                     String variableName;
                     if (classFieldName != null) {
                         String maybeVariableName = getNameWithoutShadow(classFieldName, variableNames);
-                        if (duplicateLiteralInfo.existingFieldValueToFieldName.get(maybeVariableName) != null) {
+                        if (duplicateLiteralInfo.otherVariableNames.contains(maybeVariableName)) {
                             variableNames.add(maybeVariableName);
                             maybeVariableName = getNameWithoutShadow(classFieldName, variableNames);
                         }
@@ -188,13 +189,14 @@ public class ReplaceDuplicateStringLiterals extends Recipe {
     @Value
     private static class DuplicateLiteralInfo {
         Map<String, String> fieldValueToFieldName;
-        Map<String, String> existingFieldValueToFieldName;
+        Set<String> otherVariableNames;
 
         @NonFinal
         Map<String, List<J.Literal>> duplicateLiterals;
 
         public static DuplicateLiteralInfo find(J.ClassDeclaration inClass) {
-            DuplicateLiteralInfo result = new DuplicateLiteralInfo(new LinkedHashMap<>(), new LinkedHashMap<>(), new HashMap<>());
+            DuplicateLiteralInfo result = new DuplicateLiteralInfo(new LinkedHashMap<>(), new HashSet<>(), new HashMap<>());
+            List<J.VariableDeclarations.NamedVariable> nestedConstants = new ArrayList<>();
             new JavaIsoVisitor<Integer>() {
 
                 @Override
@@ -207,22 +209,54 @@ public class ReplaceDuplicateStringLiterals extends Recipe {
                 public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, Integer integer) {
                     J.VariableDeclarations.NamedVariable v = super.visitVariable(variable, integer);
                     Cursor parentScope = getCursor().dropParentUntil(is -> is instanceof J.ClassDeclaration || is instanceof J.MethodDeclaration);
-                    boolean privateStaticFinalVariable = isPrivateStaticFinalVariable(variable);
-                    // `private static final String`(s) are collected into `fieldValueToFieldName` below, to be reused.
-                    if (v.getInitializer() instanceof J.Literal &&
-                            (parentScope.getValue() instanceof J.MethodDeclaration || parentScope.getValue() instanceof J.ClassDeclaration) &&
-                            !(privateStaticFinalVariable && ((J.Literal) v.getInitializer()).getValue() instanceof String) &&
-                            !(((J.Literal) v.getInitializer()).getValue() == null)) {
-                        String value = ((J.Literal) v.getInitializer()).getValue().toString();
-                        result.existingFieldValueToFieldName.put(v.getSimpleName(), value);
-                    }
-                    if (parentScope.getValue() instanceof J.ClassDeclaration &&
-                        privateStaticFinalVariable && v.getInitializer() instanceof J.Literal &&
-                        ((J.Literal) v.getInitializer()).getValue() instanceof String) {
-                        String value = (String) (((J.Literal) v.getInitializer()).getValue());
-                        result.fieldValueToFieldName.putIfAbsent(value, v.getSimpleName());
+                    Object value = v.getInitializer() instanceof J.Literal ? ((J.Literal) v.getInitializer()).getValue() : null;
+                    boolean constant = parentScope.getValue() instanceof J.ClassDeclaration &&
+                                       isPrivateStaticFinalVariable(variable) && value instanceof String;
+                    // A constant of a nested class is not in scope in this class.
+                    if (constant && parentScope.<J.ClassDeclaration>getValue().isScope(inClass)) {
+                        result.fieldValueToFieldName.putIfAbsent((String) value, v.getSimpleName());
+                    } else if (constant) {
+                        nestedConstants.add(v);
+                    } else {
+                        // Any other variable of this name may hide the constant where a literal is replaced.
+                        result.otherVariableNames.add(v.getSimpleName());
                     }
                     return v;
+                }
+
+                @Override
+                public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, Integer integer) {
+                    if (!classDecl.isScope(inClass)) {
+                        addInheritedNames(classDecl.getType());
+                    }
+                    return super.visitClassDeclaration(classDecl, integer);
+                }
+
+                @Override
+                public J.NewClass visitNewClass(J.NewClass newClass, Integer integer) {
+                    if (newClass.getBody() != null) {
+                        addInheritedNames(TypeUtils.asFullyQualified(newClass.getType()));
+                    }
+                    return super.visitNewClass(newClass, integer);
+                }
+
+                private void addInheritedNames(JavaType.@Nullable FullyQualified type) {
+                    if (type == null) {
+                        return;
+                    }
+                    addMemberNames(type.getSupertype());
+                    type.getInterfaces().forEach(this::addMemberNames);
+                }
+
+                private void addMemberNames(JavaType.@Nullable FullyQualified type) {
+                    if (type != null) {
+                        for (JavaType.Variable member : type.getMembers()) {
+                            if (!member.hasFlags(Flag.Private)) {
+                                result.otherVariableNames.add(member.getName());
+                            }
+                        }
+                        addInheritedNames(type);
+                    }
                 }
 
                 @Override
@@ -253,6 +287,13 @@ public class ReplaceDuplicateStringLiterals extends Recipe {
                 }
 
             }.visit(inClass, 0);
+            for (J.VariableDeclarations.NamedVariable nested : nestedConstants) {
+                // A nested constant with the same name and the same value may hide this class's constant.
+                Object value = ((J.Literal) requireNonNull(nested.getInitializer())).getValue();
+                if (!nested.getSimpleName().equals(result.fieldValueToFieldName.get(value))) {
+                    result.otherVariableNames.add(nested.getSimpleName());
+                }
+            }
             Map<String, List<J.Literal>> filteredMap = new TreeMap<>(Comparator.reverseOrder());
             for (Map.Entry<String, List<J.Literal>> entry : result.duplicateLiterals.entrySet()) {
                 if (entry.getValue().size() >= 3) {

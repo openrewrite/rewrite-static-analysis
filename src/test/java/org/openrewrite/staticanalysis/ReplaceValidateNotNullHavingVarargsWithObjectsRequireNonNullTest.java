@@ -172,4 +172,46 @@ class ReplaceValidateNotNullHavingVarargsWithObjectsRequireNonNullTest implement
           )
         );
     }
+
+    @Test
+    void keepCallWhoseMessageArgumentDoesSomething() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.Validate;
+              class Test {
+                  int count;
+
+                  int next() {
+                      return ++count;
+                  }
+
+                  void test(Object obj) {
+                      Validate.notNull(obj, "Object %s should not be null", next());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepCallWhoseMessageArgumentALambdaCannotCapture() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.apache.commons.lang3.Validate;
+              class Test {
+                  void test(Object obj) {
+                      String name = "a";
+                      name += "b";
+                      Validate.notNull(obj, "Object %s should not be null", name);
+                  }
+              }
+              """
+          )
+        );
+    }
 }

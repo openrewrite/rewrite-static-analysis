@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.Tree;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
@@ -94,17 +95,24 @@ final class SideEffects {
 
     /**
      * Whether evaluating an expression can end in an exception that its operators throw themselves: an integer divided by
-     * zero, an array index out of bounds, a failed cast, or a boxed {@code null} that is unboxed. An expression that no
-     * longer runs no longer throws, and code that catches the exception sees the difference.
+     * zero, an array index out of bounds, a negative array size, a failed cast, a boxed {@code null} that is unboxed, a
+     * field read through a {@code null} reference, or the {@code toString()} of an object joined to a text. An expression
+     * that no longer runs no longer throws, and code that catches the exception sees the difference.
      * <p>
      * Calls, assignments and increments are not looked into, since they are side effects, which callers keep or refuse whole.
-     * A field read through a {@code null} reference is not reported.
      */
     static boolean mayThrow(@Nullable Expression expression) {
+        return mayThrow(expression, true);
+    }
+
+    /**
+     * As {@link #mayThrow(Expression)}, where the value of the expression is unboxed only if {@code unboxed} says so.
+     */
+    static boolean mayThrow(@Nullable Expression expression, boolean unboxed) {
         if (expression == null) {
             return false;
         }
-        AtomicBoolean result = new AtomicBoolean(isBoxed(expression));
+        AtomicBoolean result = new AtomicBoolean(unboxed && isBoxed(expression));
         new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.Binary visitBinary(J.Binary binary, AtomicBoolean found) {
@@ -126,6 +134,14 @@ final class SideEffects {
                             found.set(true);
                         }
                         return super.visitBinary(binary, found);
+                    case Addition:
+                        if (TypeUtils.isString(binary.getType())) {
+                            if (callsToString(left) || callsToString(right)) {
+                                found.set(true);
+                            }
+                            return super.visitBinary(binary, found);
+                        }
+                        break;
                     default:
                         break;
                 }
@@ -150,6 +166,23 @@ final class SideEffects {
             public J.ArrayAccess visitArrayAccess(J.ArrayAccess arrayAccess, AtomicBoolean found) {
                 found.set(true);
                 return arrayAccess;
+            }
+
+            @Override
+            public J.FieldAccess visitFieldAccess(J.FieldAccess fieldAccess, AtomicBoolean found) {
+                JavaType.Variable field = fieldAccess.getName().getFieldType();
+                if ((field == null || !field.hasFlags(Flag.Static)) && mayBeNull(fieldAccess.getTarget())) {
+                    found.set(true);
+                }
+                return super.visitFieldAccess(fieldAccess, found);
+            }
+
+            @Override
+            public J.NewArray visitNewArray(J.NewArray newArray, AtomicBoolean found) {
+                if (!newArray.getDimensions().isEmpty()) {
+                    found.set(true);
+                }
+                return super.visitNewArray(newArray, found);
             }
 
             @Override
@@ -188,17 +221,38 @@ final class SideEffects {
         return result.get();
     }
 
+    /**
+     * Whether the target of a field access is a value that can be {@code null}, and not a type, a package, {@code this} or
+     * {@code super}.
+     */
+    private static boolean mayBeNull(Expression target) {
+        Expression unwrapped = target.unwrap();
+        J.Identifier name = unwrapped instanceof J.Identifier ? (J.Identifier) unwrapped :
+                unwrapped instanceof J.FieldAccess ? ((J.FieldAccess) unwrapped).getName() : null;
+        if (name == null) {
+            return !(unwrapped instanceof J.NewClass);
+        }
+        return name.getFieldType() != null && !"this".equals(name.getSimpleName()) && !"super".equals(name.getSimpleName());
+    }
+
+    /**
+     * Whether joining the operand to a text runs a {@code toString()} that is not one of a text or a boxed value.
+     */
+    private static boolean callsToString(Expression operand) {
+        return !(operand.getType() instanceof JavaType.Primitive) && !TypeUtils.isString(operand.getType()) && !isBoxed(operand);
+    }
+
     private static boolean isBoxed(Expression expression) {
         JavaType.FullyQualified type = TypeUtils.asFullyQualified(expression.getType());
         return type != null && JavaType.Primitive.fromClassName(type.getFullyQualifiedName()) != null &&
                !TypeUtils.isString(type);
     }
 
-    private static boolean isFloatingPoint(@Nullable JavaType type) {
+    static boolean isFloatingPoint(@Nullable JavaType type) {
         return type == JavaType.Primitive.Double || type == JavaType.Primitive.Float;
     }
 
-    private static boolean isNonZeroLiteral(Expression expression) {
+    static boolean isNonZeroLiteral(Expression expression) {
         Expression unwrapped = expression.unwrap();
         if (!(unwrapped instanceof J.Literal)) {
             return false;

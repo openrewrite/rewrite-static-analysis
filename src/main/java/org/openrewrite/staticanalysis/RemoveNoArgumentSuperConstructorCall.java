@@ -75,7 +75,10 @@ public class RemoveNoArgumentSuperConstructorCall extends Recipe {
                         return md.withBody(body.withStatements(remaining));
                     }
                     List<Comment> moved = end.getComments().isEmpty() ?
-                            ListUtils.mapLast(comments, comment -> comment.withSuffix(end.getWhitespace())) : comments;
+                            ListUtils.mapLast(comments, comment ->
+                                    // A line comment needs the line break after it, or it takes in the closing brace
+                                    comment.isMultiline() || end.getWhitespace().contains("\n") ?
+                                            comment.withSuffix(end.getWhitespace()) : comment) : comments;
                     return md.withBody(body.withStatements(remaining).withEnd(end
                             .withWhitespace(firstPrefix.getWhitespace())
                             .withComments(ListUtils.concatAll(moved, end.getComments()))));

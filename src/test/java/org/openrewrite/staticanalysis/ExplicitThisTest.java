@@ -465,6 +465,191 @@ class ExplicitThisTest implements RewriteTest {
     }
 
     @Test
+    void doNotQualifyConstantFields() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  final int one = 1;
+                  final String name = "a" + one;
+                  final int length = name.length();
+                  final int given;
+
+                  A(int given) {
+                      this.given = given;
+                  }
+
+                  String choose(int i) {
+                      switch (i) {
+                          case one:
+                              return name;
+                          default:
+                              return "other";
+                      }
+                  }
+
+                  byte narrow() {
+                      byte b = one;
+                      return b;
+                  }
+
+                  int notConstant() {
+                      return length + given;
+                  }
+              }
+              """,
+            """
+              class A {
+                  final int one = 1;
+                  final String name = "a" + one;
+                  final int length = name.length();
+                  final int given;
+
+                  A(int given) {
+                      this.given = given;
+                  }
+
+                  String choose(int i) {
+                      switch (i) {
+                          case one:
+                              return name;
+                          default:
+                              return "other";
+                      }
+                  }
+
+                  byte narrow() {
+                      byte b = one;
+                      return b;
+                  }
+
+                  int notConstant() {
+                      return this.length + this.given;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void qualifyWithTheSourceNameOfALocalClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  void method() {
+                      class Local {
+                          int value;
+
+                          class Inner {
+                              int read() {
+                                  return value;
+                              }
+                          }
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  void method() {
+                      class Local {
+                          int value;
+
+                          class Inner {
+                              int read() {
+                                  return Local.this.value;
+                              }
+                          }
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotQualifyWithAnAnonymousClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  Object object = new Object() {
+                      int value;
+
+                      class Inner {
+                          int read() {
+                              return value;
+                          }
+                      }
+                  };
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void privateMembersAreNotInherited() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Outer {
+                  private int secret;
+
+                  private int hidden() {
+                      return secret;
+                  }
+
+                  class Inner extends Outer {
+                      int read() {
+                          return secret + hidden();
+                      }
+                  }
+
+                  Outer anonymous() {
+                      return new Outer() {
+                          int read() {
+                              return secret + hidden();
+                          }
+                      };
+                  }
+              }
+              """,
+            """
+              class Outer {
+                  private int secret;
+
+                  private int hidden() {
+                      return this.secret;
+                  }
+
+                  class Inner extends Outer {
+                      int read() {
+                          return Outer.this.secret + Outer.this.hidden();
+                      }
+                  }
+
+                  Outer anonymous() {
+                      return new Outer() {
+                          int read() {
+                              return Outer.this.secret + Outer.this.hidden();
+                          }
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void unchangedWhenAlreadyQualified() {
         rewriteRun(
           //language=java
@@ -484,6 +669,71 @@ class ExplicitThisTest implements RewriteTest {
 
                   static void staticMethod() {
                       staticField = "static context";
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void argumentsOfAnAnonymousClassBelongToTheEnclosingClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  int x;
+
+                  A(int x) {
+                      this.x = x;
+                  }
+
+                  int y() {
+                      return x;
+                  }
+
+                  class Inner {
+                      A field() {
+                          return new A(x) {
+                              int read() {
+                                  return x;
+                              }
+                          };
+                      }
+
+                      A method() {
+                          return new A(y()) {
+                          };
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  int x;
+
+                  A(int x) {
+                      this.x = x;
+                  }
+
+                  int y() {
+                      return this.x;
+                  }
+
+                  class Inner {
+                      A field() {
+                          return new A(A.this.x) {
+                              int read() {
+                                  return this.x;
+                              }
+                          };
+                      }
+
+                      A method() {
+                          return new A(A.this.y()) {
+                          };
+                      }
                   }
               }
               """
