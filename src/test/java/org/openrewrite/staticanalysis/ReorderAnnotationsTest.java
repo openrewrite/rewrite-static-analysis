@@ -134,10 +134,6 @@ class ReorderAnnotationsTest implements RewriteTest {
                   @Mark @Deprecated(since = "1")String name() {
                       return "";
                   }
-
-                  @Mark @Deprecated(since = "1")<T> T same(T t) {
-                      return t;
-                  }
               }
 
               @interface Mark {
@@ -161,13 +157,38 @@ class ReorderAnnotationsTest implements RewriteTest {
                   @Deprecated(since = "1") @Mark String name() {
                       return "";
                   }
-
-                  @Deprecated(since = "1") @Mark <T> T same(T t) {
-                      return t;
-                  }
               }
 
               @interface Mark {
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void noSpaceWhereNoneIsNeeded() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              @Z @A(1)@interface C {}
+              class D {
+                  @Z @A(1)<T>T identity(T value) { return value; }
+                  @Z @A(1)/* c */final int commented() { return 0; }
+                  @Z() @A(1)final int parentheses() { return 0; }
+              }
+              """,
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              @A(1) @Z@interface C {}
+              class D {
+                  @A(1) @Z<T>T identity(T value) { return value; }
+                  @A(1) @Z/* c */final int commented() { return 0; }
+                  @A(1) @Z()final int parentheses() { return 0; }
               }
               """
           )

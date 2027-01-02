@@ -73,11 +73,11 @@ public class ReorderAnnotations extends Recipe {
                 J.ClassDeclaration d = super.visitClassDeclaration(classDecl, ctx);
                 List<J.Annotation> sorted = sort(d.getLeadingAnnotations());
                 if (needsSpaceAfter(sorted, d.getLeadingAnnotations())) {
-                    if (d.getModifiers().isEmpty()) {
+                    if (!d.getModifiers().isEmpty()) {
+                        d = d.withModifiers(spaceBeforeFirst(d.getModifiers()));
+                    } else if (d.getKind() != J.ClassDeclaration.Kind.Type.Annotation) {
                         J.ClassDeclaration.Kind kind = d.getPadding().getKind();
                         d = d.getPadding().withKind(kind.withPrefix(spaceIfEmpty(kind.getPrefix())));
-                    } else {
-                        d = d.withModifiers(spaceBeforeFirst(d.getModifiers()));
                     }
                 }
                 return d.withLeadingAnnotations(sorted);
@@ -104,13 +104,12 @@ public class ReorderAnnotations extends Recipe {
                 if (needsSpaceAfter(sorted, d.getLeadingAnnotations())) {
                     if (!d.getModifiers().isEmpty()) {
                         d = d.withModifiers(spaceBeforeFirst(d.getModifiers()));
-                    } else if (d.getPadding().getTypeParameters() != null) {
-                        J.TypeParameters typeParameters = d.getPadding().getTypeParameters();
-                        d = d.getPadding().withTypeParameters(typeParameters.withPrefix(spaceIfEmpty(typeParameters.getPrefix())));
-                    } else if (d.getReturnTypeExpression() != null) {
-                        d = d.withReturnTypeExpression(d.getReturnTypeExpression().withPrefix(spaceIfEmpty(d.getReturnTypeExpression().getPrefix())));
-                    } else {
-                        d = d.withName(d.getName().withPrefix(spaceIfEmpty(d.getName().getPrefix())));
+                    } else if (d.getPadding().getTypeParameters() == null) {
+                        if (d.getReturnTypeExpression() != null) {
+                            d = d.withReturnTypeExpression(d.getReturnTypeExpression().withPrefix(spaceIfEmpty(d.getReturnTypeExpression().getPrefix())));
+                        } else {
+                            d = d.withName(d.getName().withPrefix(spaceIfEmpty(d.getName().getPrefix())));
+                        }
                     }
                 }
                 return d.withLeadingAnnotations(sorted);
