@@ -228,18 +228,8 @@ public class UseTryWithResources extends Recipe {
             return extractVarNameFromCloseStatement(inner);
         }
 
-        // Try-catch wrapped: try { var.close(); } catch (...) {}
-        if (stmt instanceof J.Try) {
-            J.Try innerTry = (J.Try) stmt;
-            if (innerTry.getFinally() != null) {
-                return null;
-            }
-            List<Statement> body = innerTry.getBody().getStatements();
-            if (body.size() == 1 && body.get(0) instanceof J.MethodInvocation) {
-                return extractVarNameFromClose((J.MethodInvocation) body.get(0));
-            }
-        }
-
+        // A close wrapped in a try-catch is left alone. The implicit close has no such catch, so what the close throws
+        // would leave the method.
         return null;
     }
 
@@ -305,11 +295,10 @@ public class UseTryWithResources extends Recipe {
             } else {
                 inner = ifStmt.getThenPart();
             }
-            return isDirectClose(inner, varName) || isTryCatchClose(inner, varName);
+            return isDirectClose(inner, varName);
         }
 
-        // Try-catch wrapped: try { var.close(); } catch (...) {}
-        return isTryCatchClose(stmt, varName);
+        return false;
     }
 
     private static boolean isDirectClose(Statement stmt, String varName) {
@@ -320,18 +309,6 @@ public class UseTryWithResources extends Recipe {
         return CLOSE.matches(mi) &&
                 mi.getSelect() instanceof J.Identifier &&
                 ((J.Identifier) mi.getSelect()).getSimpleName().equals(varName);
-    }
-
-    private static boolean isTryCatchClose(Statement stmt, String varName) {
-        if (!(stmt instanceof J.Try)) {
-            return false;
-        }
-        J.Try innerTry = (J.Try) stmt;
-        if (innerTry.getFinally() != null) {
-            return false;
-        }
-        List<Statement> body = innerTry.getBody().getStatements();
-        return body.size() == 1 && isDirectClose(body.get(0), varName);
     }
 
     private static boolean isNullCheck(Expression condition, String varName) {

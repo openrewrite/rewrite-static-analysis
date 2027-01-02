@@ -112,6 +112,90 @@ class ReorderAnnotationsTest implements RewriteTest {
     }
 
     @Test
+    void spaceBeforeNextWordWhereTheSourceHasNone() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              @FunctionalInterface @Deprecated(since = "1")interface A {
+                  void a();
+              }
+
+              @Mark @Deprecated(since = "1")final class B {
+                  @Mark @Deprecated(since = "1")int field;
+
+                  @Mark @Deprecated(since = "1")B(@Mark @Deprecated(since = "1")int i) {
+                  }
+
+                  @SafeVarargs @Deprecated(since = "1")final int size(String... names) {
+                      return names.length;
+                  }
+
+                  @Mark @Deprecated(since = "1")String name() {
+                      return "";
+                  }
+              }
+
+              @interface Mark {
+              }
+              """,
+            """
+              @Deprecated(since = "1") @FunctionalInterface interface A {
+                  void a();
+              }
+
+              @Deprecated(since = "1") @Mark final class B {
+                  @Deprecated(since = "1") @Mark int field;
+
+                  @Deprecated(since = "1") @Mark B(@Deprecated(since = "1") @Mark int i) {
+                  }
+
+                  @Deprecated(since = "1") @SafeVarargs final int size(String... names) {
+                      return names.length;
+                  }
+
+                  @Deprecated(since = "1") @Mark String name() {
+                      return "";
+                  }
+              }
+
+              @interface Mark {
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void noSpaceWhereNoneIsNeeded() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              @Z @A(1)@interface C {}
+              class D {
+                  @Z @A(1)<T>T identity(T value) { return value; }
+                  @Z @A(1)/* c */final int commented() { return 0; }
+                  @Z() @A(1)final int parentheses() { return 0; }
+              }
+              """,
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              @A(1) @Z@interface C {}
+              class D {
+                  @A(1) @Z<T>T identity(T value) { return value; }
+                  @A(1) @Z/* c */final int commented() { return 0; }
+                  @A(1) @Z()final int parentheses() { return 0; }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void withComments() {
         // Not entirely sure if we'd want to keep comments in the same place, but this at least documents what we do now
         rewriteRun(

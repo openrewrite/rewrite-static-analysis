@@ -1588,6 +1588,67 @@ class ReplaceLambdaWithMethodReferenceTest implements RewriteTest {
         }
 
         @Test
+        void keepBlockThatSelectsTheOverload() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.concurrent.ExecutorService;
+
+                  class Test {
+                      static int next() {
+                          return 1;
+                      }
+
+                      void test(ExecutorService executor) {
+                          executor.submit(() -> {
+                              next();
+                          });
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void replaceBlockWithoutOtherOverload() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.ArrayList;
+
+                  class Test {
+                      static int count(String s) {
+                          return s.length();
+                      }
+
+                      void test(ArrayList<String> list) {
+                          list.forEach(s -> {
+                              count(s);
+                          });
+                      }
+                  }
+                  """,
+                """
+                  import java.util.ArrayList;
+
+                  class Test {
+                      static int count(String s) {
+                          return s.length();
+                      }
+
+                      void test(ArrayList<String> list) {
+                          list.forEach(Test::count);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void containsMultipleStatements() {
             rewriteRun(
               //language=java
@@ -2316,5 +2377,81 @@ class ReplaceLambdaWithMethodReferenceTest implements RewriteTest {
               )
             );
         }
+    }
+
+    @Test
+    void keepWhenDeclaringClassIsNotVisible() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              package a;
+
+              class Base {
+                  public static int next() {
+                      return 2;
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              package a;
+
+              public class Derived extends Base {
+                  public static int own() {
+                      return 3;
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              package b;
+
+              import a.Derived;
+              import java.util.function.IntSupplier;
+
+              class Test {
+                  IntSupplier next = () -> Derived.next();
+                  IntSupplier own = () -> Derived.own();
+              }
+              """,
+            """
+              package b;
+
+              import a.Derived;
+              import java.util.function.IntSupplier;
+
+              class Test {
+                  IntSupplier next = () -> Derived.next();
+                  IntSupplier own = Derived::own;
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepCloneOfArray() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.Arrays;
+              import java.util.function.Function;
+
+              class Test {
+                  int[][] copy(int[][] grid) {
+                      return Arrays.stream(grid).map(row -> row.clone()).toArray(int[][]::new);
+                  }
+
+                  Function<String[], String[]> copy = names -> names.clone();
+              }
+              """
+          )
+        );
     }
 }

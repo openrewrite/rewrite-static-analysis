@@ -20,6 +20,7 @@ import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static org.openrewrite.groovy.Assertions.groovy;
 import static org.openrewrite.java.Assertions.java;
 
 @SuppressWarnings({"UnusedLabel", "unused"})
@@ -175,6 +176,54 @@ class RemoveUnusedLabelsTest implements RewriteTest {
                   void foo() {
                       {
                           System.out.println("hello");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepSpockBlocks() {
+        rewriteRun(
+          //language=groovy
+          groovy(
+            """
+              class CalculatorSpec {
+                  def 'adds'() {
+                      when:
+                      int x = 1 + 1
+
+                      then:
+                      x == 2
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeOtherGroovyLabels() {
+        rewriteRun(
+          //language=groovy
+          groovy(
+            """
+              class A {
+                  void foo() {
+                      label:
+                      while (true) {
+                          break
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  void foo() {
+                      while (true) {
+                          break
                       }
                   }
               }

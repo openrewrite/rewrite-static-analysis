@@ -388,6 +388,102 @@ class ChainStringBuilderAppendCallsTest implements RewriteTest {
     }
 
     @Test
+    void keepConcatenationThatReachesTheBuilder() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  StringBuilder out = new StringBuilder();
+
+                  StringBuilder out() {
+                      return out;
+                  }
+
+                  String child() {
+                      out.append("<");
+                      return "c";
+                  }
+
+                  static String hex(int i) {
+                      return Integer.toHexString(i);
+                  }
+
+                  void method1(StringBuilder[] builders, Object other) {
+                      out.append("(" + child() + ")");
+                      this.out.append("(" + this.child() + ")");
+                      out().append(" length: " + out().length());
+                      out().append("(" + child() + ")");
+                      builders[0].append(" length: " + builders[0].length());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void chainCallsThatCannotReachTheBuilder() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  StringBuilder out = new StringBuilder();
+
+                  StringBuilder out() {
+                      return out;
+                  }
+
+                  String child() {
+                      out.append("<");
+                      return "c";
+                  }
+
+                  static String hex(int i) {
+                      return Integer.toHexString(i);
+                  }
+
+                  void method1(StringBuilder[] builders, Object other) {
+                      out.append("(" + hex(1) + ")");
+                      out.append("(" + other.hashCode() + ")");
+                      out.append(child() + 1 + ")");
+                      StringBuilder local = new StringBuilder();
+                      local.append("(" + child() + ")");
+                  }
+              }
+              """,
+            """
+              class A {
+                  StringBuilder out = new StringBuilder();
+
+                  StringBuilder out() {
+                      return out;
+                  }
+
+                  String child() {
+                      out.append("<");
+                      return "c";
+                  }
+
+                  static String hex(int i) {
+                      return Integer.toHexString(i);
+                  }
+
+                  void method1(StringBuilder[] builders, Object other) {
+                      out.append("(").append(hex(1)).append(")");
+                      out.append("(").append(other.hashCode()).append(")");
+                      out.append(child()).append(1).append(")");
+                      StringBuilder local = new StringBuilder();
+                      local.append("(").append(child()).append(")");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void chainWhenAnotherBuilderIsRead() {
         rewriteRun(
           //language=java

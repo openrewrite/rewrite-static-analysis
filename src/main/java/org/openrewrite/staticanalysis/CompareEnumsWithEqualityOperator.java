@@ -29,6 +29,7 @@ import org.openrewrite.java.tree.TypeUtils;
 import java.util.Set;
 
 import static java.util.Collections.singleton;
+import static org.openrewrite.java.ParenthesizeVisitor.maybeParenthesize;
 
 public class CompareEnumsWithEqualityOperator extends Recipe {
 
@@ -93,7 +94,7 @@ public class CompareEnumsWithEqualityOperator extends Recipe {
                 J j = super.visitUnary(unary, ctx);
                 J.Unary asUnary = (J.Unary) j;
                 if (asUnary.equals(getCursor().pollMessage("REMOVE_UNARY_NOT"))) {
-                    return asUnary.getExpression().unwrap().withPrefix(asUnary.getPrefix());
+                    return maybeParenthesize(asUnary.getExpression().unwrap().withPrefix(asUnary.getPrefix()), getCursor());
                 }
                 return j;
             }

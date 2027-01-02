@@ -69,6 +69,34 @@ class NoFinalizedLocalVariablesTest implements RewriteTest {
     }
 
     @Test
+    void keepConstantThatIsNarrowed() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  Object conditional(boolean b) {
+                      final int i = 98;
+                      return b ? i : 'x';
+                  }
+
+                  byte narrowed() {
+                      final int i = 5;
+                      final int j = 6;
+                      final int k = 7;
+                      final int l = 8;
+                      byte b = i;
+                      b = j + 1;
+                      byte[] array = {k};
+                      return l;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void removeFinalWithoutConstantSensitiveUses() {
         rewriteRun(
           java(
@@ -472,5 +500,90 @@ class NoFinalizedLocalVariablesTest implements RewriteTest {
               )
             );
         }
+    }
+
+    @Test
+    void keepConstantThatMakesALoopEndless() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int first(int n) {
+                      final boolean more = true;
+                      while (more) {
+                          if (n++ > 20) {
+                              return n;
+                          }
+                      }
+                  }
+
+                  int second(int n) {
+                      final boolean more = true;
+                      do {
+                          if (n++ > 20) {
+                              return n;
+                          }
+                      } while (more);
+                  }
+
+                  int third(int n) {
+                      final int one = 1;
+                      for (; one == 1; n++) {
+                          if (n > 20) {
+                              return n;
+                          }
+                      }
+                  }
+
+                  int fourth(int n) {
+                      final int limit = 20;
+                      while (n < limit) {
+                          n++;
+                      }
+                      return n;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int first(int n) {
+                      final boolean more = true;
+                      while (more) {
+                          if (n++ > 20) {
+                              return n;
+                          }
+                      }
+                  }
+
+                  int second(int n) {
+                      final boolean more = true;
+                      do {
+                          if (n++ > 20) {
+                              return n;
+                          }
+                      } while (more);
+                  }
+
+                  int third(int n) {
+                      final int one = 1;
+                      for (; one == 1; n++) {
+                          if (n > 20) {
+                              return n;
+                          }
+                      }
+                  }
+
+                  int fourth(int n) {
+                      int limit = 20;
+                      while (n < limit) {
+                          n++;
+                      }
+                      return n;
+                  }
+              }
+              """
+          )
+        );
     }
 }

@@ -587,6 +587,49 @@ class EmptyBlockTest implements RewriteTest {
         );
     }
 
+    @Test
+    void removeEmptyIfsWithFieldsThatCanAlwaysBeRead() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  static int s;
+                  int n;
+
+                  class Inner {
+                      void foo(A a, String text, int i, Integer boxed) {
+                          if (n > 1) {
+                          }
+                          if (A.this.n > 1) {
+                          }
+                          if (A.s > 1) {
+                          }
+                          if (a.s > 1) {
+                          }
+                          if (java.lang.Integer.MAX_VALUE > i) {
+                          }
+                          if ((text + i + boxed) == null) {
+                          }
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  static int s;
+                  int n;
+
+                  class Inner {
+                      void foo(A a, String text, int i, Integer boxed) {
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -804,6 +847,55 @@ class EmptyBlockTest implements RewriteTest {
                           if (i > 1) {
                           }
                           switch (cells[a]) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveConditionsThatReadThroughNull() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      enum E {ONE}
+
+                      int n;
+                      A next;
+
+                      void foo(A a, int[] cells, String text, E e) {
+                          if (a.n > 1) {
+                          }
+                          if (this.next.n > 1) {
+                          }
+                          if (cells.length > 1) {
+                          }
+                          switch (text) {
+                          }
+                          switch (e) {
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveConditionsThatCallToStringOrSizeAnArray() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(Object o, int size) {
+                          if ((o + "x") == null) {
+                          }
+                          if (new int[size] == null) {
                           }
                       }
                   }

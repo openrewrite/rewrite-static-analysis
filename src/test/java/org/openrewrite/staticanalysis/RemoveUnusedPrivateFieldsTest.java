@@ -395,6 +395,62 @@ class RemoveUnusedPrivateFieldsTest implements RewriteTest {
         }
 
         @Test
+        void doNotRemoveFieldUsedInTheSameDeclaration() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      private int a = 1, b = a + 1;
+
+                      int next() {
+                          return b;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveFieldWhoseInitializerHasSideEffect() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      static int count;
+
+                      private final int id = register();
+                      private final int next = count++;
+                      private final int port = Integer.parseInt(System.getProperty("port"));
+
+                      static int register() {
+                          return ++count;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRemoveFieldWhoseInitializerMayThrow() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      static int zero;
+
+                      private final int quotient = 1 / zero;
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void doNotRemoveAnnotatedField() {
             rewriteRun(
               //language=java
