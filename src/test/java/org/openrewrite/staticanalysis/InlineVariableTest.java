@@ -1719,7 +1719,6 @@ class InlineVariableTest implements RewriteTest {
             );
         }
 
-        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
         @Test
         void doNotInlineAssignmentReadAfterTry() {
             rewriteRun(
@@ -1755,6 +1754,7 @@ class InlineVariableTest implements RewriteTest {
             );
         }
 
+        @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
         @Test
         void doNotInlineAssignmentReadInFinallyOrCatch() {
             rewriteRun(
