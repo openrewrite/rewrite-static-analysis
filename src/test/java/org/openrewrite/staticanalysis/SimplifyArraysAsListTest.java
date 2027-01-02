@@ -477,6 +477,51 @@ class SimplifyArraysAsListTest implements RewriteTest {
         }
 
         @Test
+        void doNotReplaceElementTypeWithTypeArgument() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      List<Object> widened = Arrays.<Object>asList(new String[]{"a", "b"});
+                      List<String> same = Arrays.<String>asList(new String[]{"a", "b"});
+                  }
+                  """,
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      List<Object> widened = Arrays.<Object>asList(new String[]{"a", "b"});
+                      List<String> same = Arrays.<String>asList("a", "b");
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotWidenNarrowedConstants() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class Test {
+                      List<Byte> bytes = Arrays.asList(new Byte[]{1, 2});
+                      List<?> mixed = Arrays.asList(new Character[]{'a', 98});
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void doNotChangeSingleNullElement() {
             rewriteRun(
               //language=java
