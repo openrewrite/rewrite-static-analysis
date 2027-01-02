@@ -29,6 +29,140 @@ class ReorderAnnotationsTest implements RewriteTest {
         spec.recipe(new ReorderAnnotations());
     }
 
+    @Test
+    void keepsASeparatorBeforeAModifier() {
+        rewriteRun(
+          java(
+            """
+              class C {
+                  @SafeVarargs @Deprecated(since = "1")final int size(String... names) {
+                      return names.length;
+                  }
+              }
+              """,
+            """
+              class C {
+                  @Deprecated(since = "1") @SafeVarargs final int size(String... names) {
+                      return names.length;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsASeparatorBeforeTheClassKeyword() {
+        rewriteRun(
+          java(
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              @Z @A(1)class C {}
+              """,
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              @A(1) @Z class C {}
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsASeparatorBeforeAFieldType() {
+        rewriteRun(
+          java(
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              class C {
+                  @Z @A(1)int value;
+              }
+              """,
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              class C {
+                  @A(1) @Z int value;
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsASeparatorBeforeAConstructorNameOrReturnType() {
+        rewriteRun(
+          java(
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              class C {
+                  @Z @A(1)C() {}
+                  @Z @A(1)int size() { return 0; }
+              }
+              """,
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              class C {
+                  @A(1) @Z C() {}
+                  @A(1) @Z int size() { return 0; }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsExistingCommentAndParenthesisSeparators() {
+        rewriteRun(
+          java(
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              class C {
+                  @Z @A(1)/* boundary */final int commented() { return 0; }
+                  @Z() @A(1)final int parenthesized() { return 0; }
+              }
+              """,
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              class C {
+                  @A(1) @Z/* boundary */final int commented() { return 0; }
+                  @A(1) @Z()final int parenthesized() { return 0; }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsExistingAnnotationAndTypeParameterSeparators() {
+        rewriteRun(
+          java(
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              @Z @A(1)@interface C {}
+              class D {
+                  @Z @A(1)<T>T identity(T value) { return value; }
+              }
+              """,
+            """
+              @interface A { int value(); }
+              @interface Z {}
+              @A(1) @Z@interface C {}
+              class D {
+                  @A(1) @Z<T>T identity(T value) { return value; }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @Test
     void reordersMethodAnnotations() {

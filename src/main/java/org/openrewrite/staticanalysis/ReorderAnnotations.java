@@ -23,6 +23,7 @@ import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.Space;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.ArrayList;
@@ -70,19 +71,72 @@ public class ReorderAnnotations extends Recipe {
             @Override
             public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
                 J.ClassDeclaration d = super.visitClassDeclaration(classDecl, ctx);
-                return d.withLeadingAnnotations(sort(d.getLeadingAnnotations()));
+                List<J.Annotation> annotations = sort(d.getLeadingAnnotations());
+                boolean markerLast = markerMovedLast(d.getLeadingAnnotations(), annotations);
+                d = d.withLeadingAnnotations(annotations);
+                if (markerLast) {
+                    if (!d.getModifiers().isEmpty()) {
+                        if (wordFollows(d.getModifiers().get(0))) {
+                            d = d.withModifiers(ListUtils.mapFirst(d.getModifiers(), m -> m.withPrefix(Space.SINGLE_SPACE)));
+                        }
+                    } else if (d.getKind() != J.ClassDeclaration.Kind.Type.Annotation &&
+                               d.getPadding().getKind().getPrefix().isEmpty()) {
+                        d = d.getPadding().withKind(d.getPadding().getKind().withPrefix(Space.SINGLE_SPACE));
+                    }
+                }
+                return d;
             }
 
             @Override
             public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
                 J.VariableDeclarations d = super.visitVariableDeclarations(multiVariable, ctx);
-                return d.withLeadingAnnotations(sort(d.getLeadingAnnotations()));
+                List<J.Annotation> annotations = sort(d.getLeadingAnnotations());
+                boolean markerLast = markerMovedLast(d.getLeadingAnnotations(), annotations);
+                d = d.withLeadingAnnotations(annotations);
+                if (markerLast) {
+                    if (!d.getModifiers().isEmpty()) {
+                        if (wordFollows(d.getModifiers().get(0))) {
+                            d = d.withModifiers(ListUtils.mapFirst(d.getModifiers(), m -> m.withPrefix(Space.SINGLE_SPACE)));
+                        }
+                    } else if (d.getTypeExpression() != null && wordFollows(d.getTypeExpression())) {
+                        d = d.withTypeExpression(d.getTypeExpression().withPrefix(Space.SINGLE_SPACE));
+                    }
+                }
+                return d;
             }
 
             @Override
             public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
                 J.MethodDeclaration d = super.visitMethodDeclaration(method, ctx);
-                return d.withLeadingAnnotations(sort(d.getLeadingAnnotations()));
+                List<J.Annotation> annotations = sort(d.getLeadingAnnotations());
+                boolean markerLast = markerMovedLast(d.getLeadingAnnotations(), annotations);
+                d = d.withLeadingAnnotations(annotations);
+                if (markerLast) {
+                    if (!d.getModifiers().isEmpty()) {
+                        if (wordFollows(d.getModifiers().get(0))) {
+                            d = d.withModifiers(ListUtils.mapFirst(d.getModifiers(), m -> m.withPrefix(Space.SINGLE_SPACE)));
+                        }
+                    } else if (d.getTypeParameters() == null || d.getTypeParameters().isEmpty()) {
+                        if (d.getReturnTypeExpression() != null && wordFollows(d.getReturnTypeExpression())) {
+                            d = d.withReturnTypeExpression(d.getReturnTypeExpression().withPrefix(Space.SINGLE_SPACE));
+                        } else if (d.getReturnTypeExpression() == null && wordFollows(d.getName())) {
+                            d = d.withName(d.getName().withPrefix(Space.SINGLE_SPACE));
+                        }
+                    }
+                }
+                return d;
+            }
+
+            private boolean markerMovedLast(List<J.Annotation> before, List<J.Annotation> after) {
+                return before != after && after.get(after.size() - 1).getArguments() == null;
+            }
+
+            private boolean wordFollows(J tree) {
+                if (!tree.getPrefix().isEmpty()) {
+                    return false;
+                }
+                String printed = tree.printTrimmed(getCursor());
+                return !printed.isEmpty() && Character.isJavaIdentifierStart(printed.codePointAt(0));
             }
 
             private List<J.Annotation> sort(List<J.Annotation> annotations) {
