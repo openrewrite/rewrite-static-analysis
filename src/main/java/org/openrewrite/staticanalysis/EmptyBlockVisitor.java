@@ -121,6 +121,11 @@ public class EmptyBlockVisitor<P> extends JavaIsoVisitor<P> {
     public J.If visitIf(J.If iff, P p) {
         J.If i = super.visitIf(iff, p);
 
+        if (i.getElsePart() != null && SimplifyElseBranch.isBeforeOuterElse(getCursor())) {
+            // In `if (a) if (b) x(); else {} else y();` the last `else` would move to `if (b)`
+            return i;
+        }
+
         if (Boolean.TRUE.equals(emptyBlockStyle.getLiteralElse()) &&
             i.getElsePart() != null &&
             isEmptyBlock(i.getElsePart().getBody())) {
