@@ -28,6 +28,81 @@ class UseAsBuilderTest implements RewriteTest {
         spec.recipe(new UseAsBuilder("Buildable.Builder", true, "Buildable builder()"));
     }
 
+    @Test
+    void keepCallWhoseResultAnImmutableBuilderDrops() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Buildable {
+                  public static Builder builder() {
+                      return new Builder();
+                  }
+
+                  public static class Builder {
+                      public Builder option(String option) {
+                          return this;
+                      }
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              class Test {
+                  void test() {
+                      Buildable.Builder builder = Buildable.builder();
+                      builder.option("a");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void chainCallsOnMutableBuilder() {
+        rewriteRun(
+          spec -> spec.recipe(new UseAsBuilder("Buildable.Builder", false, "Buildable builder()")),
+          //language=java
+          java(
+            """
+              class Buildable {
+                  public static Builder builder() {
+                      return new Builder();
+                  }
+
+                  public static class Builder {
+                      public Builder option(String option) {
+                          return this;
+                      }
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              class Test {
+                  void test() {
+                      Buildable.Builder builder = Buildable.builder();
+                      builder.option("a");
+                  }
+              }
+              """,
+            """
+              class Test {
+                  void test() {
+                      Buildable.Builder builder = Buildable.builder()
+                              .option("a");
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @DocumentExample
     @Test
     void useAsBuilder() {
