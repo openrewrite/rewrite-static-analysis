@@ -1550,6 +1550,35 @@ class InlineVariableTest implements RewriteTest {
         }
 
         @Test
+        void retainTypeOfSwitchExpression() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      native <T> T get();
+
+                      Object cast(int n) {
+                          String s = switch (n) {
+                              default -> get();
+                          };
+                          return s;
+                      }
+
+                      Object promote(int n) {
+                          var x = switch (n) {
+                              case 1 -> 1;
+                              default -> 2.0;
+                          };
+                          return x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void annotatedReturnIdentifier() {
             rewriteRun(
               //language=java
