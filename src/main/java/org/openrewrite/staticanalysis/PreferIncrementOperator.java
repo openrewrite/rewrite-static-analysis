@@ -58,7 +58,9 @@ public class PreferIncrementOperator extends Recipe {
                             Expression variable = assignment.getVariable();
                             J.Binary binary = (J.Binary) assignment.getAssignment();
 
-                            if (binary.getOperator() == J.Binary.Type.Addition || binary.getOperator() == J.Binary.Type.Subtraction) {
+                            // `a[i++] = a[i++] + 1` evaluates the target twice, and `a[i++]++` once
+                            if ((binary.getOperator() == J.Binary.Type.Addition || binary.getOperator() == J.Binary.Type.Subtraction) &&
+                                    !SideEffects.mayHaveSideEffects(variable)) {
                                 Expression binaryLeft = binary.getLeft();
 
                                 if (SemanticallyEqual.areEqual(variable, binaryLeft)) {

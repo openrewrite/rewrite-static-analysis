@@ -54,7 +54,7 @@ public class StaticAccessViaInstance extends Recipe {
                     return fa;
                 }
                 JavaType.FullyQualified declaringType = TypeUtils.asFullyQualified(fieldType.getOwner());
-                if (declaringType == null) {
+                if (declaringType == null || !TypeAccess.isAccessible(declaringType, getCursor())) {
                     return fa;
                 }
                 maybeAddImport(declaringType.getFullyQualifiedName());
@@ -73,7 +73,7 @@ public class StaticAccessViaInstance extends Recipe {
                     return mi;
                 }
                 JavaType.FullyQualified declaringType = TypeUtils.asFullyQualified(methodType.getDeclaringType());
-                if (declaringType == null) {
+                if (declaringType == null || !TypeAccess.isAccessible(declaringType, getCursor())) {
                     return mi;
                 }
                 maybeAddImport(declaringType.getFullyQualifiedName());

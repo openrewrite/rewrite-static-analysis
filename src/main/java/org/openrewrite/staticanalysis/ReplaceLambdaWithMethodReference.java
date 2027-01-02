@@ -238,11 +238,18 @@ public class ReplaceLambdaWithMethodReference extends Recipe {
                             return l;
                         }
                         JavaType.FullyQualified containingType = methodType.getDeclaringType();
+                        if (select != null && select.getType() instanceof JavaType.Array && !TypeUtils.isObject(containingType)) {
+                            // An array declares its own `clone()`, and no class has a name that stands for the array
+                            return l;
+                        }
                         if (!methodType.hasFlags(Flag.Static) && select != null) {
                             JavaType.FullyQualified selectType = TypeUtils.asFullyQualified(select.getType());
                             if (selectType != null) {
                                 containingType = selectType;
                             }
+                        }
+                        if (!TypeAccess.isAccessible(containingType, getCursor())) {
+                            return l;
                         }
                         J.MemberReference updated = newInstanceMethodReference(className(containingType, true), methodType, lambda.getType()).withPrefix(lambda.getPrefix());
                         doAfterVisit(service(ImportService.class).shortenFullyQualifiedTypeReferencesIn(updated));
