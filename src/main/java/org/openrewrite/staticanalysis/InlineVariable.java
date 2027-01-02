@@ -125,6 +125,10 @@ public class InlineVariable extends Recipe {
                     return false;
                 }
                 if (last instanceof J.Return) {
+                    if (!TypeUtils.isOfType(variableType, value.getType()) && isInLambdaArgument()) {
+                        // The type a lambda returns can pick another overload, or infer another type argument
+                        return false;
+                    }
                     // A chained call infers its result from the lambda. Its attributed return type
                     // already incorporates the local's target and cannot pin a fresh wildcard capture.
                     if (capturesWildcard(value.unwrap()) && inferredLambdaResult()) {
@@ -225,6 +229,19 @@ public class InlineVariable extends Recipe {
                     }
                 }
                 return false;
+            }
+
+            private boolean isInLambdaArgument() {
+                Cursor cursor = getCursor().dropParentUntil(t -> t instanceof J.Lambda || t instanceof J.MethodDeclaration ||
+                        t instanceof J.ClassDeclaration || t == Cursor.ROOT_VALUE);
+                if (!(cursor.getValue() instanceof J.Lambda)) {
+                    return false;
+                }
+                Cursor parent = cursor.getParentTreeCursor();
+                while (parent.getValue() instanceof J.Parentheses || parent.getValue() instanceof J.Ternary) {
+                    parent = parent.getParentTreeCursor();
+                }
+                return parent.getValue() instanceof MethodCall;
             }
 
             private boolean inferredLambdaResult() {

@@ -1550,6 +1550,51 @@ class InlineVariableTest implements RewriteTest {
         }
 
         @Test
+        void retainTypeThatLambdaReturnsToOverloadedMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Optional;
+                  import java.util.function.Supplier;
+
+                  class Test {
+                      interface ToString {
+                          String get();
+                      }
+
+                      static void run(ToString s) {
+                      }
+
+                      static void run(Supplier<Object> s) {
+                      }
+
+                      static void print(Object o) {
+                      }
+
+                      static void print(String s) {
+                      }
+
+                      void overload() {
+                          run(() -> {
+                              Object o = "a";
+                              return o;
+                          });
+                      }
+
+                      void inferred(Optional<Integer> i) {
+                          print(i.map(n -> {
+                              Object o = "a" + n;
+                              return o;
+                          }).get());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void annotatedReturnIdentifier() {
             rewriteRun(
               //language=java
