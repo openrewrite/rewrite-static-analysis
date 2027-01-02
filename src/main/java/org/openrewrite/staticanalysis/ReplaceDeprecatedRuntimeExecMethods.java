@@ -86,16 +86,23 @@ public class ReplaceDeprecatedRuntimeExecMethods extends Recipe {
                         if (!(part instanceof J.Literal) || ((J.Literal) part).getType() != JavaType.Primitive.String) {
                             return m;
                         }
-                        literalCommand.append(((J.Literal) part).getValue());
+                        J.Literal literal = (J.Literal) part;
+                        // getValue() omits characters stored separately as Unicode escapes.
+                        List<J.Literal.UnicodeEscape> escapes = literal.getUnicodeEscapes();
+                        if (literal.getValue() == null || escapes != null && !escapes.isEmpty()) {
+                            return m;
+                        }
+                        literalCommand.append(literal.getValue());
                     }
 
-                    if (literalCommand.length() == 0 || m.getMethodType() == null) {
+                    StringTokenizer tokens = new StringTokenizer(literalCommand.toString());
+                    if (!tokens.hasMoreTokens() || m.getMethodType() == null) {
                         return m;
                     }
 
                     updateCursor(m);
                     Cursor cursor = new Cursor(getCursor(), command);
-                    String templateCode = "new String[] {" + toStringArguments(new StringTokenizer(literalCommand.toString())) + "}";
+                    String templateCode = "new String[] {" + toStringArguments(tokens) + "}";
                     Expression arguments = JavaTemplate.apply(templateCode, cursor, command.getCoordinates().replace());
                     return m.withArguments(ListUtils.mapFirst(m.getArguments(), a -> arguments))
                             .withMethodType(m.getMethodType().withParameterTypes(ListUtils.mapFirst(
@@ -113,7 +120,9 @@ public class ReplaceDeprecatedRuntimeExecMethods extends Recipe {
             if (sb.length() > 0) {
                 sb.append(", ");
             }
-            sb.append('"').append(StringEscapeUtils.escapeJava(tokens.nextToken())).append('"');
+            // JavaTemplate interprets #{ even inside a string literal.
+            String token = StringEscapeUtils.escapeJava(tokens.nextToken()).replace("#{", "\\u0023{");
+            sb.append('"').append(token).append('"');
         }
         return sb.toString();
     }
