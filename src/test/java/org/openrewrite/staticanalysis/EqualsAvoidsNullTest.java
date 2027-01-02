@@ -86,6 +86,96 @@ class EqualsAvoidsNullTest implements RewriteTest {
     }
 
     @Test
+    void spaceAfterKeywordWhereTheSourceHasNone() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  static final String K = "k";
+                  static final String $K = "k";
+
+                  boolean first(String s) {
+                      return(s) != null && s.equals(K);
+                  }
+
+                  boolean second(String s, boolean b) {
+                      assert(s) != null && s.equals(K) : "s";
+                      return(s) != null && s.equals(K) && b;
+                  }
+
+                  boolean third(String s) {
+                      return(s).equals($K);
+                  }
+              }
+              """,
+            """
+              class A {
+                  static final String K = "k";
+                  static final String $K = "k";
+
+                  boolean first(String s) {
+                      return K.equals(s);
+                  }
+
+                  boolean second(String s, boolean b) {
+                      assert K.equals(s) : "s";
+                      return K.equals(s) && b;
+                  }
+
+                  boolean third(String s) {
+                      return $K.equals((s));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void noSpaceWhereNoneIsNeeded() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  static final String K = "k";
+
+                  boolean first(String s) {
+                      return(s) != null && s.equals("x");
+                  }
+
+                  boolean second(String s) {
+                      return((s) != null && s.equals(K));
+                  }
+
+                  boolean third(String s) {
+                      return!s.equals(K);
+                  }
+              }
+              """,
+            """
+              class A {
+                  static final String K = "k";
+
+                  boolean first(String s) {
+                      return"x".equals(s);
+                  }
+
+                  boolean second(String s) {
+                      return(K.equals(s));
+                  }
+
+                  boolean third(String s) {
+                      return!K.equals(s);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void preserveImplicitOverriddenEqualsReceiver() {
         rewriteRun(
           java(
