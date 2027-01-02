@@ -35,6 +35,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
+import static org.openrewrite.staticanalysis.SideEffects.mayHaveSideEffects;
+
 public class RemoveUnneededAssertion extends Recipe {
     // Junit Jupiter
     private static final MethodMatcher JUNIT_JUPITER_ASSERT_TRUE_MATCHER = new MethodMatcher("org.junit.jupiter.api.Assertions assertTrue(..)");
@@ -78,16 +80,16 @@ public class RemoveUnneededAssertion extends Recipe {
                 }
         );
 
-        Predicate<List<Expression>> isTrue = args -> J.Literal.isLiteralValue(args.get(0), true);
-        Predicate<List<Expression>> isFalse = args -> J.Literal.isLiteralValue(args.get(0), false);
+        Predicate<List<Expression>> isTrue = args -> J.Literal.isLiteralValue(args.get(0), true) && isSafeToDrop(args);
+        Predicate<List<Expression>> isFalse = args -> J.Literal.isLiteralValue(args.get(0), false) && isSafeToDrop(args);
 
         Map<MethodMatcher, Predicate<List<Expression>>> matchers = new HashMap<>();
         matchers.put(JUNIT_JUPITER_ASSERT_TRUE_MATCHER, isTrue);
         matchers.put(JUNIT_JUPITER_ASSERT_FALSE_MATCHER, isFalse);
         matchers.put(JUNIT_ASSERT_TRUE_MATCHER, isTrue);
         matchers.put(JUNIT_ASSERT_FALSE_MATCHER, isFalse);
-        matchers.put(JUNIT_ASSERT_MESSAGE_TRUE_MATCHER, args -> J.Literal.isLiteralValue(args.get(1), true));
-        matchers.put(JUNIT_ASSERT_MESSAGE_FALSE_MATCHER, args -> J.Literal.isLiteralValue(args.get(1), false));
+        matchers.put(JUNIT_ASSERT_MESSAGE_TRUE_MATCHER, args -> J.Literal.isLiteralValue(args.get(1), true) && isSafeToDrop(args));
+        matchers.put(JUNIT_ASSERT_MESSAGE_FALSE_MATCHER, args -> J.Literal.isLiteralValue(args.get(1), false) && isSafeToDrop(args));
         matchers.put(TEST_NG_ASSERT_TRUE_MATCHER, isTrue);
         matchers.put(TEST_NG_ASSERT_FALSE_MATCHER, isFalse);
 
@@ -107,5 +109,13 @@ public class RemoveUnneededAssertion extends Recipe {
                 return super.visitAssert(_assert, ctx);
             }
         });
+    }
+
+    /**
+     * Java computes the message also when the assertion passes, so what that does must not get lost. The body of a
+     * lambda does not run then.
+     */
+    private static boolean isSafeToDrop(List<Expression> arguments) {
+        return arguments.stream().allMatch(argument -> argument instanceof J.Lambda || !mayHaveSideEffects(argument));
     }
 }

@@ -852,5 +852,31 @@ class AllBranchesIdenticalTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotChangeWhenConditionReadsThroughNull() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int n;
+
+                      String test(Test other) {
+                          try {
+                              if (other.n > 0) {
+                                  return "same";
+                              } else {
+                                  return "same";
+                              }
+                          } catch (NullPointerException e) {
+                              return "null";
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

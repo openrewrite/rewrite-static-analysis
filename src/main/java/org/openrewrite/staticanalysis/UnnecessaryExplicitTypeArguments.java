@@ -126,11 +126,55 @@ public class UnnecessaryExplicitTypeArguments extends Recipe {
                     }
                 }
 
-                if (inferredType != null && TypeUtils.isOfType(inferredType, methodType.getReturnType())) {
+                if (inferredType != null && TypeUtils.isOfType(inferredType, methodType.getReturnType()) &&
+                        !changesVarargsArray(m, enclosing)) {
                     m = m.withTypeParameters(null);
                 }
 
                 return m;
+            }
+
+            /**
+             * For {@code <T> T[] array(T... elements)}, {@code Object[] a = X.<Object>array("a")} creates an {@code Object[]}.
+             * Without the type argument it creates a {@code String[]}, which throws when another element is stored in it.
+             */
+            private boolean changesVarargsArray(J.MethodInvocation method, Object enclosing) {
+                JavaType.Method methodType = Objects.requireNonNull(method.getMethodType());
+                int last = methodType.getParameterTypes().size() - 1;
+                if (!methodType.hasFlags(Flag.Varargs) || !(methodType.getParameterTypes().get(last) instanceof JavaType.Array)) {
+                    return false;
+                }
+                JavaType elementType = ((JavaType.Array) methodType.getParameterTypes().get(last)).getElemType();
+                boolean sameElementType = true;
+                for (int i = last; i < method.getArguments().size(); i++) {
+                    Expression argument = method.getArguments().get(i);
+                    sameElementType &= argument instanceof J.Empty || TypeUtils.isOfType(elementType, argument.getType());
+                }
+                if (sameElementType) {
+                    return false;
+                }
+                JavaType.Method declared = null;
+                for (JavaType.Method candidate : methodType.getDeclaringType().getMethods()) {
+                    if (candidate.getName().equals(methodType.getName()) && candidate.hasFlags(Flag.Varargs) &&
+                            candidate.getParameterTypes().size() == last + 1) {
+                        if (declared != null) {
+                            return true;
+                        }
+                        declared = candidate;
+                    }
+                }
+                if (declared == null) {
+                    return true;
+                }
+                JavaType declaredElementType = ((JavaType.Array) declared.getParameterTypes().get(last)).getElemType();
+                if (!(declaredElementType instanceof JavaType.GenericTypeVariable)) {
+                    return false;
+                }
+                // `List<Object> l = Arrays.asList("a")` still creates an `Object[]`, as only that gives a `List<Object>`
+                JavaType.Parameterized returnType = TypeUtils.asParameterized(declared.getReturnType());
+                return enclosing instanceof J.MethodInvocation || returnType == null ||
+                        returnType.getTypeParameters().stream().noneMatch(p -> p instanceof JavaType.GenericTypeVariable &&
+                                ((JavaType.GenericTypeVariable) p).getName().equals(((JavaType.GenericTypeVariable) declaredElementType).getName()));
             }
 
             private boolean hasTargetTypedArguments(J.MethodInvocation method) {

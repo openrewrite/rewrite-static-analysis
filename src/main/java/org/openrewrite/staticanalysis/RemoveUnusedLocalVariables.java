@@ -165,16 +165,56 @@ public class RemoveUnusedLocalVariables extends Recipe {
                             return variable;
                         }
                     }
+                    Map<Statement, Cursor> usedAsValue = writesUsedAsValue(parentScope, assignmentReferences);
+                    if (!usedAsValue.values().stream().allMatch(this::canBePruned)) {
+                        return variable;
+                    }
                     for (Statement ref : assignmentReferences) {
-                        if (ref instanceof J.Assignment) {
-                            doAfterVisit(new PruneAssignmentExpression((J.Assignment) ref));
-                        }
-                        doAfterVisit(new DeleteStatement<>(ref));
+                        doAfterVisit(usedAsValue.containsKey(ref) ?
+                                new PruneAssignmentExpression((J.Assignment) ref) :
+                                new DeleteStatement<>(ref));
                     }
                     return null;
                 }
 
                 return super.visitVariable(variable, ctx);
+            }
+
+            /**
+             * The writes that are not statements of their own, as in {@code b = a = 1}.
+             */
+            private Map<Statement, Cursor> writesUsedAsValue(Cursor region, List<Statement> writes) {
+                return new JavaIsoVisitor<Map<Statement, Cursor>>() {
+                    @Override
+                    public Statement visitStatement(Statement statement, Map<Statement, Cursor> used) {
+                        if (writes.contains(statement)) {
+                            Object parent = getCursor().getParentTreeCursor().getValue();
+                            if (!(parent instanceof J.Block || parent instanceof J.If || parent instanceof J.If.Else ||
+                                  parent instanceof Loop ||
+                                  parent instanceof J.Case && ((J.Case) parent).getBody() != statement)) {
+                                used.put(statement, getCursor());
+                            }
+                        }
+                        return super.visitStatement(statement, used);
+                    }
+                }.reduce(region.getValue(), new HashMap<>(), region.getParentOrThrow());
+            }
+
+            /**
+             * Whether {@link PruneAssignmentExpression} reaches the write, and what it leaves behind has the type of the
+             * variable. Otherwise a {@code long} could become an {@code int}, and select another overload.
+             */
+            private boolean canBePruned(Cursor write) {
+                if (!(write.getValue() instanceof J.Assignment)) {
+                    return false;
+                }
+                J.Assignment assignment = write.getValue();
+                if (!TypeUtils.isOfType(assignment.getVariable().getType(), assignment.getAssignment().getType())) {
+                    return false;
+                }
+                return write.getParentTreeCursor().getValue() instanceof J.MethodInvocation ||
+                       write.dropParentUntil(p -> p instanceof J.ControlParentheses || p instanceof J.Block ||
+                                                  p instanceof JavaSourceFile).getValue() instanceof J.ControlParentheses;
             }
 
             private boolean declaresNameAgain(J region, J.VariableDeclarations.NamedVariable variable) {
@@ -299,7 +339,8 @@ public class RemoveUnusedLocalVariables extends Recipe {
         }
 
         @Override
-        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation m, ExecutionContext ctx) {
+        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+            J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
             AssignmentToLiteral atl = new AssignmentToLiteral(assignment);
             return m.withArguments(ListUtils.map(m.getArguments(), it -> {
                 if (it instanceof J.Assignment) {
@@ -320,7 +361,7 @@ public class RemoveUnusedLocalVariables extends Recipe {
             if (assignment.isScope(a)) {
                 return a.getAssignment().withPrefix(a.getPrefix());
             }
-            return a;
+            return super.visitAssignment(a, ctx);
         }
     }
 

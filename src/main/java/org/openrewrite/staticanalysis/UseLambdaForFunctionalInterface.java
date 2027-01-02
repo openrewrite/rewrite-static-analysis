@@ -280,8 +280,8 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                     if (methodType.getName().equals(maybeAmbiguous.getName()) &&
                         methodType.getParameterTypes().size() == maybeAmbiguous.getParameterTypes().size()) {
                         if (areMethodsAmbiguous(
-                                getSamCompatible(parameterType),
-                                getSamCompatible(parameterTypeAt(maybeAmbiguous, argumentIndex)))) {
+                                functionalMethodOf(parameterType),
+                                functionalMethodOf(parameterTypeAt(maybeAmbiguous, argumentIndex)))) {
                             count++;
                         }
                     }
@@ -291,6 +291,12 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                 }
 
                 return hasGenerics(lambda);
+            }
+
+            // An overload may take an interface that inherits its abstract method, as `UnaryOperator` does
+            private JavaType.@Nullable Method functionalMethodOf(@Nullable JavaType type) {
+                JavaType.FullyQualified fullyQualified = TypeUtils.asFullyQualified(type);
+                return fullyQualified == null ? null : functionalInterfaceMethod(fullyQualified);
             }
 
             private @Nullable JavaType parameterTypeAt(JavaType.Method methodType, int argumentIndex) {
@@ -500,6 +506,9 @@ public class UseLambdaForFunctionalInterface extends Recipe {
         if (initializesFieldFromItself(cursor)) {
             return "initializes a field from itself";
         }
+        if (readsFieldDeclaredLater(cursor)) {
+            return "reads a field declared further down";
+        }
         if (shadowsLocalVariable(cursor)) {
             return "shadows a local variable";
         }
@@ -591,6 +600,40 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                 .filter(binding -> binding.getKind() == Scope.Kind.MEMBER)
                 .orElse(null);
         return field != null && Scope.referencedWithin(methodBody(cursor)).anyMatch(field::equals);
+    }
+
+    /**
+     * Whether the anonymous class sits in a field's initializer or an initializer block, and its method reads a field
+     * by its simple name that the enclosing class declares further down. A lambda may not do that (JLS 8.3.3), unless
+     * only one of the two is static.
+     */
+    private static boolean readsFieldDeclaredLater(Cursor cursor) {
+        Cursor member = cursor;
+        Cursor body = cursor.getParentTreeCursor();
+        while (!(body.getValue() instanceof J.Block && (body.getParentTreeCursor().getValue() instanceof J.ClassDeclaration ||
+                                                        body.getParentTreeCursor().getValue() instanceof J.NewClass))) {
+            if (body.isRoot() || body.getValue() instanceof J.MethodDeclaration) {
+                return false;
+            }
+            member = body;
+            body = body.getParentTreeCursor();
+        }
+        J initializer = member.getValue();
+        boolean fromStatic = initializer instanceof J.Block ? ((J.Block) initializer).isStatic() :
+                initializer instanceof J.VariableDeclarations &&
+                ((J.VariableDeclarations) initializer).hasModifier(J.Modifier.Type.Static);
+        Set<Scope.Binding> later = new HashSet<>();
+        boolean passed = false;
+        for (Statement statement : body.<J.Block>getValue().getStatements()) {
+            if (passed && statement instanceof J.VariableDeclarations &&
+                ((J.VariableDeclarations) statement).hasModifier(J.Modifier.Type.Static) == fromStatic) {
+                for (J.VariableDeclarations.NamedVariable field : ((J.VariableDeclarations) statement).getVariables()) {
+                    Scope.bindingOf(new Cursor(new Cursor(body, statement), field), field).ifPresent(later::add);
+                }
+            }
+            passed |= statement.isScope(initializer);
+        }
+        return !later.isEmpty() && Scope.referencedWithin(methodBody(cursor)).anyMatch(later::contains);
     }
 
     private static Cursor methodBody(Cursor anonymousClass) {
