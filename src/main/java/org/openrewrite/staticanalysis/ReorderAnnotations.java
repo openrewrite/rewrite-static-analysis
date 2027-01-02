@@ -23,6 +23,7 @@ import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.Space;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.ArrayList;
@@ -70,19 +71,65 @@ public class ReorderAnnotations extends Recipe {
             @Override
             public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
                 J.ClassDeclaration d = super.visitClassDeclaration(classDecl, ctx);
-                return d.withLeadingAnnotations(sort(d.getLeadingAnnotations()));
+                List<J.Annotation> sorted = sort(d.getLeadingAnnotations());
+                if (needsSpaceAfter(sorted, d.getLeadingAnnotations())) {
+                    if (d.getModifiers().isEmpty()) {
+                        J.ClassDeclaration.Kind kind = d.getPadding().getKind();
+                        d = d.getPadding().withKind(kind.withPrefix(spaceIfEmpty(kind.getPrefix())));
+                    } else {
+                        d = d.withModifiers(spaceBeforeFirst(d.getModifiers()));
+                    }
+                }
+                return d.withLeadingAnnotations(sorted);
             }
 
             @Override
             public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
                 J.VariableDeclarations d = super.visitVariableDeclarations(multiVariable, ctx);
-                return d.withLeadingAnnotations(sort(d.getLeadingAnnotations()));
+                List<J.Annotation> sorted = sort(d.getLeadingAnnotations());
+                if (needsSpaceAfter(sorted, d.getLeadingAnnotations())) {
+                    if (!d.getModifiers().isEmpty()) {
+                        d = d.withModifiers(spaceBeforeFirst(d.getModifiers()));
+                    } else if (d.getTypeExpression() != null) {
+                        d = d.withTypeExpression(d.getTypeExpression().withPrefix(spaceIfEmpty(d.getTypeExpression().getPrefix())));
+                    }
+                }
+                return d.withLeadingAnnotations(sorted);
             }
 
             @Override
             public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
                 J.MethodDeclaration d = super.visitMethodDeclaration(method, ctx);
-                return d.withLeadingAnnotations(sort(d.getLeadingAnnotations()));
+                List<J.Annotation> sorted = sort(d.getLeadingAnnotations());
+                if (needsSpaceAfter(sorted, d.getLeadingAnnotations())) {
+                    if (!d.getModifiers().isEmpty()) {
+                        d = d.withModifiers(spaceBeforeFirst(d.getModifiers()));
+                    } else if (d.getPadding().getTypeParameters() != null) {
+                        J.TypeParameters typeParameters = d.getPadding().getTypeParameters();
+                        d = d.getPadding().withTypeParameters(typeParameters.withPrefix(spaceIfEmpty(typeParameters.getPrefix())));
+                    } else if (d.getReturnTypeExpression() != null) {
+                        d = d.withReturnTypeExpression(d.getReturnTypeExpression().withPrefix(spaceIfEmpty(d.getReturnTypeExpression().getPrefix())));
+                    } else {
+                        d = d.withName(d.getName().withPrefix(spaceIfEmpty(d.getName().getPrefix())));
+                    }
+                }
+                return d.withLeadingAnnotations(sorted);
+            }
+
+            /**
+             * In {@code @A @B("b")final int i} nothing has to stand between the last annotation and the next word, but
+             * an annotation without arguments would join that word.
+             */
+            private boolean needsSpaceAfter(List<J.Annotation> sorted, List<J.Annotation> original) {
+                return sorted != original && sorted.get(sorted.size() - 1).getArguments() == null;
+            }
+
+            private List<J.Modifier> spaceBeforeFirst(List<J.Modifier> modifiers) {
+                return ListUtils.mapFirst(modifiers, m -> m.withPrefix(spaceIfEmpty(m.getPrefix())));
+            }
+
+            private Space spaceIfEmpty(Space prefix) {
+                return prefix.isEmpty() ? Space.SINGLE_SPACE : prefix;
             }
 
             private List<J.Annotation> sort(List<J.Annotation> annotations) {

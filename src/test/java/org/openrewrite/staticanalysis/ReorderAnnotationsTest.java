@@ -112,6 +112,69 @@ class ReorderAnnotationsTest implements RewriteTest {
     }
 
     @Test
+    void spaceBeforeNextWordWhereTheSourceHasNone() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              @FunctionalInterface @Deprecated(since = "1")interface A {
+                  void a();
+              }
+
+              @Mark @Deprecated(since = "1")final class B {
+                  @Mark @Deprecated(since = "1")int field;
+
+                  @Mark @Deprecated(since = "1")B(@Mark @Deprecated(since = "1")int i) {
+                  }
+
+                  @SafeVarargs @Deprecated(since = "1")final int size(String... names) {
+                      return names.length;
+                  }
+
+                  @Mark @Deprecated(since = "1")String name() {
+                      return "";
+                  }
+
+                  @Mark @Deprecated(since = "1")<T> T same(T t) {
+                      return t;
+                  }
+              }
+
+              @interface Mark {
+              }
+              """,
+            """
+              @Deprecated(since = "1") @FunctionalInterface interface A {
+                  void a();
+              }
+
+              @Deprecated(since = "1") @Mark final class B {
+                  @Deprecated(since = "1") @Mark int field;
+
+                  @Deprecated(since = "1") @Mark B(@Deprecated(since = "1") @Mark int i) {
+                  }
+
+                  @Deprecated(since = "1") @SafeVarargs final int size(String... names) {
+                      return names.length;
+                  }
+
+                  @Deprecated(since = "1") @Mark String name() {
+                      return "";
+                  }
+
+                  @Deprecated(since = "1") @Mark <T> T same(T t) {
+                      return t;
+                  }
+              }
+
+              @interface Mark {
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void withComments() {
         // Not entirely sure if we'd want to keep comments in the same place, but this at least documents what we do now
         rewriteRun(
