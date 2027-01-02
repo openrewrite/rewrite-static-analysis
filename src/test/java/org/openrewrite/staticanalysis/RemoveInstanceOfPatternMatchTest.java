@@ -1229,6 +1229,60 @@ class RemoveInstanceOfPatternMatchTest implements RewriteTest {
         }
 
         @Test
+        void doNotChangePatternWhoseExpressionHasAnEffect() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                    import java.util.Iterator;
+
+                    public class Example {
+                        String inIf(Iterator<Object> it) {
+                            if (it.next() instanceof String s) {
+                                return s;
+                            }
+                            return "";
+                        }
+
+                        String inTernary(Iterator<Object> it) {
+                            return it.next() instanceof String s ? s : "";
+                        }
+                    }
+                    """
+                ),
+                17
+              )
+            );
+        }
+
+        @Test
+        void doNotChangePatternWhoseExpressionIsReassigned() {
+            rewriteRun(
+              version(
+                //language=java
+                java(
+                  """
+                    public class Example {
+                        String inIf(Object o) {
+                            if (o instanceof String s && (o = "other") != null) {
+                                return s + o;
+                            }
+                            return "";
+                        }
+
+                        String inTernary(Object[] a, int i) {
+                            return a[i] instanceof String s ? i++ + s : "";
+                        }
+                    }
+                    """
+                ),
+                17
+              )
+            );
+        }
+
+        @Test
         void doNotChangeRecordPattern() {
             rewriteRun(
               version(

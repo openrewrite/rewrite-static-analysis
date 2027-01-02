@@ -26,6 +26,7 @@ import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
+import org.openrewrite.java.trait.Scope;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 
@@ -33,6 +34,7 @@ import java.util.List;
 
 import static java.util.Arrays.asList;
 import static java.util.Collections.nCopies;
+import static java.util.stream.Collectors.toList;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -55,6 +57,9 @@ public class ReplaceValidateNotNullHavingVarargsWithObjectsRequireNonNull extend
                 }
 
                 List<Expression> arguments = mi.getArguments();
+                if (arguments.size() > 2 && !canMoveIntoLambda(method.getArguments().subList(1, arguments.size()))) {
+                    return mi;
+                }
                 String template = arguments.size() == 2 ?
                         "Objects.requireNonNull(#{any()}, #{any(java.lang.String)})" :
                         String.format("Objects.requireNonNull(#{any()}, () -> String.format(#{any(java.lang.String)}, %s))",
@@ -83,6 +88,16 @@ public class ReplaceValidateNotNullHavingVarargsWithObjectsRequireNonNull extend
 
                 lambda = maybeAutoFormat(lambda, lambda.withBody(stringFormatMi), ctx, getCursor());
                 return maybeAutoFormat(mi, mi.withArguments(asList(arguments.get(0), lambda)), ctx);
+            }
+
+            /**
+             * Java computes the arguments of the message on every call, and the lambda only when the object is null.
+             */
+            private boolean canMoveIntoLambda(List<Expression> messageArguments) {
+                return messageArguments.stream().noneMatch(SideEffects::mayHaveSideEffects) &&
+                       Scope.lambdaCanCapture(messageArguments.stream()
+                               .map(argument -> Scope.cursorTo(getCursor(), argument))
+                               .collect(toList()));
             }
         });
     }

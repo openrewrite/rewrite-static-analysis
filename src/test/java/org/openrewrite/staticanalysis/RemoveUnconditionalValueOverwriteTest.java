@@ -346,6 +346,48 @@ class RemoveUnconditionalValueOverwriteTest implements RewriteTest {
 
         @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/953")
         @Test
+        void doNotChangeWhenSecondValueMayReadTheFirst() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.HashMap;
+                  import java.util.Map;
+
+                  class Test {
+                      void test(int[] array, int i) {
+                          Map<String, Integer> map = new HashMap<>();
+                          map.put("key", 1);
+                          map.put("key", map.get("key") + 1);
+                          array[i] = 1;
+                          array[i] = array[i] + 1;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeWhenSecondValueMayThrow() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Map;
+
+                  class Test {
+                      void test(Map<String, Integer> map, int total, int count) {
+                          map.put("average", 0);
+                          map.put("average", total / count);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void doNotChangeWhenKeyHasSideEffects() {
             rewriteRun(
               //language=java

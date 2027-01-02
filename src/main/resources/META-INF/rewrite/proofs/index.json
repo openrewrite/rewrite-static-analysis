@@ -1,17 +1,7 @@
 {
   "package": "org.openrewrite.recipe:rewrite-static-analysis",
-  "version": "2.101.0",
+  "version": "2.103.0",
   "laws": [
-    {
-      "recipe": "org.openrewrite.staticanalysis.EqualsAvoidsNull",
-      "law": "838f61457e6ea939044c4931ebf04a215e53d0ab62f6ebdb3e1bfd3ce693a9e9",
-      "relation": "hidden",
-      "statement": {
-        "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.EqualsAvoidsNull.intoto.json",
-        "sha256": "97c099e8334931411bbfd7bebec10d658c9908565e5de6b4125c47280465e5ac"
-      },
-      "status": "current"
-    },
     {
       "recipe": "org.openrewrite.staticanalysis.ForLoopControlVariablePostfixOperators",
       "law": "c10e4b8ad694e937bd7ce42d4c7048e40e4f5a3c7601f2fd6a76dbec9fc357d4",
