@@ -100,7 +100,8 @@ public class InlineVariable extends Recipe {
                                         canInline(assignedVar.getType(), assignment.getAssignment()) &&
                                         preservesDeclarationContext(assignedVar.getType(), assignment.getAssignment(),
                                                 statements.get(statements.size() - 1)) &&
-                                        !isReadInEnclosingCatchOrFinally(assignedVar)) {
+                                        !isReadInEnclosingCatchOrFinally(assignedVar) &&
+                                        !isReadAfterEnclosingTry(assignedVar, statements.get(statements.size() - 1))) {
                                     return removeDeclarationLeftUnused(
                                             inlineExpression(assignment.getAssignment(), bl, statements, assignment.getPrefix(), assignment.getComments()),
                                             assignedVar);
@@ -477,6 +478,34 @@ public class InlineVariable extends Recipe {
                                 }
                             }
                         }
+                    }
+                    child = value;
+                    cursor = cursor.getParentTreeCursor();
+                }
+                return false;
+            }
+
+            /**
+             * A `catch` can end the exception thrown, and a `finally` that can't complete normally ends any exit from its `try`.
+             * The code after such a `try` still runs, and can read the variable.
+             */
+            private boolean isReadAfterEnclosingTry(J.Identifier variable, Statement exit) {
+                Cursor cursor = getCursor();
+                J child = cursor.getValue();
+                J.Try ending = null;
+                while (!cursor.isRoot()) {
+                    J value = cursor.getValue();
+                    if (value instanceof J.Try) {
+                        J.Try try_ = (J.Try) value;
+                        if (exit instanceof J.Throw && child == try_.getBody() && !try_.getCatches().isEmpty() ||
+                                try_.getFinally() != null && child != try_.getFinally() &&
+                                        !Reachability.completesNormally(try_.getFinally())) {
+                            ending = try_;
+                        }
+                    }
+                    if (value instanceof J.MethodDeclaration || value instanceof J.Lambda || value instanceof J.ClassDeclaration) {
+                        return ending != null && VariableReferences.findRhsReferences(value, variable).size() >
+                                VariableReferences.findRhsReferences(ending, variable).size();
                     }
                     child = value;
                     cursor = cursor.getParentTreeCursor();

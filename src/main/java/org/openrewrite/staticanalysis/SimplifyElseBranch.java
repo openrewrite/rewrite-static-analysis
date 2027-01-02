@@ -60,7 +60,7 @@ public class SimplifyElseBranch extends Recipe {
                     J.Block block = (J.Block) body;
                     if (block.getStatements().size() == 1) {
                         Statement firstStatement = block.getStatements().get(0);
-                        if (firstStatement instanceof J.If && !(endsWithIfWithoutElse(firstStatement) && isBeforeOuterElse())) {
+                        if (firstStatement instanceof J.If && !(endsWithIfWithoutElse(firstStatement) && isBeforeOuterElse(getCursor().getParentTreeCursor()))) {
                             List<Comment> comments = ListUtils.concatAll(block.getComments(), firstStatement.getComments());
                             if (IS_PYTHON_AVAILABLE && getCursor().firstEnclosing(Py.CompilationUnit.class) != null) {
                                 // Python renders `else` + `if` as a single `elif` keyword, so the `if` keeps an empty
@@ -82,23 +82,6 @@ public class SimplifyElseBranch extends Recipe {
                 return elseStatement;
             }
 
-            // In `if (a) if (b) x(); else { if (c) y(); } else z();` the braces keep the last `else` off `if (c)`
-            private boolean isBeforeOuterElse() {
-                Cursor child = getCursor().getParentTreeCursor();
-                for (Cursor parent = child.getParentTreeCursor(); ; child = parent, parent = parent.getParentTreeCursor()) {
-                    Object value = parent.getValue();
-                    if (value instanceof J.If) {
-                        J.If outer = (J.If) value;
-                        if (outer.getElsePart() != null && outer.getThenPart().isScope(child.getValue())) {
-                            return true;
-                        }
-                    } else if (!(value instanceof J.If.Else || value instanceof J.Label || value instanceof J.WhileLoop ||
-                            value instanceof J.ForLoop || value instanceof J.ForEachLoop)) {
-                        return false;
-                    }
-                }
-            }
-
             private boolean endsWithIfWithoutElse(Statement s) {
                 if (s instanceof J.If) {
                     J.If.Else elsePart = ((J.If) s).getElsePart();
@@ -110,5 +93,22 @@ public class SimplifyElseBranch extends Recipe {
                         s instanceof J.ForEachLoop && endsWithIfWithoutElse(((J.ForEachLoop) s).getBody());
             }
         };
+    }
+
+    // In `if (a) if (b) x(); else { if (c) y(); } else z();` the braces keep the last `else` off `if (c)`
+    static boolean isBeforeOuterElse(Cursor ifCursor) {
+        Cursor child = ifCursor;
+        for (Cursor parent = child.getParentTreeCursor(); ; child = parent, parent = parent.getParentTreeCursor()) {
+            Object value = parent.getValue();
+            if (value instanceof J.If) {
+                J.If outer = (J.If) value;
+                if (outer.getElsePart() != null && outer.getThenPart().isScope(child.getValue())) {
+                    return true;
+                }
+            } else if (!(value instanceof J.If.Else || value instanceof J.Label || value instanceof J.WhileLoop ||
+                    value instanceof J.ForLoop || value instanceof J.ForEachLoop)) {
+                return false;
+            }
+        }
     }
 }

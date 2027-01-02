@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
+import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.search.SemanticallyEqual;
@@ -278,7 +279,9 @@ public class CombineSemanticallyEqualCatchBlocks extends Recipe {
                     }
                 }
 
-                return combinedCatches;
+                // Java refuses a multi-catch of a class and its superclass
+                return ListUtils.filter(combinedCatches, a -> combinedCatches.stream().noneMatch(b -> a != b &&
+                        TypeUtils.isAssignableTo(b.getElement().getType(), a.getElement().getType())));
             }
         }
 

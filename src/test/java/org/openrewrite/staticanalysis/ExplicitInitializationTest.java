@@ -298,6 +298,80 @@ class ExplicitInitializationTest implements RewriteTest {
     }
 
     @Test
+    void ignoreFieldWrittenByOverrideOfSuperclassInAnotherFile() {
+        rewriteRun(
+          java(
+            """
+              class Base {
+                  Base() {
+                      init();
+                  }
+
+                  void init() {
+                  }
+              }
+              """
+          ),
+          java(
+            """
+              class Test extends Base {
+                  private int count = 0;
+                  private boolean ready = false;
+
+                  @Override
+                  void init() {
+                      count++;
+                      markReady();
+                  }
+
+                  private void markReady() {
+                      ready = true;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void removeWhereNoOverrideOfSuperclassInAnotherFileWritesTheField() {
+        rewriteRun(
+          java(
+            """
+              class Base {
+                  Base() {
+                      init();
+                  }
+
+                  void init() {
+                  }
+              }
+              """
+          ),
+          java(
+            """
+              class Test extends Base {
+                  private int count = 0;
+
+                  void increment() {
+                      count++;
+                  }
+              }
+              """,
+            """
+              class Test extends Base {
+                  private int count;
+
+                  void increment() {
+                      count++;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void ignoreFieldWrittenByEarlierInitializer() {
         rewriteRun(
           //language=java
@@ -329,7 +403,7 @@ class ExplicitInitializationTest implements RewriteTest {
           //language=java
           java(
             """
-              class Test extends Thread {
+              class Test implements Runnable {
                   static int made = 0;
                   static final Test INSTANCE = new Test();
                   final Runnable reset = () -> runs = 0;
@@ -346,7 +420,7 @@ class ExplicitInitializationTest implements RewriteTest {
               }
               """,
             """
-              class Test extends Thread {
+              class Test implements Runnable {
                   static int made;
                   static final Test INSTANCE = new Test();
                   final Runnable reset = () -> runs = 0;
