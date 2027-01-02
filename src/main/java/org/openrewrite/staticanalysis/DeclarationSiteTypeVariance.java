@@ -41,6 +41,9 @@ import static org.openrewrite.java.tree.J.Wildcard.Bound.Super;
 @Value
 public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteTypeVariance.Accumulator> {
     private static final AnnotationMatcher OVERRIDE = new AnnotationMatcher("@java.lang.Override");
+    private static final Set<String> BOXES = new HashSet<>(Arrays.asList(
+            "java.lang.Boolean", "java.lang.Byte", "java.lang.Character", "java.lang.Double",
+            "java.lang.Float", "java.lang.Integer", "java.lang.Long", "java.lang.Short"));
 
     @Option(displayName = "Variant types",
             description = "A list of well-known classes that have in/out type variance.",
@@ -831,13 +834,21 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 return false;
             } else if (parent instanceof J.Ternary) {
                 J.Ternary ternary = (J.Ternary) parent;
-                return ternary.getCondition() != expr && isCaptureSafe(parentCursor, Capture.BARE, depth + 1);
+                // `b ? supplier.get() : 1.5` is a number only where its operands are, which the capture of a box is not
+                return ternary.getCondition() != expr && !isBoxed(((Expression) expr).getType()) &&
+                       isCaptureSafe(parentCursor, Capture.BARE, depth + 1);
             } else if (parent instanceof J.ControlParentheses) {
                 // a condition, but not a switch selector, whose case labels are looked up in the capture
                 Object statement = parentCursor.getParentTreeCursor().getValue();
                 return statement instanceof J.If || statement instanceof J.WhileLoop || statement instanceof J.DoWhileLoop;
             } else if (parent instanceof J.ForEachLoop.Control) {
                 return ((J.ForEachLoop.Control) parent).getIterable() == expr;
+            } else if (parent instanceof J.Binary && ((J.Binary) parent).getOperator() == J.Binary.Type.Addition &&
+                       TypeUtils.isString(((Expression) expr).getType())) {
+                // the capture of `? extends String` is no `String`, so the other operand has to be one
+                J.Binary addition = (J.Binary) parent;
+                Expression other = (addition.getLeft() == expr ? addition.getRight() : addition.getLeft()).unwrap();
+                return TypeUtils.isString(other.getType()) && !(other instanceof J.MethodInvocation);
             }
             return parent instanceof J.Binary || parent instanceof J.Unary || parent instanceof J.InstanceOf ||
                    parent instanceof J.TypeCast || parent instanceof J.FieldAccess || parent instanceof J.Throw;
@@ -904,6 +915,11 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 }
             }
             return true;
+        }
+
+        private boolean isBoxed(@Nullable JavaType type) {
+            JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
+            return fq != null && BOXES.contains(fq.getFullyQualifiedName());
         }
 
         private Cursor outsideParentheses(Cursor cursor) {
