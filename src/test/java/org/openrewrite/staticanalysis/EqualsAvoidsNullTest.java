@@ -107,6 +107,10 @@ class EqualsAvoidsNullTest implements RewriteTest {
                   boolean third(String s) {
                       return(s).equals($K);
                   }
+
+                  boolean fourth(String s) {
+                      return(s)!=null&&s.equals(K);
+                  }
               }
               """,
             """
@@ -125,6 +129,10 @@ class EqualsAvoidsNullTest implements RewriteTest {
 
                   boolean third(String s) {
                       return $K.equals((s));
+                  }
+
+                  boolean fourth(String s) {
+                      return K.equals(s);
                   }
               }
               """
