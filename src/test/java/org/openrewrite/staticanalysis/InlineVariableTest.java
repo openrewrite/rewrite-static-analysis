@@ -1721,6 +1721,41 @@ class InlineVariableTest implements RewriteTest {
 
         @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/1116")
         @Test
+        void doNotInlineAssignmentReadAfterTry() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      RuntimeException caught() {
+                          RuntimeException e = null;
+                          try {
+                              e = new IllegalStateException();
+                              throw e;
+                          } catch (IllegalStateException ignored) {
+                          }
+                          return e;
+                      }
+
+                      int discarded() {
+                          int n = 0;
+                          while (true) {
+                              try {
+                                  n = 5;
+                                  return n;
+                              } finally {
+                                  break;
+                              }
+                          }
+                          return n + 1;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void doNotInlineAssignmentReadInFinallyOrCatch() {
             rewriteRun(
               //language=java
