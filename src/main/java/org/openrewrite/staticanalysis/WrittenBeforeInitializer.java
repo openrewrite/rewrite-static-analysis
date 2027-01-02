@@ -29,7 +29,8 @@ import static org.openrewrite.staticanalysis.csharp.CSharpFileChecker.isCSharpTr
 /**
  * Whether code that runs before the initializer of a field may write that field. The initializer then puts the default value
  * back, and is needed. Such code is an earlier initializer of the class, or the constructor of a superclass that calls a method
- * which this class overrides. Only code of the same source file is followed.
+ * which this class overrides. Only code of the same source file is followed. A superclass declared elsewhere may call each method
+ * that this class overrides.
  */
 class WrittenBeforeInitializer {
     private final J.VariableDeclarations.NamedVariable field;
@@ -53,7 +54,9 @@ class WrittenBeforeInitializer {
         WrittenBeforeInitializer test = new WrittenBeforeInitializer(field, source);
         // C# runs the initializers of a class before the constructor of its superclass
         return test.isWrittenByEarlierInitializer(cursor.getValue()) ||
-               !isCSharpTree(cursor) && test.mayWriteWhenCreated(superclass(cursor.getParentTreeCursor().getValue()));
+               !isCSharpTree(cursor) && (test.mayWriteWhenCreated(superclass(cursor.getParentTreeCursor().getValue())) ||
+                                         test.hasSuperclassDeclaredElsewhere(superclass(cursor.getParentTreeCursor().getValue())) &&
+                                         test.isWrittenByOverride(cursor.getValue()));
     }
 
     private boolean isWrittenByEarlierInitializer(J.Block body) {
@@ -95,6 +98,25 @@ class WrittenBeforeInitializer {
             return ((J.NewClass) declaration).getClazz().getType();
         }
         return null;
+    }
+
+    private boolean hasSuperclassDeclaredElsewhere(@Nullable JavaType superclass) {
+        JavaType.FullyQualified type = TypeUtils.asFullyQualified(superclass);
+        while (type != null && type.getKind() != JavaType.FullyQualified.Kind.Interface && !TypeUtils.isObject(type)) {
+            String name = type.getFullyQualifiedName();
+            if (declared(J.ClassDeclaration.class).stream().noneMatch(d -> TypeUtils.isOfClassType(d.getType(), name))) {
+                return true;
+            }
+            type = type.getSupertype();
+        }
+        return false;
+    }
+
+    private boolean isWrittenByOverride(J.Block body) {
+        return body.getStatements().stream()
+                .filter(J.MethodDeclaration.class::isInstance)
+                .map(J.MethodDeclaration.class::cast)
+                .anyMatch(m -> TypeUtils.isOverride(m.getMethodType()) && mayWriteBody(m));
     }
 
     private boolean mayWriteBody(J.MethodDeclaration method) {

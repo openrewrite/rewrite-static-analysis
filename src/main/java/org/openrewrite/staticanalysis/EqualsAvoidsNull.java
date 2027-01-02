@@ -29,14 +29,17 @@ import org.openrewrite.marker.Markers;
 
 import java.time.Duration;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import static java.time.Duration.ofMinutes;
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
 import static java.util.Objects.requireNonNull;
 
+import static org.openrewrite.java.ParenthesizeVisitor.maybeParenthesize;
 import static org.openrewrite.java.search.SemanticallyEqual.areEqual;
 import static org.openrewrite.java.tree.J.Literal.isLiteralValue;
+import static org.openrewrite.staticanalysis.SideEffects.mayHaveSideEffects;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -51,6 +54,8 @@ public class EqualsAvoidsNull extends Recipe {
     private static final MethodMatcher EQUALS_STRING = new MethodMatcher(JAVA_LANG_STRING + " equals(" + JAVA_LANG_OBJECT + ")");
     private static final MethodMatcher EQUALS_IGNORE_CASE = new MethodMatcher(JAVA_LANG_STRING + " equalsIgnoreCase(" + JAVA_LANG_STRING + ")");
     private static final MethodMatcher CONTENT_EQUALS = new MethodMatcher(JAVA_LANG_STRING + " contentEquals(java.lang.CharSequence)");
+
+    private static final Pattern READ_NAME = Pattern.compile("(?:get(?!And)|is|has|to)(?:\\P{Lower}.*)?|name|value|key");
 
     String displayName = "Equals avoids null";
 
@@ -126,7 +131,9 @@ public class EqualsAvoidsNull extends Recipe {
                                 // Unlike equals, contentEquals throws on a null argument
                                 !CONTENT_EQUALS.matches(b.getRight())) {
                             Expression nullCheckedLeft = nullCheckedArgument((J.Binary) b.getLeft());
-                            if (nullCheckedLeft != null && areEqual(nullCheckedLeft, ((J.MethodInvocation) b.getRight()).getArguments().get(0))) {
+                            if (nullCheckedLeft != null &&
+                                !mayHaveSideEffects(nullCheckedLeft, EqualsAvoidsNull::isRead) &&
+                                areEqual(nullCheckedLeft, ((J.MethodInvocation) b.getRight()).getArguments().get(0))) {
                                 return b.getRight().withPrefix(prefixOfWord(binary, binary.getLeft(), b.getRight()));
                             }
                         }
@@ -203,7 +210,9 @@ public class EqualsAvoidsNull extends Recipe {
                         }
                         if (firstArgument instanceof J.Identifier) {
                             JavaType.Variable fieldType = ((J.Identifier) firstArgument).getFieldType();
-                            return fieldType != null && fieldType.hasFlags(Flag.Static, Flag.Final);
+                            // Another class has its own equals, and no contentEquals
+                            return fieldType != null && fieldType.hasFlags(Flag.Static, Flag.Final) &&
+                                   TypeUtils.isString(fieldType.getType());
                         }
                         return false;
                     }
@@ -218,14 +227,14 @@ public class EqualsAvoidsNull extends Recipe {
                         return false;
                     }
 
-                    private J.Binary literalsFirstInComparisonsNull(J.MethodInvocation m, Expression firstArgument) {
-                        return new J.Binary(Tree.randomId(),
+                    private J literalsFirstInComparisonsNull(J.MethodInvocation m, Expression firstArgument) {
+                        return maybeParenthesize(new J.Binary(Tree.randomId(),
                                 m.getPrefix(),
                                 Markers.EMPTY,
                                 requireNonNull(m.getSelect()),
                                 JLeftPadded.build(J.Binary.Type.Equal).withBefore(Space.SINGLE_SPACE),
                                 firstArgument.withPrefix(Space.SINGLE_SPACE),
-                                JavaType.Primitive.Boolean);
+                                JavaType.Primitive.Boolean), getCursor());
                     }
 
                     private J.MethodInvocation literalsFirstInComparisons(J.MethodInvocation m,
@@ -245,5 +254,15 @@ public class EqualsAvoidsNull extends Recipe {
                                 .withArguments(singletonList(m.getSelect().withPrefix(Space.EMPTY)));
                     }
                 });
+    }
+
+    /**
+     * Whether a call reads a value, so that it answers the same a second time. {@code next()} or {@code readLine()} does not.
+     */
+    private static boolean isRead(J.MethodInvocation method) {
+        if (method.getMethodType() != null && TypeUtils.isOfClassType(method.getMethodType().getDeclaringType(), JAVA_LANG_STRING)) {
+            return true;
+        }
+        return READ_NAME.matcher(method.getSimpleName()).matches();
     }
 }

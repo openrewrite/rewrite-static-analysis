@@ -70,6 +70,12 @@ public class CatchClauseOnlyRethrows extends Recipe {
             @Override
             public J.Try visitTry(J.Try tryable, ExecutionContext ctx) {
                 J.Try t = super.visitTry(tryable, ctx);
+                if (t.getResources() == null && t.getFinally() == null &&
+                    !(getCursor().getParentTreeCursor().getValue() instanceof J.Block) &&
+                    t.getCatches().stream().allMatch(this::onlyRethrows)) {
+                    // Only `visitBlock` can take the `try` away, and a `try` with nothing after its block does not compile
+                    return t;
+                }
                 return t.withCatches(ListUtils.map(t.getCatches(), (i, aCatch) -> {
                     if (onlyRethrows(aCatch)) {
                         // if a subsequent catch is a wider exception type and doesn't rethrow, we should keep this one
@@ -103,6 +109,7 @@ public class CatchClauseOnlyRethrows extends Recipe {
                     } else if (statement instanceof J.ClassDeclaration) {
                         names.add(((J.ClassDeclaration) statement).getSimpleName());
                     }
+                    addPatternVariables(statement, names);
                 }
                 AtomicBoolean used = new AtomicBoolean();
                 for (Statement statement : following) {
@@ -117,6 +124,27 @@ public class CatchClauseOnlyRethrows extends Recipe {
                     }.visit(statement, used);
                 }
                 return used.get();
+            }
+
+            // The variable of `if (!(o instanceof String s)) return;` is in scope in the statements that follow
+            private void addPatternVariables(Statement statement, Set<String> names) {
+                new JavaIsoVisitor<Set<String>>() {
+                    @Override
+                    public J.InstanceOf visitInstanceOf(J.InstanceOf instanceOf, Set<String> found) {
+                        if (instanceOf.getPattern() instanceof J.Identifier) {
+                            found.add(((J.Identifier) instanceOf.getPattern()).getSimpleName());
+                        }
+                        return super.visitInstanceOf(instanceOf, found);
+                    }
+
+                    @Override
+                    public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, Set<String> found) {
+                        if (getCursor().firstEnclosing(J.InstanceOf.class) != null) {
+                            found.add(variable.getSimpleName());
+                        }
+                        return super.visitVariable(variable, found);
+                    }
+                }.visit(statement, names);
             }
 
             private List<JavaType> getJavaTypes(J.Try.Catch next) {

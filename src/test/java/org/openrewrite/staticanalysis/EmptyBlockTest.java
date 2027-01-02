@@ -903,5 +903,41 @@ class EmptyBlockTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void keepEmptyBlockBeforeOuterElse() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      int n;
+
+                      void emptyElse(boolean a, boolean b) {
+                          if (a)
+                              if (b) n = 1; else {}
+                          else
+                              n = 2;
+                      }
+
+                      void emptyElseInLoop(boolean a, boolean b) {
+                          if (a)
+                              while (n < 9)
+                                  if (b) n++; else {}
+                          else
+                              n = 2;
+                      }
+
+                      void emptyIf(boolean a, int b) {
+                          if (a)
+                              if (b == 1) {} else n = 1;
+                          else
+                              n = 2;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

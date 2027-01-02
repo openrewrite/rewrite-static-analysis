@@ -89,11 +89,11 @@ public class InstanceOfPatternMatch extends Recipe {
                 } else if (tree instanceof J.Unary && ((J.Unary) tree).getOperator().isModifying()) {
                     variable = ((J.Unary) tree).getExpression();
                 }
-                if (variable != null) {
+                if (variable != null || tree instanceof J.MethodInvocation || tree instanceof J.NewClass) {
                     for (Iterator<Cursor> it = getCursor().getPathAsCursors(); it.hasNext(); ) {
                         InstanceOfPatternReplacements replacements = it.next().getMessage("flowTypeScope");
                         if (replacements != null) {
-                            replacements.registerAssignment(variable, getCursor());
+                            replacements.registerWrite(variable, getCursor());
                         }
                     }
                 }
@@ -319,11 +319,15 @@ public class InstanceOfPatternMatch extends Recipe {
             }
         }
 
-        public void registerAssignment(Expression variable, Cursor cursor) {
+        /**
+         * @param variable What is assigned, or null for a call, which can assign any field or array element.
+         */
+        public void registerWrite(@Nullable Expression variable, Cursor cursor) {
             for (Map.Entry<ExpressionAndType, J.InstanceOf> entry : new ArrayList<>(instanceOfs.entrySet())) {
                 J.InstanceOf instanceOf = entry.getValue();
                 if (!isMatchedAt(cursors.get(instanceOf), cursor) ||
-                    !dependsOn(entry.getKey().getExpression(), variable)) {
+                    !(variable == null ? canChangeInCall(entry.getKey().getExpression()) :
+                            dependsOn(entry.getKey().getExpression(), variable))) {
                     continue;
                 }
 
@@ -336,8 +340,7 @@ public class InstanceOfPatternMatch extends Recipe {
                     isBelowRoot(cursor, next -> (next instanceof Loop || next instanceof J.Lambda || next instanceof J.ClassDeclaration) &&
                                                 !check.isScopeInPath((Tree) next)) ||
                     contextScopes.getOrDefault(instanceOf, emptySet()).stream()
-                            .anyMatch(scope -> isBelowRoot(scope, next -> (next instanceof J.Lambda || next instanceof J.ClassDeclaration) &&
-                                                                          !check.isScopeInPath((Tree) next)))) {
+                            .anyMatch(scope -> runsLater(scope, check))) {
                     discard(instanceOf);
                 }
             }
@@ -362,6 +365,16 @@ public class InstanceOfPatternMatch extends Recipe {
                     return super.visitVariable(variable, found);
                 }
             }.reduce(root, new AtomicBoolean()).get();
+        }
+
+        /**
+         * Whether a lambda or a class body holds the cursor and not the check.
+         */
+        private boolean runsLater(Cursor cursor, Cursor check) {
+            return isBelowRoot(cursor, next -> (next instanceof J.Lambda || next instanceof J.ClassDeclaration ||
+                                                next instanceof J.NewClass && ((J.NewClass) next).getBody() != null &&
+                                                cursor.isScopeInPath(((J.NewClass) next).getBody())) &&
+                                               !check.isScopeInPath((Tree) next));
         }
 
         private boolean isBelowRoot(Cursor cursor, Predicate<Object> predicate) {
@@ -390,6 +403,27 @@ public class InstanceOfPatternMatch extends Recipe {
             }.reduce(expression, new AtomicBoolean()).get();
         }
 
+        private static boolean canChangeInCall(Expression expression) {
+            return new JavaIsoVisitor<AtomicBoolean>() {
+                @Override
+                public J.ArrayAccess visitArrayAccess(J.ArrayAccess arrayAccess, AtomicBoolean found) {
+                    found.set(true);
+                    return arrayAccess;
+                }
+
+                @Override
+                public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                    JavaType.Variable variable = identifier.getFieldType();
+                    if (variable != null && variable.getOwner() instanceof JavaType.FullyQualified &&
+                        !variable.hasFlags(Flag.Final) && !"this".equals(identifier.getSimpleName()) &&
+                        !"super".equals(identifier.getSimpleName())) {
+                        found.set(true);
+                    }
+                    return identifier;
+                }
+            }.reduce(expression, new AtomicBoolean()).get();
+        }
+
         private void discard(J.InstanceOf instanceOf) {
             replacements.entrySet().removeIf(e -> e.getValue() == instanceOf);
             variablesToDelete.remove(instanceOf);
@@ -413,6 +447,9 @@ public class InstanceOfPatternMatch extends Recipe {
                 J.InstanceOf instanceOf = instanceOfs.get(match.get());
                 // A pattern variable is in scope exactly where the check is known to have been true
                 if (isMatchedAt(cursors.get(instanceOf), cursor)) {
+                    if (canChangeInCall(expression) && runsLater(cursor, cursors.get(instanceOf))) {
+                        return;
+                    }
                     if (isAcceptableTypeCast(typeCast.getType()) && isTheSameAsOtherTypeCasts(typeCast, instanceOf) && isAcceptableParentTypeCast(parent) &&
                             cursor.firstEnclosing(J.Try.Resource.class) == null) {
                         if (parent.getValue() instanceof J.VariableDeclarations.NamedVariable &&
