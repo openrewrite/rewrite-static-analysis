@@ -1475,6 +1475,70 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepsResultThatMustBeAStringOrANumber() {
+        rewriteRun(
+          spec -> spec.recipe(new DeclarationSiteTypeVariance(
+            List.of("java.util.function.Supplier<OUT>"),
+            null,
+            null
+          )),
+          //language=java
+          java(
+            """
+              import java.util.function.Supplier;
+
+              class Test {
+                  String concat(Supplier<String> s) {
+                      return s.get() + 1;
+                  }
+
+                  String concatBoth(Supplier<String> s, Supplier<String> t) {
+                      return s.get() + t.get();
+                  }
+
+                  Object promoted(Supplier<Integer> s, boolean b) {
+                      return b ? s.get() : 1.5;
+                  }
+
+                  String literal(Supplier<String> s) {
+                      return "a" + s.get();
+                  }
+
+                  int sum(Supplier<Integer> s) {
+                      return s.get() + 1;
+                  }
+              }
+              """,
+            """
+              import java.util.function.Supplier;
+
+              class Test {
+                  String concat(Supplier<String> s) {
+                      return s.get() + 1;
+                  }
+
+                  String concatBoth(Supplier<String> s, Supplier<String> t) {
+                      return s.get() + t.get();
+                  }
+
+                  Object promoted(Supplier<Integer> s, boolean b) {
+                      return b ? s.get() : 1.5;
+                  }
+
+                  String literal(Supplier<? extends String> s) {
+                      return "a" + s.get();
+                  }
+
+                  int sum(Supplier<? extends Integer> s) {
+                      return s.get() + 1;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -2402,6 +2466,50 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
 
                       void test(Predicate<String> predicate) {
                           describe(predicate, s -> s.trim());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void unchangedWhenCallerWouldInferAnotherLambdaOrVarargsType() {
+            rewriteRun(
+              spec -> spec.recipe(new DeclarationSiteTypeVariance(
+                List.of("java.util.function.Consumer<IN>", "java.util.function.Function<IN, OUT>", "java.util.function.Predicate<IN>"),
+                List.of("java.lang.*"),
+                null
+              )),
+              //language=java
+              java(
+                """
+                  import java.util.function.Consumer;
+                  import java.util.function.Function;
+                  import java.util.function.Predicate;
+
+                  class Test {
+                      static <T> void accept(Consumer<T> consumer, T t, Function<T, String> function) {
+                          consumer.accept(t);
+                          function.apply(t);
+                      }
+
+                      @SafeVarargs
+                      static <T> Class<?> arrayType(Predicate<T> predicate, T... ts) {
+                          return ts.getClass();
+                      }
+
+                      static String print(Object o) {
+                          return "Object";
+                      }
+
+                      static String print(CharSequence s) {
+                          return "CharSequence";
+                      }
+
+                      void caller(Consumer<Object> consumer, Predicate<Object> predicate) {
+                          accept(consumer, "", o -> print(o)); // `o` is an `Object`
+                          arrayType(predicate, ""); // creates an `Object[]`
                       }
                   }
                   """

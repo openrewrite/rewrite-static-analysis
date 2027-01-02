@@ -41,6 +41,9 @@ import static org.openrewrite.java.tree.J.Wildcard.Bound.Super;
 @Value
 public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteTypeVariance.Accumulator> {
     private static final AnnotationMatcher OVERRIDE = new AnnotationMatcher("@java.lang.Override");
+    private static final Set<String> BOXES = new HashSet<>(Arrays.asList(
+            "java.lang.Boolean", "java.lang.Byte", "java.lang.Character", "java.lang.Double",
+            "java.lang.Float", "java.lang.Integer", "java.lang.Long", "java.lang.Short"));
 
     @Option(displayName = "Variant types",
             description = "A list of well-known classes that have in/out type variance.",
@@ -444,8 +447,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
 
         /**
          * A caller infers a type variable that a {@code ? super} position mentions as the most specific type that
-         * another argument gives as its lower bound, rather than as this argument's type argument, so a result that
-         * mentions it may change type.
+         * another argument gives as its lower bound, rather than as this argument's type argument, so a result, a
+         * lambda's parameter or a varargs array that mentions it may change type.
          */
         private boolean reinfersForCallers(JavaType.Method methodType, int index, List<Expression> typeArguments,
                                            Map<Integer, VariantTypeSpec.Variance> changed) {
@@ -464,7 +467,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                     atSuper |= entry.getValue() == VariantTypeSpec.Variance.IN &&
                                mentions(typeArguments.get(entry.getKey()).getType(), name);
                 }
-                if (atSuper && (methodType.isConstructor() || mentions(methodType.getReturnType(), name))) {
+                if (atSuper && (methodType.isConstructor() || mentions(methodType.getReturnType(), name) ||
+                                typesAnotherArgument(methodType, index, name))) {
                     List<JavaType> parameterTypes = methodType.getParameterTypes();
                     for (int j = 0; j < parameterTypes.size(); j++) {
                         if (j != index && (boundsFromBelow(parameterTypes.get(j), name) ||
@@ -472,6 +476,24 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                             return true;
                         }
                     }
+                }
+            }
+            return false;
+        }
+
+        /**
+         * Whether the type variable {@code name} gives a lambda passed for another parameter its parameter types, or
+         * the varargs array its element type.
+         */
+        private boolean typesAnotherArgument(JavaType.Method methodType, int index, String name) {
+            List<JavaType> parameterTypes = methodType.getParameterTypes();
+            for (int j = 0; j < parameterTypes.size(); j++) {
+                JavaType type = parameterTypes.get(j);
+                if (j != index && mentions(type, name) &&
+                    (methodType.hasFlags(Flag.Varargs) && j == parameterTypes.size() - 1 ||
+                     type instanceof JavaType.FullyQualified &&
+                     UseLambdaForFunctionalInterface.functionalInterfaceMethod((JavaType.FullyQualified) type) != null)) {
+                    return true;
                 }
             }
             return false;
@@ -812,13 +834,21 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 return false;
             } else if (parent instanceof J.Ternary) {
                 J.Ternary ternary = (J.Ternary) parent;
-                return ternary.getCondition() != expr && isCaptureSafe(parentCursor, Capture.BARE, depth + 1);
+                // `b ? supplier.get() : 1.5` is a number only where its operands are, which the capture of a box is not
+                return ternary.getCondition() != expr && !isBoxed(((Expression) expr).getType()) &&
+                       isCaptureSafe(parentCursor, Capture.BARE, depth + 1);
             } else if (parent instanceof J.ControlParentheses) {
                 // a condition, but not a switch selector, whose case labels are looked up in the capture
                 Object statement = parentCursor.getParentTreeCursor().getValue();
                 return statement instanceof J.If || statement instanceof J.WhileLoop || statement instanceof J.DoWhileLoop;
             } else if (parent instanceof J.ForEachLoop.Control) {
                 return ((J.ForEachLoop.Control) parent).getIterable() == expr;
+            } else if (parent instanceof J.Binary && ((J.Binary) parent).getOperator() == J.Binary.Type.Addition &&
+                       TypeUtils.isString(((Expression) expr).getType())) {
+                // the capture of `? extends String` is no `String`, so the other operand has to be one
+                J.Binary addition = (J.Binary) parent;
+                Expression other = (addition.getLeft() == expr ? addition.getRight() : addition.getLeft()).unwrap();
+                return TypeUtils.isString(other.getType()) && !(other instanceof J.MethodInvocation);
             }
             return parent instanceof J.Binary || parent instanceof J.Unary || parent instanceof J.InstanceOf ||
                    parent instanceof J.TypeCast || parent instanceof J.FieldAccess || parent instanceof J.Throw;
@@ -885,6 +915,11 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                 }
             }
             return true;
+        }
+
+        private boolean isBoxed(@Nullable JavaType type) {
+            JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
+            return fq != null && BOXES.contains(fq.getFullyQualifiedName());
         }
 
         private Cursor outsideParentheses(Cursor cursor) {

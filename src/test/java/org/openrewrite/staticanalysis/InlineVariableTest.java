@@ -1550,6 +1550,23 @@ class InlineVariableTest implements RewriteTest {
         }
 
         @Test
+        void retainVariableAssignedInItsOwnInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int method() {
+                          int x = (x = 1) + x;
+                          return x;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void retainTypeThatLambdaReturnsToOverloadedMethod() {
             rewriteRun(
               //language=java
