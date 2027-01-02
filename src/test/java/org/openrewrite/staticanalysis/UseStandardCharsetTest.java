@@ -33,6 +33,52 @@ class UseStandardCharsetTest implements RewriteTest {
     }
 
     @Test
+    void inheritedMemberTypeFromAnotherSourceFile() {
+        rewriteRun(
+          java(
+            """
+              package p;
+
+              import java.nio.charset.Charset;
+
+              class Base {
+                  static class StandardCharsets {
+                      static Charset UTF_8 = java.nio.charset.StandardCharsets.US_ASCII;
+                  }
+              }
+              """,
+            spec -> spec.path("p/Base.java")
+          ),
+          java(
+            """
+              package p;
+
+              import java.nio.charset.Charset;
+
+              class Child extends Base {
+                  Charset charset() {
+                      return Charset.forName("UTF-8");
+                  }
+              }
+              """,
+            """
+              package p;
+
+              import java.nio.charset.Charset;
+              import java.nio.charset.StandardCharsets;
+
+              class Child extends Base {
+                  Charset charset() {
+                      return java.nio.charset.StandardCharsets.UTF_8;
+                  }
+              }
+              """,
+            spec -> spec.path("p/Child.java")
+          )
+        );
+    }
+
+    @Test
     void keepGroovyStandardCharsetFieldQualifiers() {
         rewriteRun(
           groovy(
