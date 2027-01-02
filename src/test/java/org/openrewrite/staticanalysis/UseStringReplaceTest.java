@@ -234,4 +234,31 @@ class UseStringReplaceTest implements RewriteTest {
             );
         }
     }
+
+    @Test
+    void surrogatePairs() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  String test(String s) {
+                      s = s.replaceAll("\\ud83d\\ude00", "a");
+                      s = s.replaceAll("x\\ud83d\\ude00y", "b");
+                      return s.replaceAll("caf\u00e9", "d");
+                  }
+              }
+              """,
+            """
+              class Test {
+                  String test(String s) {
+                      s = s.replace("\\ud83d\\ude00", "a");
+                      s = s.replace("x\\ud83d\\ude00y", "b");
+                      return s.replace("caf\u00e9", "d");
+                  }
+              }
+              """
+          )
+        );
+    }
 }

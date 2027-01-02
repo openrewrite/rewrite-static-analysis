@@ -110,7 +110,7 @@ public class RemoveUnusedPrivateFields extends Recipe {
                     Map<J.VariableDeclarations.NamedVariable, List<J.Identifier>> inUse =
                             VariableUses.find(checkField.declarations, outer);
                     for (Map.Entry<J.VariableDeclarations.NamedVariable, List<J.Identifier>> entry : inUse.entrySet()) {
-                        if (entry.getValue().isEmpty()) {
+                        if (entry.getValue().isEmpty() && !hasObservableInitializer(entry.getKey())) {
                             AtomicBoolean declarationDeleted = new AtomicBoolean();
                             J.VariableDeclarations.NamedVariable fieldToRemove = entry.getKey();
                             cd = (J.ClassDeclaration) new RemoveUnusedField(fieldToRemove).visitNonNull(cd, declarationDeleted);
@@ -126,6 +126,10 @@ public class RemoveUnusedPrivateFields extends Recipe {
                 }
 
                 return cd;
+            }
+
+            private boolean hasObservableInitializer(J.VariableDeclarations.NamedVariable field) {
+                return SideEffects.mayHaveSideEffects(field.getInitializer()) || SideEffects.mayThrow(field.getInitializer());
             }
 
             private boolean unusedWarningsSuppressed() {
@@ -188,10 +192,10 @@ public class RemoveUnusedPrivateFields extends Recipe {
                                 }
 
                                 if (match != null) {
-                                    Cursor parentCursor = getCursor().dropParentUntil(is ->
-                                            is instanceof J.VariableDeclarations || is instanceof J.ClassDeclaration);
-
-                                    if (!(parentCursor.getValue() instanceof J.VariableDeclarations && parentCursor.getValue() == declarations)) {
+                                    // The name of the field and its own initializer are no use of it. The initializer
+                                    // of another field in the same declaration is, as in `int a = 1, b = a`.
+                                    J.VariableDeclarations.NamedVariable declared = match;
+                                    if (getCursor().getPathAsStream().noneMatch(is -> is == declared)) {
                                         if (declarations.getVariables().contains(match)) {
                                             identifiers.computeIfAbsent(match, k -> new ArrayList<>())
                                                     .add(identifier);
