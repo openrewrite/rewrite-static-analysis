@@ -28,6 +28,11 @@
    ],
    "exceptions": [
     {
+     "id": "java-files-from-javac",
+     "kind": "limit",
+     "text": "Files that `javac` did not compile, such as Groovy files."
+    },
+    {
      "id": "caller-entry-boundary",
      "kind": "limit",
      "text": "Runs that start in a class initializer or in the JDK's start-up code."
@@ -51,7 +56,7 @@
    "recipe": "org.openrewrite.staticanalysis.ReorderAnnotations",
    "pins": {
     "jar": {
-     "sha256": "ab242f921cf15cb061cf905a756791b7356a8b939b343ea238041399728e90ff"
+     "sha256": "e31bb2c3c9b09cddf983fb456a18bcbc5fb248e785a69826b23e03ba8a1a4a91"
     },
     "plugin": {
      "checkedBy": "the build plugin, at every build",
@@ -252,27 +257,6 @@
    },
    "witnesses": [
     {
-     "test": "ReorderAnnotationsTest.reordersMethodAnnotations",
-     "result": "proved",
-     "anchor": {
-      "jdk": "25.0.2+10-69",
-      "classPath": [
-       "com.google.guava:guava:local-input"
-      ]
-     },
-     "bodies": [
-      "A.<init>()V",
-      "A.explicitImplementationClassInApi()V"
-     ],
-     "claimsCheckedAsTheirTerms": 0,
-     "before": [
-      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    @Test\n    @ExpectedToFail\n    void explicitImplementationClassInApi() {\n    }\n}\n"
-     ],
-     "after": [
-      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    @ExpectedToFail\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    @Test\n    void explicitImplementationClassInApi() {\n    }\n}\n"
-     ]
-    },
-    {
      "test": "ReorderAnnotationsTest.reordersClassAnnotations",
      "result": "proved",
      "anchor": {
@@ -315,7 +299,7 @@
      ]
     },
     {
-     "test": "ReorderAnnotationsTest.withComments",
+     "test": "ReorderAnnotationsTest.reordersMethodAnnotations",
      "result": "proved",
      "anchor": {
       "jdk": "25.0.2+10-69",
@@ -329,10 +313,10 @@
      ],
      "claimsCheckedAsTheirTerms": 0,
      "before": [
-      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    // Before first\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    // Before second\n    @Test\n    // Before third\n    @ExpectedToFail\n    // Before method\n    void explicitImplementationClassInApi() {\n    }\n}\n"
+      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    @Test\n    @ExpectedToFail\n    void explicitImplementationClassInApi() {\n    }\n}\n"
      ],
      "after": [
-      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    // Before first\n    @ExpectedToFail\n    // Before second\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    // Before third\n    @Test\n    // Before method\n    void explicitImplementationClassInApi() {\n    }\n}\n"
+      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    @ExpectedToFail\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    @Test\n    void explicitImplementationClassInApi() {\n    }\n}\n"
      ]
     },
     {
@@ -355,6 +339,27 @@
      "after": [
       "import org.jspecify.annotations.Nullable;\nclass A {\n    @SuppressWarnings(\"all\")\n    @Nullable\n    Object typeAnnotationsShould() {\n        return null;\n    }\n}\n"
      ]
+    },
+    {
+     "test": "ReorderAnnotationsTest.withComments",
+     "result": "proved",
+     "anchor": {
+      "jdk": "25.0.2+10-69",
+      "classPath": [
+       "com.google.guava:guava:local-input"
+      ]
+     },
+     "bodies": [
+      "A.<init>()V",
+      "A.explicitImplementationClassInApi()V"
+     ],
+     "claimsCheckedAsTheirTerms": 0,
+     "before": [
+      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    // Before first\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    // Before second\n    @Test\n    // Before third\n    @ExpectedToFail\n    // Before method\n    void explicitImplementationClassInApi() {\n    }\n}\n"
+     ],
+     "after": [
+      "import org.junit.jupiter.api.Test;\nimport org.junitpioneer.jupiter.ExpectedToFail;\nimport org.junitpioneer.jupiter.Issue;\nclass A {\n    // Before first\n    @ExpectedToFail\n    // Before second\n    @Issue(\"https://github.com/openrewrite/rewrite/issues/2973\")\n    // Before third\n    @Test\n    // Before method\n    void explicitImplementationClassInApi() {\n    }\n}\n"
+     ]
     }
    ],
    "links": []
@@ -362,7 +367,7 @@
   "provenance": {
    "wantedBy": "org.openrewrite.staticanalysis.ReorderAnnotations",
    "package": "org.openrewrite.recipe:rewrite-static-analysis",
-   "madeAgainst": "2.101.0"
+   "madeAgainst": "2.103.0"
   }
  }
 }
