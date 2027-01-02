@@ -1251,6 +1251,45 @@ class LambdaBlockToExpressionTest implements RewriteTest {
         }
 
         @Test
+        void noChangeIfAnotherBoundOfTheReceiverDeclaresTheOverload() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.concurrent.Callable;
+
+                  class Test {
+                      interface A {
+                          void run(Runnable r);
+                      }
+
+                      interface B {
+                          void run(Callable<?> c);
+                      }
+
+                      int count() {
+                          return 1;
+                      }
+
+                      <T extends A & B> void variable(T t) {
+                          t.run(() -> {
+                              count();
+                          });
+                      }
+
+                      void cast(Object o) {
+                          var t = (A & B) o;
+                          t.run(() -> {
+                              count();
+                          });
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void noChangeIfInheritingClassDeclaresTheOverload() {
             rewriteRun(
               //language=java

@@ -127,6 +127,15 @@ public class LambdaBlockToExpression extends Recipe {
                 }
             }
         }
+        if (call instanceof J.MethodInvocation && ((J.MethodInvocation) call).getSelect() != null) {
+            // A receiver of type `A & B` has the methods of both
+            for (JavaType bound : bounds(((J.MethodInvocation) call).getSelect().getType())) {
+                if (declaresCompetingOverload(TypeUtils.asFullyQualified(bound), methodType, call.getArguments().size(), index,
+                        competes, m -> true, seen)) {
+                    return true;
+                }
+            }
+        }
         if (declaresCompetingOverload(searchFrom == null ? methodType.getDeclaringType() : searchFrom,
                 methodType, call.getArguments().size(), index, competes, m -> true, seen)) {
             return true;
@@ -135,6 +144,11 @@ public class LambdaBlockToExpression extends Recipe {
                 target != null && targetFunction != null && valueStatement(expression) &&
                 (targetFunction.getReturnType() == JavaType.Primitive.Void || !hasExplicitParameterTypes(lambda)) &&
                 competingStaticImport(parent, lambda, methodType, index, target, competes, (TypedTree) expression);
+    }
+
+    private static List<JavaType> bounds(@Nullable JavaType type) {
+        return type instanceof JavaType.GenericTypeVariable ? ((JavaType.GenericTypeVariable) type).getBounds() :
+                type instanceof JavaType.Intersection ? ((JavaType.Intersection) type).getBounds() : Collections.emptyList();
     }
 
     private static boolean hasExplicitParameterTypes(J.Lambda lambda) {
