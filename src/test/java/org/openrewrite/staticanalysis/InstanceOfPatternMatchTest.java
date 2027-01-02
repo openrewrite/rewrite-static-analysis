@@ -1891,6 +1891,102 @@ class InstanceOfPatternMatchTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void keepCastThatMakesTheTernaryPromote() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Function;
+
+                  class A {
+                      // javac gives an Integer, not a Double, for `o instanceof Integer i ? i : 2.5`
+                      Object returned(Object o) {
+                          return o instanceof Integer ? (Integer) o : 2.5;
+                      }
+
+                      Object negated(Object o) {
+                          Object r = !(o instanceof String) ? 2.5 : ((String) o).length();
+                          return r;
+                      }
+
+                      Object nested(Object o, boolean b) {
+                          return b ? (o instanceof Integer ? (Integer) o : 1) : 2.5;
+                      }
+
+                      Function<Object, Object> lambda() {
+                          return o -> o instanceof Integer ? (Integer) o : 2.5;
+                      }
+
+                      // `print(o instanceof Integer i ? i : 0)` is ambiguous
+                      void overloaded(Object o) {
+                          print(o instanceof Integer ? (Integer) o : 0);
+                      }
+
+                      void print(Object o) {
+                      }
+
+                      void print(int i) {
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void replaceCastWhereTheTernaryHasTheSameTypeWithoutIt() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      double returned(Object o) {
+                          return o instanceof Integer ? (Integer) o : 2.5;
+                      }
+
+                      String concatenated(Object o) {
+                          return "" + (o instanceof Integer ? (Integer) o : 2.5);
+                      }
+
+                      Object sameType(Object o) {
+                          return o instanceof String ? ((String) o).length() : 0;
+                      }
+
+                      Object checkedBefore(Object o, boolean b) {
+                          if (o instanceof Integer) {
+                              return b ? (Integer) o : 2.5;
+                          }
+                          return null;
+                      }
+                  }
+                  """,
+                """
+                  class A {
+                      double returned(Object o) {
+                          return o instanceof Integer i ? i : 2.5;
+                      }
+
+                      String concatenated(Object o) {
+                          return "" + (o instanceof Integer i ? i : 2.5);
+                      }
+
+                      Object sameType(Object o) {
+                          return o instanceof String s ? s.length() : 0;
+                      }
+
+                      Object checkedBefore(Object o, boolean b) {
+                          if (o instanceof Integer integer) {
+                              return b ? integer : 2.5;
+                          }
+                          return null;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 
     @Nested

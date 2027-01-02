@@ -447,7 +447,8 @@ public class InstanceOfPatternMatch extends Recipe {
                 J.InstanceOf instanceOf = instanceOfs.get(match.get());
                 // A pattern variable is in scope exactly where the check is known to have been true
                 if (isMatchedAt(cursors.get(instanceOf), cursor)) {
-                    if (canChangeInCall(expression) && runsLater(cursor, cursors.get(instanceOf))) {
+                    if (canChangeInCall(expression) && runsLater(cursor, cursors.get(instanceOf)) ||
+                        decidesTernaryType(cursor, cursors.get(instanceOf))) {
                         return;
                     }
                     if (isAcceptableTypeCast(typeCast.getType()) && isTheSameAsOtherTypeCasts(typeCast, instanceOf) && isAcceptableParentTypeCast(parent) &&
@@ -467,6 +468,67 @@ public class InstanceOfPatternMatch extends Recipe {
                     }
                 }
             }
+        }
+
+        /**
+         * Whether the cast is in an operand that makes a ternary unbox and promote its operands, as {@code (Integer) o} does in
+         * {@code o instanceof Integer ? (Integer) o : 2.5}. When javac decides that, it doesn't know a pattern variable of
+         * the ternary's own condition yet. {@code o instanceof Integer i ? i : 2.5} is then an {@code Integer} where the
+         * context takes an object, and is ambiguous as an argument of some overloaded methods.
+         */
+        private boolean decidesTernaryType(Cursor cast, Cursor check) {
+            Cursor cursor = cast;
+            while (!check.isScopeInPath(cursor.getValue())) {
+                cursor = cursor.getParentTreeCursor();
+            }
+            if (!(cursor.getValue() instanceof J.Ternary)) {
+                return false;
+            }
+            boolean promotes = false;
+            Object child;
+            do {
+                if (cursor.getValue() instanceof J.Ternary) {
+                    J.Ternary ternary = cursor.getValue();
+                    JavaType.Primitive truePart = unboxed(ternary.getTruePart());
+                    JavaType.Primitive falsePart = unboxed(ternary.getFalsePart());
+                    promotes |= truePart != null && falsePart != null &&
+                                !TypeUtils.isOfType(ternary.getTruePart().getType(), ternary.getFalsePart().getType());
+                }
+                child = cursor.getValue();
+                cursor = cursor.getParentTreeCursor();
+            } while (cursor.getValue() instanceof J.Parentheses ||
+                     cursor.getValue() instanceof J.Ternary && cursor.<J.Ternary>getValue().getCondition() != child);
+            return promotes && takesObject(cursor, child);
+        }
+
+        private JavaType.@Nullable Primitive unboxed(Expression operand) {
+            JavaType type = operand.getType();
+            JavaType.Primitive primitive = type instanceof JavaType.Primitive ? (JavaType.Primitive) type :
+                    type instanceof JavaType.FullyQualified ?
+                            JavaType.Primitive.fromClassName(((JavaType.FullyQualified) type).getFullyQualifiedName()) : null;
+            return primitive == JavaType.Primitive.String || primitive == JavaType.Primitive.Null ||
+                   primitive == JavaType.Primitive.Void || primitive == JavaType.Primitive.None ? null : primitive;
+        }
+
+        /**
+         * Whether the value of the child goes where its type follows from the context, and that may be an object.
+         */
+        private boolean takesObject(Cursor parent, Object child) {
+            J tree = parent.getValue();
+            if (tree instanceof J.VariableDeclarations.NamedVariable) {
+                return !(((J.VariableDeclarations.NamedVariable) tree).getType() instanceof JavaType.Primitive);
+            }
+            if (tree instanceof J.Assignment) {
+                return !(((J.Assignment) tree).getVariable().getType() instanceof JavaType.Primitive);
+            }
+            if (tree instanceof J.Return) {
+                Object returnsFrom = parent.dropParentUntil(t -> t instanceof J.Lambda || t instanceof J.MethodDeclaration).getValue();
+                return returnsFrom instanceof J.Lambda ||
+                       !(((J.MethodDeclaration) returnsFrom).getReturnTypeExpression() instanceof J.Primitive);
+            }
+            return tree instanceof J.MethodInvocation && ((J.MethodInvocation) tree).getSelect() != child ||
+                   tree instanceof J.NewClass || tree instanceof J.NewArray || tree instanceof J.Lambda ||
+                   tree instanceof J.Yield || tree instanceof J.Case;
         }
 
         private boolean hasSameRawType(JavaType firstType, JavaType secondType) {
