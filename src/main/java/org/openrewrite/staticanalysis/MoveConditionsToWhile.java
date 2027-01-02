@@ -21,7 +21,9 @@ import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.cleanup.SimplifyBooleanExpressionVisitor;
 import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.Statement;
 import org.openrewrite.python.tree.Py;
 import org.openrewrite.staticanalysis.python.PythonFileChecker;
@@ -86,6 +88,11 @@ public class MoveConditionsToWhile extends Recipe {
                     return wl;
                 }
 
+                // `while (!DEBUG)` never ends where `DEBUG` is the constant false, so Java rejects the code after it
+                if (mayBeConstant(ifStatement.getIfCondition().getTree())) {
+                    return wl;
+                }
+
                 J.WhileLoop result = JavaTemplate.apply(
                         "while (!(#{any()})) #{}",
                         getCursor(),
@@ -95,6 +102,19 @@ public class MoveConditionsToWhile extends Recipe {
                 //noinspection unchecked
                 return result.withCondition((J.ControlParentheses<Expression>) new SimplifyBooleanExpressionVisitor()
                         .visitNonNull(result.getCondition(), ctx, new Cursor(getCursor().getParentOrThrow(), result)));
+            }
+
+            private boolean mayBeConstant(Expression expression) {
+                Expression e = expression.unwrap();
+                if (e instanceof J.Binary) {
+                    return mayBeConstant(((J.Binary) e).getLeft()) && mayBeConstant(((J.Binary) e).getRight());
+                }
+                if (e instanceof J.Unary) {
+                    return mayBeConstant(((J.Unary) e).getExpression());
+                }
+                JavaType.Variable variable = e instanceof J.Identifier ? ((J.Identifier) e).getFieldType() :
+                        e instanceof J.FieldAccess ? ((J.FieldAccess) e).getName().getFieldType() : null;
+                return e instanceof J.Literal || variable != null && variable.hasFlags(Flag.Final);
             }
 
             /**

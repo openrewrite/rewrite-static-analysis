@@ -62,6 +62,61 @@ class SimplifyConsecutiveAssignmentsTest implements RewriteTest {
     }
 
     @Test
+    void combineWhereNoValueIsLost() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int f;
+                  double d;
+
+                  int test(int y, int[] a) {
+                      int x = y;
+                      x = 5;
+                      x /= y;
+                      f = 5;
+                      f += y;
+                      f = y;
+                      f /= 2;
+                      d = 5.0;
+                      d /= y;
+                      try {
+                          int z = 5;
+                          z /= y;
+                          x = y;
+                          x += z;
+                      } catch (ArithmeticException e) {
+                      }
+                      return x;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int f;
+                  double d;
+
+                  int test(int y, int[] a) {
+                      int x = y;
+                      x = 5 / y;
+                      f = 5 + y;
+                      f = y / 2;
+                      d = 5.0 / y;
+                      try {
+                          int z = 5 / y;
+                          x = y + z;
+                      } catch (ArithmeticException e) {
+                      }
+                      return x;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void combineTypeScriptAssignments() {
         rewriteRun(
           //language=typescript
@@ -272,6 +327,61 @@ class SimplifyConsecutiveAssignmentsTest implements RewriteTest {
                       void test() {
                           x = 1;
                           x += next();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotLoseValueWhenSecondStatementThrows() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      int f;
+
+                      static int call() {
+                          throw new IllegalStateException();
+                      }
+
+                      int divide(int y) {
+                          int x = 1;
+                          try {
+                              x = 5;
+                              x /= y;
+                          } catch (ArithmeticException e) {
+                          }
+                          return x;
+                      }
+
+                      int call(int x) {
+                          try {
+                              x = 5;
+                              x += call();
+                          } catch (IllegalStateException e) {
+                          }
+                          return x;
+                      }
+
+                      int length(int[] a) {
+                          int x = 1;
+                          try {
+                              x = 5;
+                              x += a.length;
+                          } finally {
+                              System.out.println(x);
+                          }
+                          return x;
+                      }
+
+                      void field(int y, int[] a) {
+                          f = 5;
+                          f %= y;
+                          f = 6;
+                          f += a[9];
                       }
                   }
                   """

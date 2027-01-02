@@ -422,6 +422,134 @@ class InstanceOfPatternMatchTest implements RewriteTest {
             );
         }
 
+        @Test
+        void keepCastsOfAFieldAfterACall() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.function.Supplier;
+
+                  class Test {
+                      Object field = "";
+                      Test other;
+
+                      void clear() {
+                          field = null;
+                      }
+
+                      String before() {
+                          if (field instanceof String) {
+                              String s = (String) field;
+                              clear();
+                              return s;
+                          }
+                          return null;
+                      }
+
+                      String after() {
+                          if (field instanceof String) {
+                              clear();
+                              return (String) field;
+                          }
+                          return null;
+                      }
+
+                      String afterNested() {
+                          if (other.field instanceof String) {
+                              other.clear();
+                              return (String) other.field;
+                          }
+                          return null;
+                      }
+
+                      String element(Object[] array) {
+                          if (array[0] instanceof String) {
+                              java.util.Arrays.fill(array, null);
+                              return (String) array[0];
+                          }
+                          return null;
+                      }
+
+                      Supplier<String> later() {
+                          if (field instanceof String) {
+                              return () -> (String) field;
+                          }
+                          return null;
+                      }
+
+                      String local(Object o) {
+                          if (o instanceof String) {
+                              clear();
+                              return (String) o;
+                          }
+                          return null;
+                      }
+                  }
+                  """,
+                """
+                  import java.util.function.Supplier;
+
+                  class Test {
+                      Object field = "";
+                      Test other;
+
+                      void clear() {
+                          field = null;
+                      }
+
+                      String before() {
+                          if (field instanceof String s) {
+                              clear();
+                              return s;
+                          }
+                          return null;
+                      }
+
+                      String after() {
+                          if (field instanceof String) {
+                              clear();
+                              return (String) field;
+                          }
+                          return null;
+                      }
+
+                      String afterNested() {
+                          if (other.field instanceof String) {
+                              other.clear();
+                              return (String) other.field;
+                          }
+                          return null;
+                      }
+
+                      String element(Object[] array) {
+                          if (array[0] instanceof String) {
+                              java.util.Arrays.fill(array, null);
+                              return (String) array[0];
+                          }
+                          return null;
+                      }
+
+                      Supplier<String> later() {
+                          if (field instanceof String) {
+                              return () -> (String) field;
+                          }
+                          return null;
+                      }
+
+                      String local(Object o) {
+                          if (o instanceof String string) {
+                              clear();
+                              return string;
+                          }
+                          return null;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
         @Issue("https://github.com/openrewrite/rewrite-static-analysis/issues/480")
         @Test
         void reassignmentInElseBranch() {

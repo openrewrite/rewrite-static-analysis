@@ -69,7 +69,7 @@ public class SimplifyConsecutiveAssignments extends Recipe {
                             String op = numericVariableOperator(nextStatement, name);
 
                             if (acc != null && op != null && !referencesVariable(acc, name) &&
-                                    keepsType(stat, op, acc) && !mayReadField(stat, acc)) {
+                                    keepsType(stat, op, acc) && !mayReadField(stat, acc) && !mayLoseValue(stat, op, acc)) {
                                 skip.set(i + 1);
                                 // combine this statement with the following statement into one binary expression
                                 return combine(new Cursor(getCursor(), stat), op, acc);
@@ -214,6 +214,47 @@ public class SimplifyConsecutiveAssignments extends Recipe {
                 JavaType.Variable variable = ((J.Identifier) ((J.Assignment) s).getVariable()).getFieldType();
                 return variable != null && !(variable.getOwner() instanceof JavaType.Method) &&
                         SideEffects.mayHaveSideEffects(accumulation);
+            }
+
+            // `x = 5; x /= y;` leaves 5 in `x` when the division throws, and `x = 5 / y;` leaves the previous value
+            private boolean mayLoseValue(Statement s, String op, Expression accumulation) {
+                return s instanceof J.Assignment && outlivesException(((J.Assignment) s).getVariable()) &&
+                        (dividesByZero(op, ((J.Assignment) s).getVariable(), accumulation) ||
+                                SideEffects.mayHaveSideEffects(accumulation) || SideEffects.mayThrow(accumulation) ||
+                                readsFieldOfOther(accumulation));
+            }
+
+            private boolean outlivesException(Expression variable) {
+                JavaType.Variable type = ((J.Identifier) variable).getFieldType();
+                if (type == null || !(type.getOwner() instanceof JavaType.Method)) {
+                    return true;
+                }
+                return getCursor().dropParentUntil(p -> p instanceof J.Try || p instanceof J.MethodDeclaration ||
+                        p instanceof J.Lambda || p instanceof J.ClassDeclaration || p instanceof SourceFile)
+                        .getValue() instanceof J.Try;
+            }
+
+            private boolean dividesByZero(String op, Expression variable, Expression divisor) {
+                if (!"/".equals(op) && !"%".equals(op)) {
+                    return false;
+                }
+                boolean floatingPoint = SideEffects.isFloatingPoint(variable.getType()) &&
+                        !PythonFileChecker.isPython(getCursor().firstEnclosing(SourceFile.class));
+                return !floatingPoint && !SideEffects.isNonZeroLiteral(divisor);
+            }
+
+            // `o.y` throws where `o` is null
+            private boolean readsFieldOfOther(Expression expression) {
+                return new JavaIsoVisitor<AtomicBoolean>() {
+                    @Override
+                    public J.FieldAccess visitFieldAccess(J.FieldAccess fieldAccess, AtomicBoolean found) {
+                        Expression target = fieldAccess.getTarget();
+                        if (!(target instanceof J.Identifier && "this".equals(((J.Identifier) target).getSimpleName()))) {
+                            found.set(true);
+                        }
+                        return fieldAccess;
+                    }
+                }.reduce(expression, new AtomicBoolean()).get();
             }
 
             private boolean referencesVariable(Expression expression, String name) {

@@ -69,6 +69,9 @@ public class AllBranchesIdentical extends Recipe {
                     if (if_.getElsePart() == null ||
                             if_.getElsePart().getBody() instanceof J.If ||
                             !(condition instanceof J.MethodInvocation) ||
+                            // `if` throws on a `Boolean` that is null, and a call on its own does not
+                            getCursor().firstEnclosing(SourceFile.class) instanceof J.CompilationUnit &&
+                                    condition.getType() != JavaType.Primitive.Boolean ||
                             !SemanticallyEqual.areEqual(if_.getThenPart(), if_.getElsePart().getBody())) {
                         return rp;
                     }

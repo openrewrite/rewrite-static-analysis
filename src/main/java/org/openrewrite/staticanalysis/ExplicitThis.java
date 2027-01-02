@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.java.tree.J.FieldAccess;
@@ -29,8 +30,11 @@ import org.openrewrite.marker.Markers;
 import org.openrewrite.staticanalysis.kotlin.KotlinFileChecker;
 
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 
 import static java.util.Collections.emptyList;
+import static java.util.Objects.requireNonNull;
 
 @Value
 @EqualsAndHashCode(callSuper = false)
@@ -92,6 +96,10 @@ public class ExplicitThis extends Recipe {
 
                 String name = id.getSimpleName();
                 if ("this".equals(name) || "super".equals(name)) {
+                    return id;
+                }
+
+                if (mayBeConstant(fieldType)) {
                     return id;
                 }
 
@@ -157,12 +165,67 @@ public class ExplicitThis extends Recipe {
                 }
 
                 JavaType.FullyQualified methodOwnerType = methodType.getDeclaringType();
-                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, methodOwnerType);
+                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, methodOwnerType, methodType.hasFlags(Flag.Private));
                 if (thisExpression == null) {
                     return m;
                 }
 
                 return m.withSelect(thisExpression);
+            }
+
+            /**
+             * {@code SIZE} can be a constant expression, as a {@code case} label needs, and {@code this.SIZE} never is one.
+             */
+            private boolean mayBeConstant(JavaType.Variable field) {
+                if (!field.hasFlags(Flag.Final) ||
+                    !(field.getType() instanceof JavaType.Primitive || TypeUtils.isString(field.getType()))) {
+                    return false;
+                }
+                Map<String, Boolean> declared = getCursor().dropParentUntil(p -> p instanceof JavaSourceFile || p == Cursor.ROOT_VALUE)
+                        .computeMessageIfAbsent("constantFields", k -> new HashMap<>());
+                if (declared.isEmpty()) {
+                    JavaSourceFile source = getCursor().firstEnclosing(JavaSourceFile.class);
+                    if (source != null) {
+                        new JavaIsoVisitor<Map<String, Boolean>>() {
+                            @Override
+                            public J.VariableDeclarations.NamedVariable visitVariable(J.VariableDeclarations.NamedVariable variable, Map<String, Boolean> fields) {
+                                if (variable.getVariableType() != null && variable.getVariableType().getOwner() instanceof JavaType.FullyQualified) {
+                                    fields.put(key(variable.getVariableType()), isConstantExpression(variable.getInitializer()));
+                                }
+                                return super.visitVariable(variable, fields);
+                            }
+                        }.visit(source, declared);
+                    }
+                }
+                // The initializer of a field from another source file is not known
+                return declared.getOrDefault(key(field), true);
+            }
+
+            private String key(JavaType.Variable field) {
+                return field.getOwner() + "#" + field.getName();
+            }
+
+            private boolean isConstantExpression(@Nullable Expression expression) {
+                if (expression == null) {
+                    return false;
+                }
+                Expression e = expression.unwrap();
+                if (e instanceof J.Binary) {
+                    return isConstantExpression(((J.Binary) e).getLeft()) && isConstantExpression(((J.Binary) e).getRight());
+                }
+                if (e instanceof J.Unary) {
+                    return isConstantExpression(((J.Unary) e).getExpression());
+                }
+                if (e instanceof J.TypeCast) {
+                    return isConstantExpression(((J.TypeCast) e).getExpression());
+                }
+                if (e instanceof J.Ternary) {
+                    return isConstantExpression(((J.Ternary) e).getCondition()) &&
+                           isConstantExpression(((J.Ternary) e).getTruePart()) &&
+                           isConstantExpression(((J.Ternary) e).getFalsePart());
+                }
+                return e instanceof J.Literal && e.getType() != JavaType.Primitive.Null ||
+                       e instanceof Identifier || e instanceof FieldAccess;
             }
 
             private boolean isPartOfDeclaration() {
@@ -184,10 +247,14 @@ public class ExplicitThis extends Recipe {
             }
 
             private ExplicitThis.@Nullable ClassContext getCurrentClassContext() {
-                Cursor currentCursor = getCursor().dropParentUntil(p ->
-                        p instanceof J.ClassDeclaration ||
-                                (p instanceof J.NewClass && ((J.NewClass) p).getBody() != null) ||
-                                p == Cursor.ROOT_VALUE);
+                Cursor currentCursor = getCursor();
+                Object child;
+                do {
+                    child = currentCursor.getValue();
+                    currentCursor = currentCursor.getParentOrThrow();
+                } while (!(currentCursor.getValue() instanceof J.ClassDeclaration ||
+                           isBodyOfAnonymousClass(child, currentCursor.getValue()) ||
+                           currentCursor.isRoot()));
 
                 if (currentCursor.getValue() instanceof J.ClassDeclaration) {
                     J.ClassDeclaration currentClass = currentCursor.getValue();
@@ -209,8 +276,25 @@ public class ExplicitThis extends Recipe {
                 return null;
             }
 
+            /**
+             * The arguments of {@code new A(x) { }} belong to the enclosing class, and only the body to the anonymous one.
+             */
+            private boolean isBodyOfAnonymousClass(@Nullable Object child, Object parent) {
+                return parent instanceof J.NewClass && child instanceof J.Block && ((J.NewClass) parent).getBody() == child;
+            }
+
             private @Nullable Expression createQualifiedThisExpression(
-                    JavaType.FullyQualified classType, boolean isAnonymous, JavaType.FullyQualified targetType) {
+                    JavaType.FullyQualified classType, boolean isAnonymous, JavaType.FullyQualified targetType, boolean isPrivate) {
+                if (isPrivate) {
+                    // A subclass does not inherit a private member, so `this` must be the declaring class itself
+                    String owner = targetType.getFullyQualifiedName();
+                    String ownerName = getSimpleClassName(owner);
+                    if (owner.equals(classType.getFullyQualifiedName()) && (!isAnonymous || isAnonymousClassName(ownerName))) {
+                        return JavaElementFactory.newThis(classType);
+                    }
+                    return isAnonymousClassName(ownerName) ? null : createOuterThisReference(targetType, ownerName);
+                }
+
                 if (TypeUtils.isOfType(classType, targetType) ||
                         TypeUtils.isAssignableTo(targetType.getFullyQualifiedName(), classType)) {
                     return JavaElementFactory.newThis(classType);
@@ -237,13 +321,14 @@ public class ExplicitThis extends Recipe {
 
             private JavaType.@Nullable FullyQualified findNearestEnclosingTypeAssignableTo(JavaType.FullyQualified targetType) {
                 boolean skippedCurrent = false;
+                Object child = null;
                 Cursor c = getCursor();
                 while (c != null) {
                     Object value = c.getValue();
                     JavaType.FullyQualified type = null;
                     if (value instanceof J.ClassDeclaration) {
                         type = ((J.ClassDeclaration) value).getType();
-                    } else if (value instanceof J.NewClass && ((J.NewClass) value).getBody() != null) {
+                    } else if (isBodyOfAnonymousClass(child, value)) {
                         JavaType t = ((J.NewClass) value).getType();
                         if (t instanceof JavaType.FullyQualified) {
                             type = (JavaType.FullyQualified) t;
@@ -256,6 +341,7 @@ public class ExplicitThis extends Recipe {
                             return type;
                         }
                     }
+                    child = value;
                     c = c.getParent();
                 }
                 return null;
@@ -283,7 +369,8 @@ public class ExplicitThis extends Recipe {
                     return null;
                 }
 
-                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, fieldOwnerType);
+                Expression thisExpression = createQualifiedThisExpression(currentContext.type, currentContext.isAnonymous, fieldOwnerType,
+                        requireNonNull(identifier.getFieldType()).hasFlags(Flag.Private));
                 if (thisExpression == null) {
                     return null;
                 }

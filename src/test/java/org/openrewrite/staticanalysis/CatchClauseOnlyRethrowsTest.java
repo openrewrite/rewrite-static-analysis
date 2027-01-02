@@ -616,5 +616,77 @@ class CatchClauseOnlyRethrowsTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void tryThatIsNotDirectlyInABlockIsUnchanged() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      void foo(int n) {
+                          if (n > 0)
+                              try {
+                                  n = 1 / n;
+                              } catch (ArithmeticException e) {
+                                  throw e;
+                              }
+                          switch (n) {
+                              case 1:
+                                  try {
+                                      n = 1 / n;
+                                  } catch (ArithmeticException e) {
+                                      throw e;
+                                  }
+                                  break;
+                              default:
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void patternVariableKeepsItsBlock() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class A {
+                      String s;
+
+                      String foo(Object o) {
+                          try {
+                              if (!(o instanceof String s)) {
+                                  return null;
+                              }
+                              o = s.trim();
+                          } catch (IllegalStateException e) {
+                              throw e;
+                          }
+                          return s;
+                      }
+                  }
+                  """,
+                """
+                  class A {
+                      String s;
+
+                      String foo(Object o) {
+                          {
+                              if (!(o instanceof String s)) {
+                                  return null;
+                              }
+                              o = s.trim();
+                          }
+                          return s;
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
