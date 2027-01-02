@@ -23,6 +23,16 @@
       "status": "current"
     },
     {
+      "recipe": "org.openrewrite.staticanalysis.ReorderAnnotationAttributes",
+      "law": "c10e4b8ad694e937bd7ce42d4c7048e40e4f5a3c7601f2fd6a76dbec9fc357d4",
+      "relation": "hidden",
+      "statement": {
+        "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.ReorderAnnotationAttributes.intoto.json",
+        "sha256": "b4842141d733a28037e75473ea72c04da5b7f02b30b39eb88b4eec3e4fb9c38f"
+      },
+      "status": "current"
+    },
+    {
       "recipe": "org.openrewrite.staticanalysis.ReorderAnnotations",
       "law": "c10e4b8ad694e937bd7ce42d4c7048e40e4f5a3c7601f2fd6a76dbec9fc357d4",
       "relation": "hidden",
