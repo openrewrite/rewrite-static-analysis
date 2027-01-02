@@ -24,7 +24,10 @@ import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.style.Checkstyle;
 import org.openrewrite.java.style.DefaultComesLastStyle;
+import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.Space;
 import org.openrewrite.java.tree.Statement;
 import org.openrewrite.marker.Markers;
@@ -117,6 +120,10 @@ public class DefaultComesLastVisitor<P> extends JavaIsoVisitor<P> {
             return null;
         }
 
+        if (!casesWithDefaultLast.isEmpty() && endsInLoopOnConstant(casesWithDefaultLast.get(casesWithDefaultLast.size() - 1))) {
+            return null;
+        }
+
         casesWithDefaultLast = addBreakToLastCase(casesWithDefaultLast, p);
         casesWithDefaultLast.addAll(maybeReorderFallthroughCases(defaultCases, p));
         return ListUtils.mapLast(casesWithDefaultLast, this::removeBreak);
@@ -205,6 +212,61 @@ public class DefaultComesLastVisitor<P> extends JavaIsoVisitor<P> {
             }
             return e;
         });
+    }
+
+    /**
+     * A loop on a constant other than the literal `true`, as in `while (RUNNING)`, may never end. A `break` after it then
+     * doesn't compile, and whether the constant is true isn't known here.
+     */
+    private static boolean endsInLoopOnConstant(J.Case aCase) {
+        List<Statement> statements = aCase.getStatements();
+        if (statements.isEmpty() || !Reachability.completesNormally(statements.get(statements.size() - 1))) {
+            return false;
+        }
+        return new JavaIsoVisitor<AtomicBoolean>() {
+            @Override
+            public J.WhileLoop visitWhileLoop(J.WhileLoop loop, AtomicBoolean found) {
+                check(loop.getCondition().getTree(), found);
+                return super.visitWhileLoop(loop, found);
+            }
+
+            @Override
+            public J.DoWhileLoop visitDoWhileLoop(J.DoWhileLoop loop, AtomicBoolean found) {
+                check(loop.getWhileCondition().getTree(), found);
+                return super.visitDoWhileLoop(loop, found);
+            }
+
+            @Override
+            public J.ForLoop visitForLoop(J.ForLoop loop, AtomicBoolean found) {
+                check(loop.getControl().getCondition(), found);
+                return super.visitForLoop(loop, found);
+            }
+
+            private void check(Expression condition, AtomicBoolean found) {
+                if (mayBeConstant(condition)) {
+                    found.set(true);
+                }
+            }
+        }.reduce(statements.get(statements.size() - 1), new AtomicBoolean()).get();
+    }
+
+    private static boolean mayBeConstant(Expression expression) {
+        Expression e = expression.unwrap();
+        if (e instanceof J.Binary) {
+            return mayBeConstant(((J.Binary) e).getLeft()) && mayBeConstant(((J.Binary) e).getRight());
+        } else if (e instanceof J.Unary) {
+            return !((J.Unary) e).getOperator().isModifying() && mayBeConstant(((J.Unary) e).getExpression());
+        } else if (e instanceof J.TypeCast) {
+            return mayBeConstant(((J.TypeCast) e).getExpression());
+        } else if (e instanceof J.Ternary) {
+            return mayBeConstant(((J.Ternary) e).getCondition()) && mayBeConstant(((J.Ternary) e).getTruePart()) &&
+                   mayBeConstant(((J.Ternary) e).getFalsePart());
+        } else if (e instanceof J.Identifier || e instanceof J.FieldAccess) {
+            JavaType.Variable variable = e instanceof J.Identifier ? ((J.Identifier) e).getFieldType() :
+                    ((J.FieldAccess) e).getName().getFieldType();
+            return variable == null || variable.hasFlags(Flag.Final);
+        }
+        return e instanceof J.Literal;
     }
 
     private boolean isFallthroughCase(List<Statement> statements) {

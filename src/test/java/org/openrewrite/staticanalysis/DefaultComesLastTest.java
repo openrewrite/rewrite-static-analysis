@@ -672,6 +672,42 @@ class DefaultComesLastTest implements RewriteTest {
 
     @Nested
     class NoChange {
+        @Test
+        void loopOnConstantAtTheEnd() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  class Test {
+                      static final boolean RUNNING = true;
+
+                      int constant(int n) {
+                          switch (n) {
+                              default:
+                                  return 1;
+                              case 2:
+                                  while (RUNNING) {
+                                      if (n++ > 5) return n;
+                                  }
+                          }
+                      }
+
+                      int expression(int n) {
+                          switch (n) {
+                              default:
+                                  return 1;
+                              case 2:
+                                  while (1 < 2) {
+                                      if (n++ > 5) return n;
+                                  }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
 
         @Test
         void skipIfLastAndSharedWithCase() {
