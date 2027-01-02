@@ -191,6 +191,80 @@ class UseDiamondOperatorTest implements RewriteTest {
     }
 
     @Test
+    void retainWhenInferredFromALowerBoundedWildcard() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.Arrays;
+              import java.util.List;
+
+              interface Predicate<T> {}
+              class AllOf<T> implements Predicate<T> {
+                  AllOf(List<? extends Predicate<? super T>> predicates) {}
+                  static <E> List<E> copy(Iterable<E> values) { return null; }
+                  static <T> Predicate<T> ofArray(Predicate<? super T>[] predicates) {
+                      return new AllOf<T>(Arrays.asList(predicates));
+                  }
+                  static <T> Predicate<T> ofList(List<Predicate<? super T>> predicates) {
+                      return new AllOf<T>(copy(predicates));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void useDiamondWhenWildcardIsCapturedOrUpperBounded() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.Arrays;
+              import java.util.List;
+              import java.util.function.Supplier;
+
+              interface Predicate<T> {}
+              class AllOf<T> implements Predicate<T> {
+                  AllOf(List<? extends Predicate<? super T>> predicates) {}
+                  static <E> List<E> copy(Iterable<E> values) { return null; }
+                  static <T> Predicate<T> ofList(List<? extends Predicate<? super T>> predicates) {
+                      return new AllOf<T>(copy(predicates));
+                  }
+              }
+              class FirstOf<T> {
+                  FirstOf(List<? extends Supplier<? extends T>> suppliers) {}
+                  static <T> FirstOf<T> of(Supplier<? extends T>[] suppliers) {
+                      return new FirstOf<T>(Arrays.asList(suppliers));
+                  }
+              }
+              """,
+            """
+              import java.util.Arrays;
+              import java.util.List;
+              import java.util.function.Supplier;
+
+              interface Predicate<T> {}
+              class AllOf<T> implements Predicate<T> {
+                  AllOf(List<? extends Predicate<? super T>> predicates) {}
+                  static <E> List<E> copy(Iterable<E> values) { return null; }
+                  static <T> Predicate<T> ofList(List<? extends Predicate<? super T>> predicates) {
+                      return new AllOf<>(copy(predicates));
+                  }
+              }
+              class FirstOf<T> {
+                  FirstOf(List<? extends Supplier<? extends T>> suppliers) {}
+                  static <T> FirstOf<T> of(Supplier<? extends T>[] suppliers) {
+                      return new FirstOf<>(Arrays.asList(suppliers));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void useDiamondWithNonGenericArrayFactory() {
         rewriteRun(
           java(
