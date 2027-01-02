@@ -325,9 +325,10 @@ public class InstanceOfPatternMatch extends Recipe {
         public void registerWrite(@Nullable Expression variable, Cursor cursor) {
             for (Map.Entry<ExpressionAndType, J.InstanceOf> entry : new ArrayList<>(instanceOfs.entrySet())) {
                 J.InstanceOf instanceOf = entry.getValue();
+                boolean assignsPatternVariable = variable != null && isPatternVariable(variable, instanceOf);
                 if (!isMatchedAt(cursors.get(instanceOf), cursor) ||
-                    !(variable == null ? canChangeInCall(entry.getKey().getExpression()) :
-                            dependsOn(entry.getKey().getExpression(), variable))) {
+                    !(assignsPatternVariable || (variable == null ? canChangeInCall(entry.getKey().getExpression()) :
+                            dependsOn(entry.getKey().getExpression(), variable)))) {
                     continue;
                 }
 
@@ -336,14 +337,25 @@ public class InstanceOfPatternMatch extends Recipe {
                 // A later iteration of a loop that does not repeat the check, or a lambda or local class invoked after
                 // the write, can reach earlier casts with a different value.
                 Cursor check = cursors.get(instanceOf);
+                // The declaration that the pattern variable replaces is no such cast.
+                boolean hasEarlierCasts = !assignsPatternVariable || replacements.containsValue(instanceOf);
                 if (clashesWithAnotherDeclaration(instanceOf) ||
-                    isBelowRoot(cursor, next -> (next instanceof Loop || next instanceof J.Lambda || next instanceof J.ClassDeclaration) &&
-                                                !check.isScopeInPath((Tree) next)) ||
-                    contextScopes.getOrDefault(instanceOf, emptySet()).stream()
+                    hasEarlierCasts && isBelowRoot(cursor, next -> (next instanceof Loop || next instanceof J.Lambda || next instanceof J.ClassDeclaration) &&
+                                                                   !check.isScopeInPath((Tree) next)) ||
+                    hasEarlierCasts && contextScopes.getOrDefault(instanceOf, emptySet()).stream()
                             .anyMatch(scope -> runsLater(scope, check))) {
                     discard(instanceOf);
                 }
             }
+        }
+
+        /**
+         * Whether the pattern variable stands in for this local variable, and so no longer holds the value tested once
+         * that is assigned.
+         */
+        private boolean isPatternVariable(Expression variable, J.InstanceOf instanceOf) {
+            return variablesToDelete.getOrDefault(instanceOf, emptyList()).stream()
+                    .anyMatch(d -> SemanticallyEqual.areEqual(d.getVariable().getName(), variable.unwrap()));
         }
 
         /**
