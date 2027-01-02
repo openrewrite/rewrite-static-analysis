@@ -54,7 +54,7 @@ public class AvoidBoxedBooleanExpressions extends Recipe {
             public Expression visitExpression(Expression expression, ExecutionContext ctx) {
                 Expression e = (Expression) super.visitExpression(expression, ctx);
                 if (TypeUtils.isOfClassType(e.getType(), "java.lang.Boolean")) {
-                    if (isControlExpression(expression)) {
+                    if (isControlExpression(expression) && !isLombokNonNullParameter(e)) {
                         return JavaTemplate.apply("Boolean.TRUE.equals(#{any(java.lang.Boolean)})",
                                 updateCursor(e), e.getCoordinates().replace(), e);
                     }
@@ -66,7 +66,7 @@ public class AvoidBoxedBooleanExpressions extends Recipe {
             public J visitUnary(J.Unary unary, ExecutionContext ctx) {
                 J.Unary un = (J.Unary) super.visitUnary(unary, ctx);
                 if (J.Unary.Type.Not == un.getOperator() && TypeUtils.isOfClassType(un.getExpression().getType(), "java.lang.Boolean") &&
-                        isControlExpression(unary)) {
+                        isControlExpression(unary) && !isLombokNonNullParameter(un.getExpression())) {
                     // Not `Boolean.FALSE.equals(..)`: that would treat null as true, so `if (!allowed) deny()` would let null through
                     return JavaTemplate.apply("!Boolean.TRUE.equals(#{any(java.lang.Boolean)})",
                             updateCursor(un), un.getCoordinates().replace(), un.getExpression());
@@ -82,6 +82,28 @@ public class AvoidBoxedBooleanExpressions extends Recipe {
                 }
                 if (parentCursor.getValue() instanceof J.Ternary) {
                     return ((J.Ternary) parentCursor.getValue()).getCondition() == expression;
+                }
+                return false;
+            }
+
+            private boolean isLombokNonNullParameter(Expression expression) {
+                if (!(expression instanceof J.Identifier)) {
+                    return false;
+                }
+                J.MethodDeclaration method = getCursor().firstEnclosing(J.MethodDeclaration.class);
+                if (method == null) {
+                    return false;
+                }
+                String name = ((J.Identifier) expression).getSimpleName();
+                for (J parameter : method.getParameters()) {
+                    if (parameter instanceof J.VariableDeclarations) {
+                        J.VariableDeclarations declarations = (J.VariableDeclarations) parameter;
+                        if (declarations.getVariables().stream().anyMatch(variable -> name.equals(variable.getName().getSimpleName())) &&
+                            declarations.getLeadingAnnotations().stream().anyMatch(annotation ->
+                                    TypeUtils.isOfClassType(annotation.getType(), "lombok.NonNull"))) {
+                            return true;
+                        }
+                    }
                 }
                 return false;
             }
