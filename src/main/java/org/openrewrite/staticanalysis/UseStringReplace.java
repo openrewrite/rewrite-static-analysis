@@ -85,7 +85,9 @@ public class UseStringReplace extends Recipe {
                             String unEscapedLiteral = unEscapeCharacters(firstValue);
                             invocation = invocation
                                     .withName(invocation.getName().withSimpleName("replace"))
-                                    .withArguments(ListUtils.mapFirst(invocation.getArguments(), arg -> ((J.Literal) arg)
+                                    .withArguments(ListUtils.mapFirst(invocation.getArguments(), arg ->
+                                            // Writing the same value again would repeat the escapes of a surrogate pair
+                                            unEscapedLiteral.equals(firstValue) ? arg : ((J.Literal) arg)
                                             .withValue(unEscapedLiteral)
                                             .withValueSource(String.format("\"%s\"", StringEscapeUtils.escapeJava(unEscapedLiteral)))));
                         }
