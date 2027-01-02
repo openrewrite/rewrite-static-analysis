@@ -832,6 +832,66 @@ class LambdaBlockToExpressionTest implements RewriteTest {
     }
 
     @Test
+    void keepBlockWhenResultOfImportedOverloadIsUnknown() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              package p;
+
+              public class Runs {
+                  public static void run(Runnable r) {
+                  }
+
+                  public static void call(Runnable r) {
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              package p;
+
+              import java.util.concurrent.Callable;
+
+              public class Calls {
+                  public static void run(Callable<?> c) {
+                  }
+
+                  public static <T> void call(Callable<T> c) {
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import static p.Calls.call;
+              import static p.Calls.run;
+              import static p.Runs.call;
+              import static p.Runs.run;
+
+              class Test {
+                  int count() {
+                      return 1;
+                  }
+
+                  void test() {
+                      run(() -> {
+                          count();
+                      });
+                      call(() -> {
+                          count();
+                      });
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void simplifyWhenInheritedGenericReturnIsIncompatible() {
         rewriteRun(
           java(

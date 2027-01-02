@@ -215,7 +215,8 @@ public class LambdaBlockToExpression extends Recipe {
                 return false;
             }
             JavaType result = functionalResult(functional, function, Collections.emptyMap(), new HashSet<>());
-            return result == JavaType.Primitive.Void || result != null && TypeUtils.isAssignableTo(result, expression.getType());
+            // The result of a `Callable<?>`, or of a `Callable<T>` in a generic method, isn't known, and takes any value
+            return result == null || result == JavaType.Primitive.Void || TypeUtils.isAssignableTo(result, expression.getType());
         };
         for (J.Import anImport : source.getImports()) {
             String name = anImport.getQualid().getSimpleName();
@@ -268,7 +269,11 @@ public class LambdaBlockToExpression extends Recipe {
 
     private static @Nullable JavaType boundResult(JavaType type, Map<String, JavaType> bindings) {
         if (type instanceof JavaType.GenericTypeVariable) {
-            return bindings.get(((JavaType.GenericTypeVariable) type).getName());
+            JavaType.GenericTypeVariable variable = (JavaType.GenericTypeVariable) type;
+            JavaType bound = bindings.get(variable.getName());
+            // The result of a `Callable<? extends Integer>` is an `Integer`
+            return bound == null && variable.getBounds().size() == 1 && variable.getBounds().get(0) instanceof JavaType.Class ?
+                    variable.getBounds().get(0) : bound;
         }
         if (type instanceof JavaType.Array) {
             JavaType element = boundResult(((JavaType.Array) type).getElemType(), bindings);
