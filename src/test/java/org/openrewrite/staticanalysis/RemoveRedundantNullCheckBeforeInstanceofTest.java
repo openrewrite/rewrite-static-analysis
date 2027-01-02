@@ -63,6 +63,70 @@ class RemoveRedundantNullCheckBeforeInstanceofTest implements RewriteTest {
     }
 
     @Test
+    void spaceAfterKeywordWhereTheSourceHasNone() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  boolean first(Object o) {
+                      return(o) != null && o instanceof String;
+                  }
+
+                  boolean second(Object o, boolean b) {
+                      assert(o) != null && o instanceof String;
+                      return(o) != null && o instanceof String && b;
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean first(Object o) {
+                      return o instanceof String;
+                  }
+
+                  boolean second(Object o, boolean b) {
+                      assert o instanceof String;
+                      return o instanceof String && b;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void noSpaceWhereNoneIsNeeded() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  boolean first(Object o, boolean b) {
+                      return b &&(o) != null && o instanceof String;
+                  }
+
+                  boolean second(Object o) {
+                      return((o) != null && o instanceof String);
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean first(Object o, boolean b) {
+                      return b && o instanceof String;
+                  }
+
+                  boolean second(Object o) {
+                      return(o instanceof String);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void preserveExistingVolatileFieldRewrites() {
         rewriteRun(
           java(

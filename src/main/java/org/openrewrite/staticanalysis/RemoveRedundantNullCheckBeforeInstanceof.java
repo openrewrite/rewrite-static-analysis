@@ -17,6 +17,7 @@ package org.openrewrite.staticanalysis;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
@@ -25,6 +26,7 @@ import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.search.SemanticallyEqual;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.Space;
 import org.openrewrite.staticanalysis.kotlin.KotlinFileChecker;
 
 import java.util.Set;
@@ -62,7 +64,10 @@ public class RemoveRedundantNullCheckBeforeInstanceof extends Recipe {
                     J.InstanceOf instanceOf = (J.InstanceOf) right;
 
                     if (isRedundantNullCheck(nullCheck, instanceOf)) {
-                        return instanceOf.withPrefix(bi.getPrefix());
+                        boolean wouldJoinKeyword = nullCheck.getLeft() instanceof J.Parentheses &&
+                                !(instanceOf.getExpression() instanceof J.Parentheses) &&
+                                followsKeyword(binary);
+                        return instanceOf.withPrefix(wouldJoinKeyword ? Space.SINGLE_SPACE : bi.getPrefix());
                     }
                 }
 
@@ -80,6 +85,32 @@ public class RemoveRedundantNullCheckBeforeInstanceof extends Recipe {
                 }
 
                 return bi;
+            }
+
+            /**
+             * Whether nothing separates the condition from a keyword, as in {@code return(a) != null && ...}.
+             */
+            private boolean followsKeyword(J.Binary condition) {
+                J child = condition;
+                for (Cursor cursor = getCursor().getParentTreeCursor(); child.getPrefix().isEmpty(); cursor = cursor.getParentTreeCursor()) {
+                    Object parent = cursor.getValue();
+                    if (parent instanceof J.Return || parent instanceof J.Yield) {
+                        return true;
+                    }
+                    if (parent instanceof J.Assert) {
+                        return ((J.Assert) parent).getCondition().isScope(child);
+                    }
+                    if (parent instanceof J.Case) {
+                        Expression guard = ((J.Case) parent).getGuard();
+                        return guard != null && guard.isScope(child);
+                    }
+                    if (!(parent instanceof J.Binary && ((J.Binary) parent).getLeft().isScope(child) ||
+                            parent instanceof J.Ternary && ((J.Ternary) parent).getCondition().isScope(child))) {
+                        return false;
+                    }
+                    child = (J) parent;
+                }
+                return false;
             }
 
             private boolean isRedundantNullCheck(J.Binary nullCheck, J.InstanceOf instanceOf) {
