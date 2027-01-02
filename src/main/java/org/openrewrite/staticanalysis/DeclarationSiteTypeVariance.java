@@ -444,8 +444,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
 
         /**
          * A caller infers a type variable that a {@code ? super} position mentions as the most specific type that
-         * another argument gives as its lower bound, rather than as this argument's type argument, so a result that
-         * mentions it may change type.
+         * another argument gives as its lower bound, rather than as this argument's type argument, so a result, a
+         * lambda's parameter or a varargs array that mentions it may change type.
          */
         private boolean reinfersForCallers(JavaType.Method methodType, int index, List<Expression> typeArguments,
                                            Map<Integer, VariantTypeSpec.Variance> changed) {
@@ -464,7 +464,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                     atSuper |= entry.getValue() == VariantTypeSpec.Variance.IN &&
                                mentions(typeArguments.get(entry.getKey()).getType(), name);
                 }
-                if (atSuper && (methodType.isConstructor() || mentions(methodType.getReturnType(), name))) {
+                if (atSuper && (methodType.isConstructor() || mentions(methodType.getReturnType(), name) ||
+                                typesAnotherArgument(methodType, index, name))) {
                     List<JavaType> parameterTypes = methodType.getParameterTypes();
                     for (int j = 0; j < parameterTypes.size(); j++) {
                         if (j != index && (boundsFromBelow(parameterTypes.get(j), name) ||
@@ -472,6 +473,24 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                             return true;
                         }
                     }
+                }
+            }
+            return false;
+        }
+
+        /**
+         * Whether the type variable {@code name} gives a lambda passed for another parameter its parameter types, or
+         * the varargs array its element type.
+         */
+        private boolean typesAnotherArgument(JavaType.Method methodType, int index, String name) {
+            List<JavaType> parameterTypes = methodType.getParameterTypes();
+            for (int j = 0; j < parameterTypes.size(); j++) {
+                JavaType type = parameterTypes.get(j);
+                if (j != index && mentions(type, name) &&
+                    (methodType.hasFlags(Flag.Varargs) && j == parameterTypes.size() - 1 ||
+                     type instanceof JavaType.FullyQualified &&
+                     UseLambdaForFunctionalInterface.functionalInterfaceMethod((JavaType.FullyQualified) type) != null)) {
+                    return true;
                 }
             }
             return false;
