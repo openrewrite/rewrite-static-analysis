@@ -84,6 +84,8 @@ public class InlineVariable extends Recipe {
                                 if (varDec.getLeadingAnnotations().isEmpty() &&
                                         SemanticallyEqual.areEqual(identDefinition.getName(), identReturned) &&
                                         canInline(identDefinition.getType(), identDefinition.getInitializer()) &&
+                                        // `int x = (x = 1) + x` needs the declaration
+                                        VariableReferences.findLhsReferences(identDefinition.getInitializer(), identReturned).isEmpty() &&
                                         preservesDeclarationContext(identDefinition.getType(), identDefinition.getInitializer(),
                                                 statements.get(statements.size() - 1))) {
                                     return inlineExpression(identDefinition.getInitializer(), bl, statements, varDec.getPrefix(), varDec.getComments());
