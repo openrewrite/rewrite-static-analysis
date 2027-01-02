@@ -133,6 +133,10 @@ public class InlineVariable extends Recipe {
                     return false;
                 }
                 if (last instanceof J.Return) {
+                    if (J.Literal.isLiteralValue(value.unwrap(), null) && !isReferenceType(returnTargetType())) {
+                        // `return null` does not compile where the method returns a primitive
+                        return false;
+                    }
                     // A chained call infers its result from the lambda. Its attributed return type
                     // already incorporates the local's target and cannot pin a fresh wildcard capture.
                     if (capturesWildcard(value.unwrap()) && inferredLambdaResult()) {

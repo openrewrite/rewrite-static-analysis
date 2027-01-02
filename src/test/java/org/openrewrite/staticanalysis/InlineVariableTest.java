@@ -1333,6 +1333,40 @@ class InlineVariableTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepNullThatIsUnboxed() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  long unboxed() {
+                      Long l = null;
+                      return l;
+                  }
+
+                  Object boxed() {
+                      Long l = null;
+                      return l;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  long unboxed() {
+                      Long l = null;
+                      return l;
+                  }
+
+                  Object boxed() {
+                      return null;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
