@@ -25,6 +25,7 @@ import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
+import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.Statement;
 
@@ -41,6 +42,7 @@ public class RemoveCallsToSystemGc extends Recipe {
 
     private static final MethodMatcher SYSTEM_GC = new MethodMatcher("java.lang.System gc()");
     private static final MethodMatcher RUNTIME_GC = new MethodMatcher("java.lang.Runtime gc()");
+    private static final MethodMatcher GET_RUNTIME = new MethodMatcher("java.lang.Runtime getRuntime()");
 
     @Getter
     final String displayName = "Remove garbage collection invocations";
@@ -81,7 +83,7 @@ public class RemoveCallsToSystemGc extends Recipe {
             @Override
             public @Nullable J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation invocation = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
-                if (SYSTEM_GC.matches(invocation) || RUNTIME_GC.matches(invocation)) {
+                if (SYSTEM_GC.matches(invocation) || RUNTIME_GC.matches(invocation) && isSafeToDrop(invocation.getSelect())) {
                     J replacement = StatementRemoval.remove(getCursor(), invocation);
                     if (replacement instanceof J.Block && replacement.getPrefix().getComments().isEmpty()) {
                         emptiedBlocks.add(replacement.getId());
@@ -89,6 +91,10 @@ public class RemoveCallsToSystemGc extends Recipe {
                     return replacement;
                 }
                 return invocation;
+            }
+
+            private boolean isSafeToDrop(@Nullable Expression runtime) {
+                return GET_RUNTIME.matches(runtime) || !mayHaveSideEffects(runtime);
             }
         });
     }
