@@ -118,7 +118,7 @@ public class InlineVariable extends Recipe {
             private boolean preservesDeclarationContext(@Nullable JavaType variableType, @Nullable Expression value,
                                                         Statement last) {
                 if (last instanceof J.Return && value != null && value.unwrap() instanceof J.SwitchExpression &&
-                        !TypeUtils.isOfType(variableType, returnTargetType())) {
+                        (!TypeUtils.isOfType(variableType, returnTargetType()) || isInLambdaArgument())) {
                     // A switch expression gives each of its results the type it is assigned to
                     return false;
                 }
@@ -133,6 +133,10 @@ public class InlineVariable extends Recipe {
                     return false;
                 }
                 if (last instanceof J.Return) {
+                    if ((!TypeUtils.isOfType(variableType, value.getType()) || infersType(value)) && isInLambdaArgument()) {
+                        // The type a lambda returns can pick another overload, or infer another type argument
+                        return false;
+                    }
                     // A chained call infers its result from the lambda. Its attributed return type
                     // already incorporates the local's target and cannot pin a fresh wildcard capture.
                     if (capturesWildcard(value.unwrap()) && inferredLambdaResult()) {
@@ -233,6 +237,32 @@ public class InlineVariable extends Recipe {
                     }
                 }
                 return false;
+            }
+
+            /**
+             * Whether the value is a call of a generic method, whose type arguments can come from the variable it is assigned to.
+             */
+            private boolean infersType(Expression value) {
+                Expression unwrapped = value.unwrap();
+                if (unwrapped instanceof J.Ternary) {
+                    return infersType(((J.Ternary) unwrapped).getTruePart()) || infersType(((J.Ternary) unwrapped).getFalsePart());
+                }
+                return unwrapped instanceof J.MethodInvocation && ((J.MethodInvocation) unwrapped).getTypeParameters() == null &&
+                        ((J.MethodInvocation) unwrapped).getMethodType() != null &&
+                        !declaredMethod(((J.MethodInvocation) unwrapped).getMethodType()).getDeclaredFormalTypeNames().isEmpty();
+            }
+
+            private boolean isInLambdaArgument() {
+                Cursor cursor = getCursor().dropParentUntil(t -> t instanceof J.Lambda || t instanceof J.MethodDeclaration ||
+                        t instanceof J.ClassDeclaration || t == Cursor.ROOT_VALUE);
+                if (!(cursor.getValue() instanceof J.Lambda)) {
+                    return false;
+                }
+                Cursor parent = cursor.getParentTreeCursor();
+                while (parent.getValue() instanceof J.Parentheses || parent.getValue() instanceof J.Ternary) {
+                    parent = parent.getParentTreeCursor();
+                }
+                return parent.getValue() instanceof MethodCall;
             }
 
             private boolean inferredLambdaResult() {

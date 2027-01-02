@@ -1596,6 +1596,79 @@ class InlineVariableTest implements RewriteTest {
         }
 
         @Test
+        void retainTypeThatLambdaReturnsToOverloadedMethod() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Optional;
+                  import java.util.function.LongSupplier;
+                  import java.util.function.Supplier;
+
+                  class Test {
+                      interface ToString {
+                          String get();
+                      }
+
+                      static void run(ToString s) {
+                      }
+
+                      static void run(Supplier<Object> s) {
+                      }
+
+                      static void print(Object o) {
+                      }
+
+                      static void print(String s) {
+                      }
+
+                      void overload() {
+                          run(() -> {
+                              Object o = "a";
+                              return o;
+                          });
+                      }
+
+                      static <T> T same(T t) {
+                          return t;
+                      }
+
+                      void inferredFromVariable(Optional<Integer> i) {
+                          print(i.map(n -> {
+                              String s = same(null);
+                              return s;
+                          }).orElse(null));
+                      }
+
+                      static void count(LongSupplier s) {
+                      }
+
+                      static void count(Supplier<?> s) {
+                      }
+
+                      void switched(int i) {
+                          count(() -> {
+                              long l = switch (i) {
+                                  case 1 -> 2;
+                                  default -> 3L;
+                              };
+                              return l;
+                          });
+                      }
+
+                      void inferred(Optional<Integer> i) {
+                          print(i.map(n -> {
+                              Object o = "a" + n;
+                              return o;
+                          }).get());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void annotatedReturnIdentifier() {
             rewriteRun(
               //language=java
