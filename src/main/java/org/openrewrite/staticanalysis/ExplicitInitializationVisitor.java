@@ -33,12 +33,13 @@ import org.openrewrite.java.tree.Space;
 import org.openrewrite.java.tree.TypeUtils;
 import org.openrewrite.style.Style;
 
-import java.util.Iterator;
-
 @NoArgsConstructor
 @AllArgsConstructor
 public class ExplicitInitializationVisitor<P> extends JavaIsoVisitor<P> {
     private static final AnnotationMatcher LOMBOK_VALUE = new AnnotationMatcher("@lombok.Value");
+    private static final AnnotationMatcher LOMBOK_FIELD_DEFAULTS_MAKE_FINAL =
+            new AnnotationMatcher("@lombok.experimental.FieldDefaults(makeFinal = true)");
+    private static final AnnotationMatcher LOMBOK_NON_FINAL = new AnnotationMatcher("@lombok.experimental.NonFinal");
     private static final AnnotationMatcher LOMBOK_BUILDER_DEFAULT = new AnnotationMatcher("@lombok.Builder.Default");
 
     private ExplicitInitializationStyle style;
@@ -60,9 +61,8 @@ public class ExplicitInitializationVisitor<P> extends JavaIsoVisitor<P> {
             // Groovy type.
             return v;
         }
-        J maybeClassDecl = maybeBlockOrGType
-                .getParentTreeCursor() // maybe J.ClassDecl or J.NewClass
-                .getValue();
+        Cursor maybeClassDeclCursor = maybeBlockOrGType.getParentTreeCursor(); // maybe J.ClassDecl or J.NewClass
+        J maybeClassDecl = maybeClassDeclCursor.getValue();
         if (!(maybeClassDecl instanceof J.ClassDeclaration || maybeClassDecl instanceof J.NewClass)) {
             return v;
         }
@@ -75,15 +75,21 @@ public class ExplicitInitializationVisitor<P> extends JavaIsoVisitor<P> {
         if (!(variableDeclsCursor.getValue() instanceof J.VariableDeclarations)) {
             return v;
         }
-        Iterator<Cursor> clz = getCursor().getPathAsCursors(c -> c.getValue() instanceof J.ClassDeclaration);
-        if (clz.hasNext() && service(AnnotationService.class).matches(clz.next(), LOMBOK_VALUE)) {
+        J.VariableDeclarations variableDecls = variableDeclsCursor.getValue();
+        AnnotationService annotationService = service(AnnotationService.class);
+        // Lombok `@Value` and `@FieldDefaults(makeFinal = true)` make non-static fields `final`
+        // unless opted out with `@NonFinal` (see issue #1116).
+        if (maybeClassDecl instanceof J.ClassDeclaration &&
+                !variableDecls.hasModifier(J.Modifier.Type.Static) &&
+                !annotationService.matches(variableDeclsCursor, LOMBOK_NON_FINAL) &&
+                (annotationService.matches(maybeClassDeclCursor, LOMBOK_VALUE) ||
+                 annotationService.matches(maybeClassDeclCursor, LOMBOK_FIELD_DEFAULTS_MAKE_FINAL))) {
             return v;
         }
         JavaType.Primitive primitive = TypeUtils.asPrimitive(variable.getType());
         JavaType.Array array = TypeUtils.asArray(variable.getType());
 
-        J.VariableDeclarations variableDecls = variableDeclsCursor.getValue();
-        if (service(AnnotationService.class).matches(variableDeclsCursor, LOMBOK_BUILDER_DEFAULT)) {
+        if (annotationService.matches(variableDeclsCursor, LOMBOK_BUILDER_DEFAULT)) {
             return v;
         }
         // C# const fields require an initializer even when it is the type's default value.
