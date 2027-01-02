@@ -105,10 +105,12 @@ public class RemoveRedundantNullCheckBeforeLiteralEquals extends Recipe {
                 }
 
                 if (J.Literal.isLiteralValue(nullCheck.getLeft(), null)) {
-                    return SemanticallyEqual.areEqual(nullCheck.getRight(), equalsArg);
+                    return SemanticallyEqual.areEqual(nullCheck.getRight(), equalsArg) &&
+                            RepeatableNullCheck.isRepeatable(nullCheck.getRight(), getCursor());
                 }
                 if (J.Literal.isLiteralValue(nullCheck.getRight(), null)) {
-                    return SemanticallyEqual.areEqual(nullCheck.getLeft(), equalsArg);
+                    return SemanticallyEqual.areEqual(nullCheck.getLeft(), equalsArg) &&
+                            RepeatableNullCheck.isRepeatable(nullCheck.getLeft(), getCursor());
                 }
                 return false;
             }
