@@ -416,6 +416,53 @@ class CombineSemanticallyEqualCatchBlocksTest implements RewriteTest {
     }
 
     @Test
+    void removeChildClassOfLaterCatch() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.FileNotFoundException;
+              import java.io.IOException;
+
+              class Test {
+                  void method(int n) {
+                      try {
+                          if (n == 0) {
+                              throw new FileNotFoundException();
+                          }
+                          throw new IOException();
+                      } catch (IllegalStateException ex) {
+                          System.out.println("failed");
+                      } catch (FileNotFoundException ex) {
+                          System.out.println("failed");
+                      } catch (IOException ex) {
+                          System.out.println("failed");
+                      }
+                  }
+              }
+              """,
+            """
+              import java.io.FileNotFoundException;
+              import java.io.IOException;
+
+              class Test {
+                  void method(int n) {
+                      try {
+                          if (n == 0) {
+                              throw new FileNotFoundException();
+                          }
+                          throw new IOException();
+                      } catch (IllegalStateException | IOException ex) {
+                          System.out.println("failed");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void removeRedundantChildClassesWithExistingMultiCatches() {
         rewriteRun(
           //language=java
