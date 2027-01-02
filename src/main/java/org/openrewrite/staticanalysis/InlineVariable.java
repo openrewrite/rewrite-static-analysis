@@ -133,7 +133,7 @@ public class InlineVariable extends Recipe {
                     return false;
                 }
                 if (last instanceof J.Return) {
-                    if (!TypeUtils.isOfType(variableType, value.getType()) && isInLambdaArgument()) {
+                    if ((!TypeUtils.isOfType(variableType, value.getType()) || infersType(value)) && isInLambdaArgument()) {
                         // The type a lambda returns can pick another overload, or infer another type argument
                         return false;
                     }
@@ -237,6 +237,19 @@ public class InlineVariable extends Recipe {
                     }
                 }
                 return false;
+            }
+
+            /**
+             * Whether the value is a call of a generic method, whose type arguments can come from the variable it is assigned to.
+             */
+            private boolean infersType(Expression value) {
+                Expression unwrapped = value.unwrap();
+                if (unwrapped instanceof J.Ternary) {
+                    return infersType(((J.Ternary) unwrapped).getTruePart()) || infersType(((J.Ternary) unwrapped).getFalsePart());
+                }
+                return unwrapped instanceof J.MethodInvocation && ((J.MethodInvocation) unwrapped).getTypeParameters() == null &&
+                        ((J.MethodInvocation) unwrapped).getMethodType() != null &&
+                        !declaredMethod(((J.MethodInvocation) unwrapped).getMethodType()).getDeclaredFormalTypeNames().isEmpty();
             }
 
             private boolean isInLambdaArgument() {

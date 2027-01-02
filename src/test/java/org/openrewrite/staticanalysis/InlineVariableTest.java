@@ -1629,6 +1629,17 @@ class InlineVariableTest implements RewriteTest {
                           });
                       }
 
+                      static <T> T same(T t) {
+                          return t;
+                      }
+
+                      void inferredFromVariable(Optional<Integer> i) {
+                          print(i.map(n -> {
+                              String s = same(null);
+                              return s;
+                          }).orElse(null));
+                      }
+
                       static void count(LongSupplier s) {
                       }
 
