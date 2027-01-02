@@ -65,7 +65,8 @@ public class ObjectFinalizeCallsSuper extends Recipe {
                 J.MethodDeclaration md = super.visitMethodDeclaration(method, ctx);
                 JavaType.Method methodType = md.getMethodType();
                 J.Block body = md.getBody();
-                if (methodType == null || body == null || !FINALIZE_METHOD_MATCHER.matches(methodType) || hasSuperFinalizeMethodInvocation(md)) {
+                if (methodType == null || body == null || !FINALIZE_METHOD_MATCHER.matches(methodType) || hasSuperFinalizeMethodInvocation(md) ||
+                    !Reachability.completesNormally(body)) {
                     return md;
                 }
                 JavaType.Method superFinalize = TypeUtils.findOverriddenMethod(methodType).orElse(null);
@@ -119,7 +120,8 @@ public class ObjectFinalizeCallsSuper extends Recipe {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean exists) {
                         J.MethodInvocation mi = super.visitMethodInvocation(method, exists);
-                        if (FINALIZE_METHOD_MATCHER.matches(mi)) {
+                        if (FINALIZE_METHOD_MATCHER.matches(mi) && mi.getSelect() instanceof J.Identifier &&
+                            "super".equals(((J.Identifier) mi.getSelect()).getSimpleName())) {
                             exists.set(true);
                         }
                         return mi;
