@@ -199,4 +199,32 @@ class AddSerialAnnotationToSerialVersionUIDTest implements RewriteTest {
             );
         }
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+      "class Example implements Serializable {\n    static class Serial {\n    }\n",
+      "class Example implements Serializable {\n    @interface Serial {\n    }\n",
+      "class Example<Serial> implements Serializable {\n    Serial s;\n"
+    })
+    void qualifyWhereClassHasItsOwnSerial(String start) {
+        rewriteRun(
+          java(
+            """
+              import java.io.Serializable;
+
+              %s
+                  private static final long serialVersionUID = 1L;
+              }
+              """.formatted(start),
+            """
+              import java.io.Serializable;
+
+              %s
+                  @java.io.Serial
+                  private static final long serialVersionUID = 1L;
+              }
+              """.formatted(start)
+          )
+        );
+    }
 }

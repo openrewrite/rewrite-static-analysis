@@ -29,14 +29,17 @@ import org.openrewrite.marker.Markers;
 
 import java.time.Duration;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import static java.time.Duration.ofMinutes;
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
 import static java.util.Objects.requireNonNull;
 
+import static org.openrewrite.java.ParenthesizeVisitor.maybeParenthesize;
 import static org.openrewrite.java.search.SemanticallyEqual.areEqual;
 import static org.openrewrite.java.tree.J.Literal.isLiteralValue;
+import static org.openrewrite.staticanalysis.SideEffects.mayHaveSideEffects;
 
 @EqualsAndHashCode(callSuper = false)
 @Value
@@ -51,6 +54,8 @@ public class EqualsAvoidsNull extends Recipe {
     private static final MethodMatcher EQUALS_STRING = new MethodMatcher(JAVA_LANG_STRING + " equals(" + JAVA_LANG_OBJECT + ")");
     private static final MethodMatcher EQUALS_IGNORE_CASE = new MethodMatcher(JAVA_LANG_STRING + " equalsIgnoreCase(" + JAVA_LANG_STRING + ")");
     private static final MethodMatcher CONTENT_EQUALS = new MethodMatcher(JAVA_LANG_STRING + " contentEquals(java.lang.CharSequence)");
+
+    private static final Pattern READ_NAME = Pattern.compile("(?:get(?!And)|is|has|to)(?:\\P{Lower}.*)?|name|value|key");
 
     String displayName = "Equals avoids null";
 
@@ -126,11 +131,58 @@ public class EqualsAvoidsNull extends Recipe {
                                 // Unlike equals, contentEquals throws on a null argument
                                 !CONTENT_EQUALS.matches(b.getRight())) {
                             Expression nullCheckedLeft = nullCheckedArgument((J.Binary) b.getLeft());
-                            if (nullCheckedLeft != null && areEqual(nullCheckedLeft, ((J.MethodInvocation) b.getRight()).getArguments().get(0))) {
-                                return b.getRight().withPrefix(b.getPrefix());
+                            if (nullCheckedLeft != null &&
+                                !mayHaveSideEffects(nullCheckedLeft, EqualsAvoidsNull::isRead) &&
+                                areEqual(nullCheckedLeft, ((J.MethodInvocation) b.getRight()).getArguments().get(0))) {
+                                return b.getRight().withPrefix(prefixOfWord(binary, binary.getLeft(), b.getRight()));
                             }
                         }
                         return b;
+                    }
+
+                    /**
+                     * The prefix for a replacement of {@code original}. In {@code return(a) != null && ...} nothing has
+                     * to separate the keyword from the parenthesis, but a name would join it.
+                     */
+                    private Space prefixOfWord(Expression original, Expression originalStart, Expression replacement) {
+                        return original.getPrefix().isEmpty() && startsWithParenthesis(originalStart) &&
+                               !startsWithParenthesis(replacement) && !(firstOperand(replacement) instanceof J.Literal) &&
+                               followsKeyword(original) ? Space.SINGLE_SPACE : original.getPrefix();
+                    }
+
+                    private boolean startsWithParenthesis(Expression expression) {
+                        return firstOperand(expression) instanceof J.Parentheses;
+                    }
+
+                    private Expression firstOperand(Expression expression) {
+                        Expression first = expression instanceof J.Binary ? ((J.Binary) expression).getLeft() :
+                                expression instanceof J.MethodInvocation ? ((J.MethodInvocation) expression).getSelect() :
+                                        expression instanceof J.FieldAccess ? ((J.FieldAccess) expression).getTarget() :
+                                                expression instanceof J.ArrayAccess ? ((J.ArrayAccess) expression).getIndexed() : null;
+                        return first == null ? expression : firstOperand(first);
+                    }
+
+                    private boolean followsKeyword(J expression) {
+                        J child = expression;
+                        for (Cursor cursor = getCursor().getParentTreeCursor(); child.getPrefix().isEmpty(); cursor = cursor.getParentTreeCursor()) {
+                            Object parent = cursor.getValue();
+                            if (parent instanceof J.Return || parent instanceof J.Yield) {
+                                return true;
+                            }
+                            if (parent instanceof J.Assert) {
+                                return ((J.Assert) parent).getCondition().isScope(child);
+                            }
+                            if (parent instanceof J.Case) {
+                                Expression guard = ((J.Case) parent).getGuard();
+                                return guard != null && guard.isScope(child);
+                            }
+                            if (!(parent instanceof J.Binary && ((J.Binary) parent).getLeft().isScope(child) ||
+                                  parent instanceof J.Ternary && ((J.Ternary) parent).getCondition().isScope(child))) {
+                                return false;
+                            }
+                            child = (J) parent;
+                        }
+                        return false;
                     }
 
                     private @Nullable Expression nullCheckedArgument(J.Binary binary) {
@@ -158,7 +210,9 @@ public class EqualsAvoidsNull extends Recipe {
                         }
                         if (firstArgument instanceof J.Identifier) {
                             JavaType.Variable fieldType = ((J.Identifier) firstArgument).getFieldType();
-                            return fieldType != null && fieldType.hasFlags(Flag.Static, Flag.Final);
+                            // Another class has its own equals, and no contentEquals
+                            return fieldType != null && fieldType.hasFlags(Flag.Static, Flag.Final) &&
+                                   TypeUtils.isString(fieldType.getType());
                         }
                         return false;
                     }
@@ -173,14 +227,14 @@ public class EqualsAvoidsNull extends Recipe {
                         return false;
                     }
 
-                    private J.Binary literalsFirstInComparisonsNull(J.MethodInvocation m, Expression firstArgument) {
-                        return new J.Binary(Tree.randomId(),
+                    private J literalsFirstInComparisonsNull(J.MethodInvocation m, Expression firstArgument) {
+                        return maybeParenthesize(new J.Binary(Tree.randomId(),
                                 m.getPrefix(),
                                 Markers.EMPTY,
                                 requireNonNull(m.getSelect()),
                                 JLeftPadded.build(J.Binary.Type.Equal).withBefore(Space.SINGLE_SPACE),
                                 firstArgument.withPrefix(Space.SINGLE_SPACE),
-                                JavaType.Primitive.Boolean);
+                                JavaType.Primitive.Boolean), getCursor());
                     }
 
                     private J.MethodInvocation literalsFirstInComparisons(J.MethodInvocation m,
@@ -193,9 +247,22 @@ public class EqualsAvoidsNull extends Recipe {
                             }
                         }
 
-                        return m.withSelect(firstArgument.withPrefix(requireNonNull(m.getSelect()).getPrefix()))
+                        Space prefix = requireNonNull(m.getSelect()).getPrefix();
+                        boolean wouldJoinKeyword = prefix.isEmpty() && startsWithParenthesis(m.getSelect()) &&
+                                                   !(firstArgument instanceof J.Literal) && followsKeyword(m);
+                        return m.withSelect(firstArgument.withPrefix(wouldJoinKeyword ? Space.SINGLE_SPACE : prefix))
                                 .withArguments(singletonList(m.getSelect().withPrefix(Space.EMPTY)));
                     }
                 });
+    }
+
+    /**
+     * Whether a call reads a value, so that it answers the same a second time. {@code next()} or {@code readLine()} does not.
+     */
+    private static boolean isRead(J.MethodInvocation method) {
+        if (method.getMethodType() != null && TypeUtils.isOfClassType(method.getMethodType().getDeclaringType(), JAVA_LANG_STRING)) {
+            return true;
+        }
+        return READ_NAME.matcher(method.getSimpleName()).matches();
     }
 }

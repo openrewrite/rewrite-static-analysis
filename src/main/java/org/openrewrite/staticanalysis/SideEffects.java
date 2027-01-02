@@ -25,6 +25,7 @@ import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 
 /**
  * Whether evaluating an expression might do something observable beyond producing its value. Recipes that
@@ -41,12 +42,22 @@ final class SideEffects {
     }
 
     static boolean mayHaveSideEffects(@Nullable J tree) {
+        return mayHaveSideEffects(tree, method -> false);
+    }
+
+    /**
+     * As {@link #mayHaveSideEffects(J)}, where a method invocation that {@code pure} accepts has no side effects itself.
+     */
+    static boolean mayHaveSideEffects(@Nullable J tree, Predicate<J.MethodInvocation> pure) {
         if (tree == null) {
             return false;
         }
         return new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean result) {
+                if (pure.test(method)) {
+                    return super.visitMethodInvocation(method, result);
+                }
                 result.set(true);
                 return method;
             }
@@ -102,10 +113,17 @@ final class SideEffects {
      * Calls, assignments and increments are not looked into, since they are side effects, which callers keep or refuse whole.
      */
     static boolean mayThrow(@Nullable Expression expression) {
+        return mayThrow(expression, true);
+    }
+
+    /**
+     * As {@link #mayThrow(Expression)}, where the value of the expression is unboxed only if {@code unboxed} says so.
+     */
+    static boolean mayThrow(@Nullable Expression expression, boolean unboxed) {
         if (expression == null) {
             return false;
         }
-        AtomicBoolean result = new AtomicBoolean(isBoxed(expression));
+        AtomicBoolean result = new AtomicBoolean(unboxed && isBoxed(expression));
         new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.Binary visitBinary(J.Binary binary, AtomicBoolean found) {
@@ -241,11 +259,11 @@ final class SideEffects {
                !TypeUtils.isString(type);
     }
 
-    private static boolean isFloatingPoint(@Nullable JavaType type) {
+    static boolean isFloatingPoint(@Nullable JavaType type) {
         return type == JavaType.Primitive.Double || type == JavaType.Primitive.Float;
     }
 
-    private static boolean isNonZeroLiteral(Expression expression) {
+    static boolean isNonZeroLiteral(Expression expression) {
         Expression unwrapped = expression.unwrap();
         if (!(unwrapped instanceof J.Literal)) {
             return false;

@@ -878,5 +878,29 @@ class AllBranchesIdenticalTest implements RewriteTest {
               )
             );
         }
+
+        @Test
+        void doNotChangeWhenConditionCallReturnsBoxedBoolean() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Map;
+
+                  class Test {
+                      int n;
+
+                      void test(Map<String, Boolean> map) {
+                          if (map.get("a")) {
+                              n++;
+                          } else {
+                              n++;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

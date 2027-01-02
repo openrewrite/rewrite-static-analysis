@@ -24,6 +24,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
+import org.openrewrite.java.ShortenFullyQualifiedTypeReferences;
 import org.openrewrite.java.search.FindAnnotations;
 import org.openrewrite.java.search.UsesJavaVersion;
 import org.openrewrite.java.search.UsesType;
@@ -67,14 +68,15 @@ public class AddSerialAnnotationToSerialVersionUID extends Recipe {
                         J.VariableDeclarations vd = super.visitVariableDeclarations(multiVariable, ctx);
                         if (isPrivateStaticFinalLongSerialVersionUID(vd) &&
                             FindAnnotations.find(vd, "@java.io.Serial").isEmpty()) {
-                            maybeAddImport("java.io.Serial", false); // GH#373
-                            return JavaTemplate.builder("@Serial")
-                                    .imports("java.io.Serial")
+                            // A program may have its own `Serial`, so write the qualified name and shorten it where that is safe
+                            J.VariableDeclarations annotated = JavaTemplate.builder("@java.io.Serial")
                                     .javaParser(JavaParser.fromJavaVersion().dependsOn(
                                             "package java.io;" +
                                             "public @interface Serial {}"))
                                     .build()
                                     .apply(getCursor(), vd.getCoordinates().addAnnotation(comparing(J.Annotation::getSimpleName)));
+                            doAfterVisit(ShortenFullyQualifiedTypeReferences.modifyOnly(annotated));
+                            return annotated;
                         }
                         return vd;
                     }

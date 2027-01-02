@@ -86,6 +86,104 @@ class EqualsAvoidsNullTest implements RewriteTest {
     }
 
     @Test
+    void spaceAfterKeywordWhereTheSourceHasNone() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  static final String K = "k";
+                  static final String $K = "k";
+
+                  boolean first(String s) {
+                      return(s) != null && s.equals(K);
+                  }
+
+                  boolean second(String s, boolean b) {
+                      assert(s) != null && s.equals(K) : "s";
+                      return(s) != null && s.equals(K) && b;
+                  }
+
+                  boolean third(String s) {
+                      return(s).equals($K);
+                  }
+
+                  boolean fourth(String s) {
+                      return(s)!=null&&s.equals(K);
+                  }
+              }
+              """,
+            """
+              class A {
+                  static final String K = "k";
+                  static final String $K = "k";
+
+                  boolean first(String s) {
+                      return K.equals(s);
+                  }
+
+                  boolean second(String s, boolean b) {
+                      assert K.equals(s) : "s";
+                      return K.equals(s) && b;
+                  }
+
+                  boolean third(String s) {
+                      return $K.equals((s));
+                  }
+
+                  boolean fourth(String s) {
+                      return K.equals(s);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void noSpaceWhereNoneIsNeeded() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  static final String K = "k";
+
+                  boolean first(String s) {
+                      return(s) != null && s.equals("x");
+                  }
+
+                  boolean second(String s) {
+                      return((s) != null && s.equals(K));
+                  }
+
+                  boolean third(String s) {
+                      return!s.equals(K);
+                  }
+              }
+              """,
+            """
+              class A {
+                  static final String K = "k";
+
+                  boolean first(String s) {
+                      return"x".equals(s);
+                  }
+
+                  boolean second(String s) {
+                      return(K.equals(s));
+                  }
+
+                  boolean third(String s) {
+                      return!K.equals(s);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void preserveImplicitOverriddenEqualsReceiver() {
         rewriteRun(
           java(
@@ -250,6 +348,66 @@ class EqualsAvoidsNullTest implements RewriteTest {
     }
 
     @Test
+    void removeUnnecessaryNullCheckOfARepeatedRead() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.Map;
+
+              class A {
+                  interface Name {
+                      String getPrefix();
+                  }
+
+                  void check(Name name, Map<String, String> map) {
+                      if (name.getPrefix() != null && name.getPrefix().equals("xml")) {}
+                      if (map.get("k") != null && map.get("k").trim().equals("v")) {}
+                      if (map.get("k") != null && map.get("k").equals("v")) {}
+                  }
+              }
+              """,
+            """
+              import java.util.Map;
+
+              class A {
+                  interface Name {
+                      String getPrefix();
+                  }
+
+                  void check(Name name, Map<String, String> map) {
+                      if ("xml".equals(name.getPrefix())) {}
+                      if (map.get("k") != null && "v".equals(map.get("k").trim())) {}
+                      if ("v".equals(map.get("k"))) {}
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void retainNullCheckThatMovesOn() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.io.BufferedReader;
+              import java.io.IOException;
+              import java.util.Iterator;
+
+              class A {
+                  void check(Iterator<String> names, BufferedReader reader) throws IOException {
+                      if (names.next() != null && "b".equals(names.next())) {}
+                      if (reader.readLine() != null && "b".equals(reader.readLine())) {}
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void retainNullCheckBeforeContentEquals() {
         rewriteRun(
           //language=java
@@ -321,6 +479,45 @@ class EqualsAvoidsNullTest implements RewriteTest {
                         }
                     }
                 }
+              """
+          )
+        );
+    }
+
+    @Test
+    void parenthesizeNullLiteralInsideOtherOperators() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  String concatenate(String s) {
+                      return "is null: " + s.equals(null);
+                  }
+
+                  boolean negate(String s) {
+                      return !s.equals(null);
+                  }
+
+                  boolean and(String s, boolean b) {
+                      return b && s.equals(null);
+                  }
+              }
+              """,
+            """
+              class A {
+                  String concatenate(String s) {
+                      return "is null: " + (s == null);
+                  }
+
+                  boolean negate(String s) {
+                      return !(s == null);
+                  }
+
+                  boolean and(String s, boolean b) {
+                      return b && s == null;
+                  }
+              }
               """
           )
         );
@@ -850,6 +1047,41 @@ class EqualsAvoidsNullTest implements RewriteTest {
               class A {
                   void foo(String s) {
                       s.equals(null);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void preserveComparisonWithAConstantOfAnotherClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  static class Any {
+                      @Override
+                      public boolean equals(Object o) {
+                          return true;
+                      }
+
+                      @Override
+                      public int hashCode() {
+                          return 1;
+                      }
+                  }
+
+                  static final Any ANY = new Any();
+                  static final StringBuilder BUILDER = new StringBuilder("a");
+
+                  boolean any(String s) {
+                      return s.equals(ANY);
+                  }
+
+                  boolean builder(String s) {
+                      return s.contentEquals(BUILDER);
                   }
               }
               """
