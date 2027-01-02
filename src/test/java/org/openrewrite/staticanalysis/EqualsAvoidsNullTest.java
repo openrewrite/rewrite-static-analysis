@@ -1053,4 +1053,39 @@ class EqualsAvoidsNullTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void preserveComparisonWithAConstantOfAnotherClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class A {
+                  static class Any {
+                      @Override
+                      public boolean equals(Object o) {
+                          return true;
+                      }
+
+                      @Override
+                      public int hashCode() {
+                          return 1;
+                      }
+                  }
+
+                  static final Any ANY = new Any();
+                  static final StringBuilder BUILDER = new StringBuilder("a");
+
+                  boolean any(String s) {
+                      return s.equals(ANY);
+                  }
+
+                  boolean builder(String s) {
+                      return s.contentEquals(BUILDER);
+                  }
+              }
+              """
+          )
+        );
+    }
 }
