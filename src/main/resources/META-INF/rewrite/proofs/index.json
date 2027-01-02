@@ -21,26 +21,6 @@
         "sha256": "ed3eb20c3b6c16b1317fa11f6e1b0b27f5be65f0acd56db9dabfe16f9421ddd9"
       },
       "status": "current"
-    },
-    {
-      "recipe": "org.openrewrite.staticanalysis.ReorderAnnotationAttributes",
-      "law": "c10e4b8ad694e937bd7ce42d4c7048e40e4f5a3c7601f2fd6a76dbec9fc357d4",
-      "relation": "hidden",
-      "statement": {
-        "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.ReorderAnnotationAttributes.intoto.json",
-        "sha256": "b4842141d733a28037e75473ea72c04da5b7f02b30b39eb88b4eec3e4fb9c38f"
-      },
-      "status": "current"
-    },
-    {
-      "recipe": "org.openrewrite.staticanalysis.ReorderAnnotations",
-      "law": "c10e4b8ad694e937bd7ce42d4c7048e40e4f5a3c7601f2fd6a76dbec9fc357d4",
-      "relation": "hidden",
-      "statement": {
-        "file": "META-INF/rewrite/proofs/org.openrewrite.staticanalysis.ReorderAnnotations.intoto.json",
-        "sha256": "14204eb67f865c11accd6ded080faf194c1c3f94a3b034eb2fe746d351fc1a6c"
-      },
-      "status": "current"
     }
   ]
 }
