@@ -41,6 +41,36 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
 
     @DocumentExample
     @Test
+    void keepCastThatMayFail() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.ArrayList;
+              import java.util.Collection;
+              import java.util.List;
+
+              class Test {
+                  static class A {}
+                  static class B extends A {}
+
+                  Object field(Object value, Object array, List<String> list, A a) {
+                      Object o = (String) value;
+                      Object p = (String[]) array;
+                      Collection<String> c = (ArrayList<String>) list;
+                      A b = (B) a;
+                      accept((String) value);
+                      return (String) value;
+                  }
+
+                  void accept(Object o) {}
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void downCastParameterizedTypes() {
         rewriteRun(
           //language=java
@@ -299,16 +329,16 @@ class RemoveRedundantTypeCastTest implements RewriteTest {
               import java.util.List;
 
               class Test {
-                  List method(List list) {
-                      return ((ArrayList) list);
+                  Object method(ArrayList list) {
+                      return ((List) list);
                   }
               }
               """,
             """
-              import java.util.List;
+              import java.util.ArrayList;
 
               class Test {
-                  List method(List list) {
+                  Object method(ArrayList list) {
                       return list;
                   }
               }
