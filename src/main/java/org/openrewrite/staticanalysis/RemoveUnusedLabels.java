@@ -21,8 +21,12 @@ import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaSourceFile;
+import org.openrewrite.staticanalysis.groovy.GroovyFileChecker;
 
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -30,6 +34,12 @@ import static java.util.Collections.singleton;
 
 @Getter
 public class RemoveUnusedLabels extends Recipe {
+
+    /**
+     * The labels that Spock reads to divide a feature method into blocks.
+     */
+    private static final Set<String> SPOCK_BLOCKS = new HashSet<>(Arrays.asList(
+            "given", "setup", "when", "then", "expect", "where", "cleanup", "and", "combined", "filter"));
 
     final String displayName = "Remove unused labels";
 
@@ -42,10 +52,18 @@ public class RemoveUnusedLabels extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return new JavaVisitor<ExecutionContext>() {
+            private boolean isGroovy() {
+                JavaSourceFile sourceFile = getCursor().firstEnclosing(JavaSourceFile.class);
+                return new GroovyFileChecker<Integer>().visit(sourceFile, 0) != sourceFile;
+            }
+
             @Override
             public J visitLabel(J.Label label, ExecutionContext ctx) {
                 J.Label l = (J.Label) super.visitLabel(label, ctx);
                 String labelName = l.getLabel().getSimpleName();
+                if (SPOCK_BLOCKS.contains(labelName) && isGroovy()) {
+                    return l;
+                }
 
                 boolean used = new JavaVisitor<AtomicBoolean>() {
                     @Override

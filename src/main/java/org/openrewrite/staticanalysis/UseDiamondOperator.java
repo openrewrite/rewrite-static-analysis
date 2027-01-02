@@ -238,6 +238,7 @@ public class UseDiamondOperator extends Recipe {
                             hasAnnotations(newClassType) ||
                             breaksNestedTypeInference(newClass) ||
                             hasGenericArrayVarargsArgument(newClass) ||
+                            infersFromLowerBoundedWildcard(newClass) ||
                             isAnonymousClassWithWildcardTarget(paramTypes, newClass)) {
                         return newClass;
                     }
@@ -274,6 +275,61 @@ public class UseDiamondOperator extends Recipe {
             Optional<JavaType.Method> declared = findDeclaredMethod(
                     factory.getDeclaringType(), factory.getName(), factory.getParameterTypes());
             return !declared.isPresent() || mentionsTypeVariable(declared.get().getReturnType(), null, 0);
+        }
+
+        /**
+         * In {@code new AllOf<T>(copy(predicates))}, where {@code predicates} is a {@code Predicate<? super T>[]} or a
+         * {@code List<Predicate<? super T>>}, a generic {@code copy} fixes its type variable to {@code Predicate<? super T>}.
+         * javac then cannot infer the type argument of a diamond from that wildcard.
+         */
+        private static boolean infersFromLowerBoundedWildcard(J.NewClass newClass) {
+            for (Expression argument : newClass.getArguments()) {
+                Expression unwrapped = argument.unwrap();
+                if (unwrapped instanceof J.MethodInvocation) {
+                    J.MethodInvocation call = (J.MethodInvocation) unwrapped;
+                    JavaType.Method methodType = call.getMethodType();
+                    if (methodType == null) {
+                        continue;
+                    }
+                    Optional<JavaType.Method> declared = findDeclaredMethod(
+                            methodType.getDeclaringType(), methodType.getName(), methodType.getParameterTypes());
+                    if (declared.isPresent() && !mentionsTypeVariable(declared.get().getReturnType(), null, 0)) {
+                        continue;
+                    }
+                    for (Expression callArgument : call.getArguments()) {
+                        if (holdsLowerBoundedWildcard(callArgument.getType())) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static boolean holdsLowerBoundedWildcard(@Nullable JavaType type) {
+            if (type instanceof JavaType.Array) {
+                return hasLowerBoundedWildcard(((JavaType.Array) type).getElemType());
+            }
+            if (type instanceof JavaType.Parameterized) {
+                for (JavaType typeParameter : ((JavaType.Parameterized) type).getTypeParameters()) {
+                    if (hasLowerBoundedWildcard(typeParameter)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static boolean hasLowerBoundedWildcard(JavaType type) {
+            if (type instanceof JavaType.Parameterized) {
+                for (JavaType typeParameter : ((JavaType.Parameterized) type).getTypeParameters()) {
+                    if (typeParameter instanceof JavaType.GenericTypeVariable &&
+                            ((JavaType.GenericTypeVariable) typeParameter).getVariance() == JavaType.GenericTypeVariable.Variance.CONTRAVARIANT) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         /**
