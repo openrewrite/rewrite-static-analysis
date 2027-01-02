@@ -280,8 +280,8 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                     if (methodType.getName().equals(maybeAmbiguous.getName()) &&
                         methodType.getParameterTypes().size() == maybeAmbiguous.getParameterTypes().size()) {
                         if (areMethodsAmbiguous(
-                                getSamCompatible(parameterType),
-                                getSamCompatible(parameterTypeAt(maybeAmbiguous, argumentIndex)))) {
+                                functionalMethodOf(parameterType),
+                                functionalMethodOf(parameterTypeAt(maybeAmbiguous, argumentIndex)))) {
                             count++;
                         }
                     }
@@ -291,6 +291,12 @@ public class UseLambdaForFunctionalInterface extends Recipe {
                 }
 
                 return hasGenerics(lambda);
+            }
+
+            // An overload may take an interface that inherits its abstract method, as `UnaryOperator` does
+            private JavaType.@Nullable Method functionalMethodOf(@Nullable JavaType type) {
+                JavaType.FullyQualified fullyQualified = TypeUtils.asFullyQualified(type);
+                return fullyQualified == null ? null : functionalInterfaceMethod(fullyQualified);
             }
 
             private @Nullable JavaType parameterTypeAt(JavaType.Method methodType, int argumentIndex) {
@@ -500,11 +506,17 @@ public class UseLambdaForFunctionalInterface extends Recipe {
         if (initializesFieldFromItself(cursor)) {
             return "initializes a field from itself";
         }
+        if (readsFieldDeclaredLater(cursor)) {
+            return "reads a field declared further down";
+        }
         if (shadowsLocalVariable(cursor)) {
             return "shadows a local variable";
         }
         if (usedAsStatement(cursor)) {
             return "used as a statement";
+        }
+        if (usedAsObject(cursor)) {
+            return "used as an `Object`";
         }
         if (fieldInitializerReferencingUninitializedField(cursor)) {
             return "initializes a field from an uninitialized field";
@@ -593,6 +605,40 @@ public class UseLambdaForFunctionalInterface extends Recipe {
         return field != null && Scope.referencedWithin(methodBody(cursor)).anyMatch(field::equals);
     }
 
+    /**
+     * Whether the anonymous class sits in a field's initializer or an initializer block, and its method reads a field
+     * by its simple name that the enclosing class declares further down. A lambda may not do that (JLS 8.3.3), unless
+     * only one of the two is static.
+     */
+    private static boolean readsFieldDeclaredLater(Cursor cursor) {
+        Cursor member = cursor;
+        Cursor body = cursor.getParentTreeCursor();
+        while (!(body.getValue() instanceof J.Block && (body.getParentTreeCursor().getValue() instanceof J.ClassDeclaration ||
+                                                        body.getParentTreeCursor().getValue() instanceof J.NewClass))) {
+            if (body.isRoot() || body.getValue() instanceof J.MethodDeclaration) {
+                return false;
+            }
+            member = body;
+            body = body.getParentTreeCursor();
+        }
+        J initializer = member.getValue();
+        boolean fromStatic = initializer instanceof J.Block ? ((J.Block) initializer).isStatic() :
+                initializer instanceof J.VariableDeclarations &&
+                ((J.VariableDeclarations) initializer).hasModifier(J.Modifier.Type.Static);
+        Set<Scope.Binding> later = new HashSet<>();
+        boolean passed = false;
+        for (Statement statement : body.<J.Block>getValue().getStatements()) {
+            if (passed && statement instanceof J.VariableDeclarations &&
+                ((J.VariableDeclarations) statement).hasModifier(J.Modifier.Type.Static) == fromStatic) {
+                for (J.VariableDeclarations.NamedVariable field : ((J.VariableDeclarations) statement).getVariables()) {
+                    Scope.bindingOf(new Cursor(new Cursor(body, statement), field), field).ifPresent(later::add);
+                }
+            }
+            passed |= statement.isScope(initializer);
+        }
+        return !later.isEmpty() && Scope.referencedWithin(methodBody(cursor)).anyMatch(later::contains);
+    }
+
     private static Cursor methodBody(Cursor anonymousClass) {
         J.NewClass n = anonymousClass.getValue();
         Cursor classBody = new Cursor(anonymousClass, requireNonNull(n.getBody()));
@@ -631,6 +677,34 @@ public class UseLambdaForFunctionalInterface extends Recipe {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether the anonymous class is stored in or returned as an {@code Object}, which is no target type for a lambda.
+     * An argument is not reported, since the conversion adds a cast to it.
+     */
+    private static boolean usedAsObject(Cursor cursor) {
+        Cursor parent = cursor.getParentTreeCursor();
+        while (parent.getValue() instanceof J.Parentheses || parent.getValue() instanceof J.Ternary) {
+            parent = parent.getParentTreeCursor();
+        }
+        Object value = parent.getValue();
+        JavaType target = null;
+        if (value instanceof J.VariableDeclarations.NamedVariable) {
+            target = ((J.VariableDeclarations.NamedVariable) value).getType();
+        } else if (value instanceof J.Assignment) {
+            target = ((J.Assignment) value).getVariable().getType();
+        } else if (value instanceof J.NewArray) {
+            JavaType.Array array = TypeUtils.asArray(((J.NewArray) value).getType());
+            target = array == null ? null : array.getElemType();
+        } else if (value instanceof J.Return) {
+            Object method = parent.dropParentUntil(is -> is instanceof J.MethodDeclaration || is instanceof J.Lambda ||
+                                                         is == Cursor.ROOT_VALUE).getValue();
+            if (method instanceof J.MethodDeclaration && ((J.MethodDeclaration) method).getMethodType() != null) {
+                target = ((J.MethodDeclaration) method).getMethodType().getReturnType();
+            }
+        }
+        return TypeUtils.isObject(target);
     }
 
     private static boolean usedAsStatement(Cursor cursor) {

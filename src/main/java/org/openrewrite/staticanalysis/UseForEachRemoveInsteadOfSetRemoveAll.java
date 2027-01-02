@@ -16,14 +16,16 @@
 package org.openrewrite.staticanalysis;
 
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
+import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
-import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.*;
 
-import java.util.Iterator;
+import java.util.List;
 
 public class UseForEachRemoveInsteadOfSetRemoveAll extends Recipe {
     @Getter
@@ -46,22 +48,22 @@ public class UseForEachRemoveInsteadOfSetRemoveAll extends Recipe {
             }
 
             private boolean returnValueIsUsed() {
-                Iterator<Cursor> cIterator = getCursor().getPathAsCursors();
-                while (cIterator.hasNext()) {
-                    Cursor p = cIterator.next();
-                    if (p.getValue() instanceof J.ClassDeclaration ||
-                            p.getValue() instanceof J.Block ||
-                            p.getValue() instanceof J.Lambda) {
-                        return false;
-                    }
-                    if (p.getValue() instanceof J.ControlParentheses ||
-                            p.getValue() instanceof J.Return ||
-                            p.getValue() instanceof J.VariableDeclarations ||
-                            p.getValue() instanceof J.Assignment) {
-                        return true;
-                    }
+                Object parent = getCursor().getParentTreeCursor().getValue();
+                if (parent instanceof J.Lambda) {
+                    return !returnsVoid(((J.Lambda) parent).getType());
                 }
-                return true;
+                // Other than that, only a call that is a statement of its own drops its result
+                return !(parent instanceof J.Block || parent instanceof J.Case || parent instanceof J.Label ||
+                        parent instanceof J.If || parent instanceof J.If.Else || parent instanceof Loop);
+            }
+
+            private boolean returnsVoid(@Nullable JavaType functionalInterface) {
+                JavaType.FullyQualified type = TypeUtils.asFullyQualified(functionalInterface);
+                if (type == null) {
+                    return false;
+                }
+                List<JavaType.Method> methods = ListUtils.filter(type.getMethods(), method -> method.hasFlags(Flag.Abstract));
+                return methods.size() == 1 && methods.get(0).getReturnType() == JavaType.Primitive.Void;
             }
         });
     }

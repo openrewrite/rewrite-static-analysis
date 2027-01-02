@@ -127,10 +127,55 @@ public class EqualsAvoidsNull extends Recipe {
                                 !CONTENT_EQUALS.matches(b.getRight())) {
                             Expression nullCheckedLeft = nullCheckedArgument((J.Binary) b.getLeft());
                             if (nullCheckedLeft != null && areEqual(nullCheckedLeft, ((J.MethodInvocation) b.getRight()).getArguments().get(0))) {
-                                return b.getRight().withPrefix(b.getPrefix());
+                                return b.getRight().withPrefix(prefixOfWord(binary, binary.getLeft(), b.getRight()));
                             }
                         }
                         return b;
+                    }
+
+                    /**
+                     * The prefix for a replacement of {@code original}. In {@code return(a) != null && ...} nothing has
+                     * to separate the keyword from the parenthesis, but a name would join it.
+                     */
+                    private Space prefixOfWord(Expression original, Expression originalStart, Expression replacement) {
+                        return original.getPrefix().isEmpty() && startsWithParenthesis(originalStart) &&
+                               !startsWithParenthesis(replacement) && !(firstOperand(replacement) instanceof J.Literal) &&
+                               followsKeyword(original) ? Space.SINGLE_SPACE : original.getPrefix();
+                    }
+
+                    private boolean startsWithParenthesis(Expression expression) {
+                        return firstOperand(expression) instanceof J.Parentheses;
+                    }
+
+                    private Expression firstOperand(Expression expression) {
+                        Expression first = expression instanceof J.Binary ? ((J.Binary) expression).getLeft() :
+                                expression instanceof J.MethodInvocation ? ((J.MethodInvocation) expression).getSelect() :
+                                        expression instanceof J.FieldAccess ? ((J.FieldAccess) expression).getTarget() :
+                                                expression instanceof J.ArrayAccess ? ((J.ArrayAccess) expression).getIndexed() : null;
+                        return first == null ? expression : firstOperand(first);
+                    }
+
+                    private boolean followsKeyword(J expression) {
+                        J child = expression;
+                        for (Cursor cursor = getCursor().getParentTreeCursor(); child.getPrefix().isEmpty(); cursor = cursor.getParentTreeCursor()) {
+                            Object parent = cursor.getValue();
+                            if (parent instanceof J.Return || parent instanceof J.Yield) {
+                                return true;
+                            }
+                            if (parent instanceof J.Assert) {
+                                return ((J.Assert) parent).getCondition().isScope(child);
+                            }
+                            if (parent instanceof J.Case) {
+                                Expression guard = ((J.Case) parent).getGuard();
+                                return guard != null && guard.isScope(child);
+                            }
+                            if (!(parent instanceof J.Binary && ((J.Binary) parent).getLeft().isScope(child) ||
+                                  parent instanceof J.Ternary && ((J.Ternary) parent).getCondition().isScope(child))) {
+                                return false;
+                            }
+                            child = (J) parent;
+                        }
+                        return false;
                     }
 
                     private @Nullable Expression nullCheckedArgument(J.Binary binary) {
@@ -195,7 +240,10 @@ public class EqualsAvoidsNull extends Recipe {
                             }
                         }
 
-                        return m.withSelect(firstArgument.withPrefix(requireNonNull(m.getSelect()).getPrefix()))
+                        Space prefix = requireNonNull(m.getSelect()).getPrefix();
+                        boolean wouldJoinKeyword = prefix.isEmpty() && startsWithParenthesis(m.getSelect()) &&
+                                                   !(firstArgument instanceof J.Literal) && followsKeyword(m);
+                        return m.withSelect(firstArgument.withPrefix(wouldJoinKeyword ? Space.SINGLE_SPACE : prefix))
                                 .withArguments(singletonList(m.getSelect().withPrefix(Space.EMPTY)));
                     }
                 });

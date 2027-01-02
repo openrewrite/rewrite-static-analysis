@@ -423,4 +423,61 @@ class PreferIncrementOperatorTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void doNotEvaluateTargetOnce() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int x;
+
+                  static Test next() {
+                      return new Test();
+                  }
+
+                  int[] test(int[] a, int i) {
+                      a[i++] = a[i++] + 1;
+                      a[--i] = a[--i] - 2;
+                      a[i++] = a[i++] + i + 3;
+                      next().x = next().x + 1;
+                      return a;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void targetWithoutSideEffects() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              class Test {
+                  int x;
+
+                  void test(int[] a, int i, Test other) {
+                      a[i + 1] = a[i + 1] + 1;
+                      this.x = this.x - 1;
+                      other.x = other.x + 2;
+                  }
+              }
+              """,
+            """
+              class Test {
+                  int x;
+
+                  void test(int[] a, int i, Test other) {
+                      a[i + 1]++;
+                      this.x--;
+                      other.x += 2;
+                  }
+              }
+              """
+          )
+        );
+    }
 }

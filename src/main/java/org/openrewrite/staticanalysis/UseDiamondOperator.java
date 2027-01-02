@@ -26,10 +26,7 @@ import org.openrewrite.marker.Markers;
 import org.openrewrite.staticanalysis.java.JavaFileChecker;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
@@ -61,6 +58,10 @@ public class UseDiamondOperator extends Recipe {
     }
 
     private static class UseDiamondOperatorVisitor extends JavaIsoVisitor<ExecutionContext> {
+        private static final Set<String> STRING_TYPES = new HashSet<>(Arrays.asList(
+                "java.lang.String", "java.lang.CharSequence", "java.lang.Comparable", "java.lang.Object",
+                "java.io.Serializable", "java.lang.constant.Constable", "java.lang.constant.ConstantDesc"));
+
         @Override
         public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
             JavaVersion version = cu.getMarkers().findFirst(JavaVersion.class).orElse(null);
@@ -237,6 +238,7 @@ public class UseDiamondOperator extends Recipe {
                             hasAnnotations(newClassType) ||
                             breaksNestedTypeInference(newClass) ||
                             hasGenericArrayVarargsArgument(newClass) ||
+                            infersFromLowerBoundedWildcard(newClass) ||
                             isAnonymousClassWithWildcardTarget(paramTypes, newClass)) {
                         return newClass;
                     }
@@ -273,6 +275,61 @@ public class UseDiamondOperator extends Recipe {
             Optional<JavaType.Method> declared = findDeclaredMethod(
                     factory.getDeclaringType(), factory.getName(), factory.getParameterTypes());
             return !declared.isPresent() || mentionsTypeVariable(declared.get().getReturnType(), null, 0);
+        }
+
+        /**
+         * In {@code new AllOf<T>(copy(predicates))}, where {@code predicates} is a {@code Predicate<? super T>[]} or a
+         * {@code List<Predicate<? super T>>}, a generic {@code copy} fixes its type variable to {@code Predicate<? super T>}.
+         * javac then cannot infer the type argument of a diamond from that wildcard.
+         */
+        private static boolean infersFromLowerBoundedWildcard(J.NewClass newClass) {
+            for (Expression argument : newClass.getArguments()) {
+                Expression unwrapped = argument.unwrap();
+                if (unwrapped instanceof J.MethodInvocation) {
+                    J.MethodInvocation call = (J.MethodInvocation) unwrapped;
+                    JavaType.Method methodType = call.getMethodType();
+                    if (methodType == null) {
+                        continue;
+                    }
+                    Optional<JavaType.Method> declared = findDeclaredMethod(
+                            methodType.getDeclaringType(), methodType.getName(), methodType.getParameterTypes());
+                    if (declared.isPresent() && !mentionsTypeVariable(declared.get().getReturnType(), null, 0)) {
+                        continue;
+                    }
+                    for (Expression callArgument : call.getArguments()) {
+                        if (holdsLowerBoundedWildcard(callArgument.getType())) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static boolean holdsLowerBoundedWildcard(@Nullable JavaType type) {
+            if (type instanceof JavaType.Array) {
+                return hasLowerBoundedWildcard(((JavaType.Array) type).getElemType());
+            }
+            if (type instanceof JavaType.Parameterized) {
+                for (JavaType typeParameter : ((JavaType.Parameterized) type).getTypeParameters()) {
+                    if (hasLowerBoundedWildcard(typeParameter)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static boolean hasLowerBoundedWildcard(JavaType type) {
+            if (type instanceof JavaType.Parameterized) {
+                for (JavaType typeParameter : ((JavaType.Parameterized) type).getTypeParameters()) {
+                    if (typeParameter instanceof JavaType.GenericTypeVariable &&
+                            ((JavaType.GenericTypeVariable) typeParameter).getVariance() == JavaType.GenericTypeVariable.Variance.CONTRAVARIANT) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         /**
@@ -410,7 +467,7 @@ public class UseDiamondOperator extends Recipe {
             }
 
             if (!hasLambdaOrMethodRef) {
-                return false;
+                return selectsOtherConstructorWithDiamond(type, newClass.getArguments());
             }
 
             int argCount = newClass.getArguments().size();
@@ -426,6 +483,53 @@ public class UseDiamondOperator extends Recipe {
             }
 
             return false;
+        }
+
+        /**
+         * With {@code Box(T)} and {@code Box(CharSequence)}, {@code new Box<String>("a")} calls the first, as {@code String}
+         * is more specific than {@code CharSequence}. {@code new Box<>("a")} calls the second, as {@code T} is less specific.
+         */
+        private static boolean selectsOtherConstructorWithDiamond(JavaType.FullyQualified type, List<Expression> arguments) {
+            int applicable = 0;
+            boolean takesTypeVariable = false;
+            for (JavaType.Method method : type.getMethods()) {
+                if (method.isConstructor() && accepts(method.getParameterTypes(), arguments)) {
+                    applicable++;
+                    for (JavaType parameterType : method.getParameterTypes()) {
+                        takesTypeVariable |= parameterType instanceof JavaType.GenericTypeVariable;
+                    }
+                }
+            }
+            return applicable > 1 && takesTypeVariable;
+        }
+
+        private static boolean accepts(List<JavaType> parameterTypes, List<Expression> arguments) {
+            if (parameterTypes.size() != arguments.size()) {
+                return false;
+            }
+            for (int i = 0; i < arguments.size(); i++) {
+                JavaType parameterType = parameterTypes.get(i);
+                JavaType argumentType = arguments.get(i).getType();
+                if (parameterType instanceof JavaType.GenericTypeVariable || argumentType == null) {
+                    continue;
+                }
+                JavaType.FullyQualified parameterClass = TypeUtils.asFullyQualified(parameterType);
+                if (parameterClass == null) {
+                    if (!TypeUtils.isAssignableTo(parameterType, argumentType)) {
+                        return false;
+                    }
+                } else if (argumentType == JavaType.Primitive.String) {
+                    if (!STRING_TYPES.contains(parameterClass.getFullyQualifiedName())) {
+                        return false;
+                    }
+                } else if (argumentType instanceof JavaType.Primitive) {
+                    // null fits every class, and a boxed primitive fits `Object`, `Number` or `Comparable`
+                    continue;
+                } else if (!TypeUtils.isAssignableTo(parameterClass.getFullyQualifiedName(), argumentType)) {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 }

@@ -71,7 +71,7 @@ public class NoEmptyCollectionWithRawType extends Recipe {
                 JavaType.Variable varType = name.getFieldType();
                 if (varType != null && updateFields.containsKey(varType.getName()) &&
                     TypeUtils.isOfClassType(varType.getOwner(), "java.util.Collections")) {
-                    if (isDirectCastOperand()) {
+                    if (needsRawType()) {
                         return fieldAccess;
                     }
                     return JavaTemplate.builder("java.util.Collections." + updateFields.get(varType.getName()) + "()")
@@ -88,7 +88,7 @@ public class NoEmptyCollectionWithRawType extends Recipe {
                 JavaType.Variable varType = identifier.getFieldType();
                 if (varType != null && updateFields.containsKey(varType.getName()) &&
                     TypeUtils.isOfClassType(varType.getOwner(), "java.util.Collections")) {
-                    if (isDirectCastOperand()) {
+                    if (needsRawType()) {
                         return identifier;
                     }
                     maybeRemoveImport("java.util.Collections." + varType.getName());
@@ -102,12 +102,20 @@ public class NoEmptyCollectionWithRawType extends Recipe {
                 return identifier;
             }
 
-            private boolean isDirectCastOperand() {
-                Cursor parent = getCursor().getParentTreeCursor();
+            /**
+             * As the operand of a cast and as the receiver of a call, {@code emptyList()} is a {@code List<Object>}. What
+             * comes from it does not convert to other types, as what comes from a raw {@code List} does.
+             */
+            private boolean needsRawType() {
+                Cursor child = getCursor();
+                Cursor parent = child.getParentTreeCursor();
                 while (parent.getValue() instanceof J.Parentheses || parent.getValue() instanceof J.ControlParentheses) {
+                    child = parent;
                     parent = parent.getParentTreeCursor();
                 }
-                return parent.getValue() instanceof J.TypeCast;
+                return parent.getValue() instanceof J.TypeCast ||
+                       parent.getValue() instanceof J.MethodInvocation &&
+                       ((J.MethodInvocation) parent.getValue()).getSelect() == child.getValue();
             }
         });
     }
